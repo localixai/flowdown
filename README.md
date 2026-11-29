@@ -17,6 +17,7 @@
   <a href="crates/flowdown/README.md"><img alt="Rust crate" src="https://img.shields.io/github/v/tag/localixai/flowdown?filter=rust-v%2A&label=crate&color=dea584"></a>
   <a href="https://github.com/localixai/flowdown/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/localixai/flowdown/actions/workflows/ci.yml/badge.svg"></a>
   <a href="packages/flowdown/LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+  <a href="https://buymeacoffee.com/localix"><img alt="Buy us a coffee" src="https://img.shields.io/badge/Buy%20us%20a%20coffee-blue?logo=buymeacoffee&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -178,6 +179,10 @@ crates/flowdown/scripts/check   # the Rust crate: fmt, clippy, tests, docs, the 
 | [`bench/`](bench/README.md) | The benchmarks every published figure comes from. |
 
 How to work on it: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support
+
+flowdown is free and made by a small lab without investors. If it saves you time, you can [buy us a coffee](https://buymeacoffee.com/localix).
 
 ## License
 
