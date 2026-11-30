@@ -26,7 +26,8 @@ jobs:
           - { os: ubuntu-24.04, engines: 'chromium,firefox,webkit', system: linux }
           - { os: macos-15, engines: 'webkit,chromium,firefox', system: macos }
           - { os: windows-2025, engines: 'chromium,firefox', system: windows }
-    runs-on: ${{ matrix.os }}
+    # The Linux leg on the lab's runners with full sudo, where Playwright installs its browsers' libraries.
+    runs-on: ${{ matrix.os == 'ubuntu-24.04' && fromJSON('["self-hosted", "docker"]') || matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
