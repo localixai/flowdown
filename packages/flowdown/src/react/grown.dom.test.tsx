@@ -106,7 +106,7 @@ describe('what a document checked once a token', () => {
       await page.close()
       await fresh.close()
       // Two pages drawn at each of some thousand steps: seconds on a shared runner.
-    }, 30_000)
+    }, 120_000)
 
     test(`${name}: a document that lives through edits cuts what a new one cuts`, () => {
       const kept = createDocument({ refs: true })

@@ -1,2 +1,4 @@
 [test]
 root = "src"
+# The sweeps over every prefix take seconds on a shared runner; a test that hangs still ends in a minute.
+timeout = 60000
