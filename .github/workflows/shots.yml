@@ -1,7 +1,8 @@
-# Screenshots of the packages that draw (math, diagrams) in every engine Localix runs on: WebKit on
-# macOS and Linux, Chromium (WebView2) on Windows, and Firefox. Each system's images are pushed to
-# a branch of their own, `shots/<branch>-<system>`, where a review (or a session behind a proxy that
-# cannot read artifact storage) reads them. Nothing here gates a merge.
+# Screenshots of the packages that draw (math, diagrams) in every engine Localix runs on, WebKit,
+# Chromium (WebView2's engine) and Firefox, all three on Linux: the lab runs no macOS or Windows
+# in CI. A Mac takes macOS's: `bun scripts/shots.ts --engines webkit,chromium,firefox --tag macos`.
+# The images are pushed to a branch of their own, `shots/<branch>-<system>`, where a review (or a
+# session behind a proxy that cannot read artifact storage) reads them. Nothing here gates a merge.
 name: shots
 
 on:
@@ -24,8 +25,6 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-24.04, engines: 'chromium,firefox,webkit', system: linux }
-          - { os: macos-15, engines: 'webkit,chromium,firefox', system: macos }
-          - { os: windows-2025, engines: 'chromium,firefox', system: windows }
     # The Linux leg on the lab's runners with full sudo, where Playwright installs its browsers' libraries.
     runs-on: ${{ matrix.os == 'ubuntu-24.04' && fromJSON('["self-hosted", "docker"]') || matrix.os }}
     timeout-minutes: 20
