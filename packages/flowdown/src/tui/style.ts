@@ -17,7 +17,14 @@ export interface Style {
   italic?: boolean
   underline?: boolean
   strike?: boolean
+  /** Text and ground swapped: what has the keyboard's focus. */
+  inverse?: boolean
   color?: Colour
+  /**
+   * Not drawn: a name a host finds the run by on the screen (a control of a component, to move the
+   * keyboard to it). A run with one is never merged into its neighbour.
+   */
+  anchor?: string
 }
 
 /** A run of text in one style. Its text holds no control character: see `printable.ts`. */
@@ -52,6 +59,7 @@ const SGR: Array<[keyof Style, string]> = [
   ['italic', '3'],
   ['underline', '4'],
   ['strike', '9'],
+  ['inverse', '7'],
 ]
 
 const FOREGROUND: Record<Colour, string> = {
@@ -97,7 +105,8 @@ export function merged(line: Line): Line {
     if (span.text === '') continue
     const own = sgr(span.style)
     const last = out.at(-1)
-    if (last && own === key) last.text += span.text
+    if (last && own === key && span.style.anchor === undefined && last.style.anchor === undefined)
+      last.text += span.text
     else out.push({ text: span.text, style: span.style })
     key = own
   }

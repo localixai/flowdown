@@ -55,6 +55,64 @@ function dropTrailingPartialFootnote(tail: string): string {
   return before.split('`').length % 2 ? before : tail
 }
 
+/**
+ * A tag or a block marker still being written on the last line (`<slider bind="fl`, `</car`,
+ * `{#each items as`) is hidden until its `>` or `}`: drawn raw for a few tokens, then gone, it
+ * would shift everything under it twice. A tag counts where a line opens with it or right after
+ * another one closes (`<grid-item><button …`); a closing tag counts anywhere. Quotes and braces
+ * inside a tag are its attributes', so a `>` in them closes nothing.
+ */
+function dropTrailingPartialTag(text: string): string {
+  if (text.endsWith('\n')) return text
+  const start = text.lastIndexOf('\n') + 1
+  const line = text.slice(start)
+  const lead = /^ {0,3}/.exec(line)![0].length
+  if (/^\{[#/:]/.test(line.slice(lead)) && !line.includes('}')) return text.slice(0, start)
+  let open = -1
+  let quote = 0
+  let braces = 0
+  let after = true
+  /** Where a value (`{cur}`) opened right after a tag, and how deep its braces are. */
+  let value = -1
+  let depth = 0
+  for (let at = lead; at < line.length; at++) {
+    const code = line.charCodeAt(at)
+    if (value !== -1) {
+      if (code === 123) depth++
+      else if (code === 125 && --depth === 0) value = -1
+      continue
+    }
+    if (open === -1) {
+      // A tag's name may not have arrived yet: a `<` or `</` that ends the text is held too.
+      const next = line[at + 1] ?? ''
+      const named = (char: string) => char === '' || /[a-z]/.test(char)
+      const tag = code === 60 && (next === '/' ? named(line[at + 2] ?? '') : after && named(next))
+      if (tag) open = at
+      else if (code === 123 && after) {
+        value = at
+        depth = 1
+      } else after = false
+      continue
+    }
+    if (quote !== 0) {
+      if (code === quote) quote = 0
+    } else if ((code === 34 || code === 39) && braces === 0) quote = code
+    else if (code === 123) braces++
+    else if (code === 125) braces = Math.max(0, braces - 1)
+    else if (code === 62 && braces === 0) {
+      open = -1
+      after = true
+    }
+  }
+  const cut = open !== -1 ? open : value
+  return cut === -1 ? text : text.slice(0, start + cut)
+}
+
+/** A colour still being named (`[τον]{.bl`): its words are drawn plain until the `}`, not the syntax. */
+function dropTrailingPartialColour(tail: string): string {
+  return tail.replace(/\[([^[\]\n]*)\]\{[^}\n]*$/, '$1')
+}
+
 /** A trailing `[text](partial-url` gets its `)` so the anchor text renders as a
  * link immediately instead of flashing raw syntax until the URL completes. The text may be a
  * badge's image. */
@@ -323,6 +381,10 @@ export function healProse(text: string): { text: string; kept: number } {
   const held = dropTrailingBareBlockMarker(text)
   if (held !== text) return healProse(held)
 
+  // A component's tag or a block of logic still being written: the rest is healed without it.
+  const untagged = dropTrailingPartialTag(text)
+  if (untagged !== text) return healProse(untagged)
+
   // Inline constructs cannot span a blank line, so only the last paragraph can
   // be dangling — operate on it alone and keep the rest byte-identical.
   const splitAt = lastParagraph(text)
@@ -338,6 +400,7 @@ export function healProse(text: string): { text: string; kept: number } {
   if (after) tail = tail.slice(0, end)
 
   tail = dropTrailingPartialImage(tail)
+  tail = dropTrailingPartialColour(tail)
   tail = dropTrailingPartialFootnote(tail)
   tail = withholdPartialMath(tail)
   tail = closeTrailingLink(tail)

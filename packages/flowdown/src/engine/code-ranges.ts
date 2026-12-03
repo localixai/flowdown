@@ -37,6 +37,9 @@ export function codeRanges(markdown: string, mathFences = true): Found {
     math: mathFences,
     rules: [],
     special: NO_SPECIAL,
+    blockTags: new Set(),
+    inlineTags: new Set(),
+    logic: false,
   }
   const found = isolated(() => parseBlocks(markdown, context, 'code')).code ?? {
     code: [],

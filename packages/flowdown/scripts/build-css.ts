@@ -22,6 +22,13 @@ writeFileSync(
     readFileSync(join(root, 'styles', 'quiz.css'), 'utf8'),
 )
 
+// `dist/widgets.css`: the palette and the widgets' fallbacks of `@localix-ai/flowdown/widgets`.
+writeFileSync(
+  join(root, 'dist', 'widgets.css'),
+  '/* flowdown widgets: colours and widgets. Import once: `import "@localix-ai/flowdown/widgets.css"`. */\n' +
+    readFileSync(join(root, 'styles', 'widgets.css'), 'utf8'),
+)
+
 // `dist/math.css`: the math font and its rules, from `@localix-ai/math`, with the font files beside
 // it (the stylesheet names them relative to itself) and their license.
 const math = join(root, '..', 'math')

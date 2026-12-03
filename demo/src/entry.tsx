@@ -1,15 +1,21 @@
 /**
  * One scene of the demo: `?scene=hero&theme=dark`. With `&stream`, the reply starts empty and
  * `window.demo.show(text, streaming)` sets it, so the capture script can stream it frame by frame.
- * With `&black`, the page is black, as a terminal beside it is.
+ * With `&black`, the page is black, as a terminal beside it is. `?chat` is the demo chat instead.
  */
 import '@localix-ai/flowdown/math.css'
 import '@localix-ai/flowdown/styles.css'
+import '@localix-ai/flowdown/quiz.css'
+import '@localix-ai/flowdown/widgets.css'
 import { Markdown } from '@localix-ai/flowdown'
 import { highlight } from '@localix-ai/flowdown/highlight'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { lessonComponents, lessonExtensions } from './lesson'
+import { QuizProvider } from '@localix-ai/flowdown/quiz/react'
+import { WidgetsProvider } from '@localix-ai/flowdown/widgets/react'
 import { reviewScenes, scenes } from './scenes'
+import { Chat } from './chat'
 
 declare global {
   interface Window {
@@ -23,6 +29,7 @@ const scene =
 document.documentElement.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 if (params.has('black')) document.documentElement.dataset.backdrop = 'black'
 const streamed = params.has('stream')
+const lesson = true
 
 const math = () => import('@localix-ai/flowdown/math')
 const html = () => import('@localix-ai/flowdown/html')
@@ -36,12 +43,23 @@ function Scene() {
     <main className="chat" data-scene>
       {scene.question && <div className="question">{scene.question}</div>}
       <div className="reply">
-        <Markdown streaming={reply.streaming} math={math} html={html} mermaid highlight={highlight}>
-          {reply.text}
-        </Markdown>
+        <WidgetsProvider onSend={(text) => console.log('send:', text)}>
+          <QuizProvider>
+            <Markdown
+              streaming={reply.streaming}
+              math={math}
+              html={html}
+              mermaid
+              highlight={highlight}
+              {...(lesson ? { extensions: lessonExtensions, components: lessonComponents } : {})}
+            >
+              {reply.text}
+            </Markdown>
+          </QuizProvider>
+        </WidgetsProvider>
       </div>
     </main>
   )
 }
 
-createRoot(document.getElementById('root')!).render(<Scene />)
+createRoot(document.getElementById('root')!).render(params.has('chat') ? <Chat /> : <Scene />)

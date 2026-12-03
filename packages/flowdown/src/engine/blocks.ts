@@ -5,6 +5,17 @@
  * The text of paragraphs, headings and cells is kept as written; the inline pass reads it once
  * the whole document is known, since a link can refer to a definition further down.
  */
+import {
+  componentOpener,
+  dedent,
+  LOGIC_OPEN,
+  logicLine,
+  readOpeningTag,
+  scanLine,
+  splitLine,
+  startScan,
+  type TagScan,
+} from './component'
 import { unescapeString } from './entities'
 import {
   CLOSETAG,
@@ -44,8 +55,11 @@ interface Block {
   fenceChar: number
   fenceLength: number
   fenceOffset: number
-  /** Which of the seven kinds of HTML block this is. */
+  /** Which of the seven kinds of HTML block this is; 8 a component, 9 a block of logic. */
   htmlType: number
+  /** A component's tags counted so far; a block of logic's depth. */
+  scan: TagScan | null
+  logicDepth: number
   /** A heading's level. */
   level: number
   /** A table's alignments and its rows as written; a footnote's label. */
@@ -66,6 +80,7 @@ const C_LESSTHAN = 60
 const C_EQUALS = 61
 const C_GREATERTHAN = 62
 const C_OPEN_BRACKET = 91
+const C_OPEN_BRACE = 123
 const C_BACKSLASH = 92
 const C_UNDERSCORE = 95
 const C_BACKTICK = 96
@@ -114,6 +129,9 @@ const isSpaceOrTab = (code: number): boolean => code === C_SPACE || code === C_T
  * deeper is read as text of the block it is in.
  */
 const MAX_NESTING = 100
+/** Components inside components, each read by a parse of its own: deeper than this is text. */
+const MAX_COMPONENT_DEPTH = 32
+let nestedDepth = 0
 
 /** Whether a block holds other blocks; a list holds only items. */
 const isContainer = (type: string): boolean =>
@@ -247,6 +265,8 @@ export const parseBlocks = (
     fenceLength: 0,
     fenceOffset: 0,
     htmlType: 0,
+    scan: null,
+    logicDepth: 0,
     level: 0,
     align: null,
     rows: null,
@@ -583,6 +603,14 @@ export const parseBlocks = (
       }
       case C_LESSTHAN: {
         const rest = line.slice(nextNonspace)
+        const name = context.blockTags.size > 0 ? componentOpener(rest, context.blockTags) : null
+        if (name !== null && container.depth < MAX_NESTING) {
+          closeUnmatchedBlocks()
+          const component = addChild('html')
+          component.htmlType = 8
+          component.scan = startScan(name)
+          return 2
+        }
         for (let type = 1; type <= 7; type++) {
           if (
             (reHtmlBlockOpen[type] as RegExp).test(rest) &&
@@ -599,6 +627,17 @@ export const parseBlocks = (
         }
         return 0
       }
+      case C_OPEN_BRACE:
+        if (
+          context.logic &&
+          LOGIC_OPEN.test(line.slice(nextNonspace).trimEnd()) &&
+          container.depth < MAX_NESTING
+        ) {
+          closeUnmatchedBlocks()
+          addChild('html').htmlType = 9
+          return 2
+        }
+        return 0
       default:
     }
 
@@ -780,6 +819,17 @@ export const parseBlocks = (
         (reHtmlBlockClose[container.htmlType] as RegExp).test(line.slice(offset))
       )
         finalize(container, lineNumber)
+      // A component ends at its own closing tag, a block of logic at its `{/each}` or `{/if}`.
+      else if (
+        type === 'html' &&
+        container.htmlType === 8 &&
+        scanLine(container.scan!, line.slice(offset)) !== -1
+      )
+        finalize(container, lineNumber)
+      else if (type === 'html' && container.htmlType === 9) {
+        container.logicDepth += logicLine(line.slice(offset)).delta
+        if (container.logicDepth <= 0) finalize(container, lineNumber)
+      }
     } else if (offset < line.length && !blank) {
       if (type === 'table') (container.rows as string[]).push(line.slice(offset))
       else {
@@ -897,6 +947,81 @@ export const parseBlocks = (
     }
   }
 
+  /** What a component or a branch of logic holds: blocks, or the text of one line. */
+  const nested = (text: string, within: string): Node[] => {
+    const inner = { ...context, within }
+    if (!text.includes('\n')) {
+      // One line: text, or components side by side (`<button>7</button><button>8</button>`).
+      const out: Node[] = []
+      for (const part of splitLine(text.trim(), context.blockTags)) {
+        if (!part.component) out.push(...parseInlines(part.text, inner))
+        else out.push(...blocksOf(part.text + '\n', inner))
+      }
+      return out
+    }
+    return blocksOf(text, inner)
+  }
+
+  const blocksOf = (text: string, inner: InlineContext): Node[] => {
+    if (nestedDepth >= MAX_COMPONENT_DEPTH) return [{ type: 'text', value: text }]
+    nestedDepth++
+    try {
+      return parseBlocks(dedent(text.replace(/^[ \t]*\n/, '')), inner).root.children ?? []
+    } finally {
+      nestedDepth--
+    }
+  }
+
+  const component = (from: Block): Node => {
+    const text = from.text.replace(/\n$/, '')
+    const name = from.scan!.name
+    const tag = readOpeningTag(text)
+    // A tag still being written draws nothing until its `>` arrives.
+    if (tag === null) return { type: 'html', position: place(from), value: '' }
+    const closed = tag.selfClosing || from.scan!.depth === 0
+    let inner = ''
+    if (!tag.selfClosing) {
+      const close = closed ? text.lastIndexOf(`</${name}`) : -1
+      inner = text.slice(tag.end, close === -1 ? undefined : close)
+    }
+    return {
+      type: 'component',
+      position: place(from),
+      children: nested(inner, name),
+      data: { component: { name, attributes: tag.attributes, closed } },
+    }
+  }
+
+  const logic = (from: Block): Node => {
+    const lines = from.text.replace(/\n$/, '').split('\n')
+    const head = LOGIC_OPEN.exec(lines[0]!.trim())
+    const kind = head?.[1] ?? 'if'
+    let depth = 0
+    let otherwise = -1
+    let end = lines.length
+    for (let index = 1; index < lines.length; index++) {
+      const step = logicLine(lines[index]!)
+      if (step.otherwise && depth === 0 && otherwise === -1) otherwise = index
+      depth += step.delta
+      if (depth < 0) {
+        end = index
+        break
+      }
+    }
+    const then = lines.slice(1, otherwise === -1 ? end : otherwise).join('\n')
+    const other = otherwise === -1 ? '' : lines.slice(otherwise + 1, end).join('\n')
+    const branch = (body: string): Node => ({
+      type: 'branch',
+      children: nested(`\n${body}`, `#${kind}`),
+    })
+    return {
+      type: 'logic',
+      position: place(from),
+      children: [branch(then), branch(other)],
+      data: { logic: { kind, head: head?.[2]?.trim() ?? '', closed: end < lines.length } },
+    }
+  }
+
   const build = (from: Block): Node => {
     switch (from.type) {
       case 'paragraph':
@@ -933,6 +1058,8 @@ export const parseBlocks = (
         return node
       }
       case 'html':
+        if (from.htmlType === 8) return component(from)
+        if (from.htmlType === 9) return logic(from)
         return { type: 'html', position: place(from), value: from.text.replace(/(?:\n *)+$/, '') }
       case 'table': {
         const align = from.align as Align[]

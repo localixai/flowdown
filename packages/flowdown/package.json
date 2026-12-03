@@ -78,13 +78,17 @@
     "./styles.css": "./dist/styles.css",
     "./math.css": "./dist/math.css",
     "./quiz.css": "./dist/quiz.css",
+    "./widgets": "./dist/widgets/index.js",
+    "./widgets/react": "./dist/widgets-react/index.js",
+    "./widgets/tui": "./dist/widgets-tui/index.js",
+    "./widgets.css": "./dist/widgets.css",
     "./package.json": "./package.json"
   },
   "scripts": {
     "build": "tsdown && bun scripts/build-css.ts",
     "test": "bun test --randomize --timeout 60000",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "check": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints styles.css math.css quiz.css && bun scripts/check-package.ts",
+    "check": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints styles.css math.css quiz.css widgets.css && bun scripts/check-package.ts",
     "size": "bun scripts/size.ts",
     "conformance": "bun scripts/conformance.ts",
     "prompt": "bun scripts/prompt.ts",

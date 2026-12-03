@@ -44,6 +44,7 @@ import {
   drawCodeRows,
   drawFenceTitle,
   lastFence,
+  type ComponentDrawer,
   type DiagramDrawer,
   MIN_WIDTH,
   tableCells,
@@ -58,7 +59,13 @@ export type { Highlighter } from './code'
 export { printable } from './printable'
 export { width as textWidth } from './width'
 export { lineWidth } from './wrap'
-export { DEFAULT_LABELS, MIN_WIDTH, type DiagramDrawer, type TerminalLabels } from './render'
+export {
+  DEFAULT_LABELS,
+  MIN_WIDTH,
+  type ComponentDrawer,
+  type DiagramDrawer,
+  type TerminalLabels,
+} from './render'
 export type { Extension, Node } from '../engine/types'
 
 /** The words the renderer adds, any of them replaced. */
@@ -90,6 +97,11 @@ export interface TerminalOptions {
    * a `Diagram` label.
    */
   diagrams?: DiagramDrawer | null
+  /**
+   * Draw the components of a page's syntax: `widgets/tui`'s drawer draws Generative Markdown's
+   * cards, sliders and forms from the reply's state. Without one, a component is what it holds.
+   */
+  components?: ComponentDrawer | null
 }
 
 export interface RenderOptions {
@@ -118,12 +130,16 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
   }
   const math = options.math ?? true
   const diagrams = options.diagrams ?? null
+  const components = options.components ?? null
   const extensions = [flowdownDialect, ...(math ? [mathSyntax] : []), ...(options.extensions ?? [])]
   const highlight = options.highlight ?? null
   const code = createCodeDrawer(highlight)
   const doc = createDocument({ refs: true })
   let columns = options.width ?? DEFAULT_WIDTH
-  let drawn = new WeakMap<MarkdownBlock, { closer: string; rows: Line[]; pieced: boolean }>()
+  let drawn = new WeakMap<
+    MarkdownBlock,
+    { closer: string; rows: Line[]; pieced: boolean; live?: boolean }
+  >()
 
   // A block that is one fence still being written (an agent writing a file) is read without its
   // block being parsed, and drawn in the pieces `document/fence.ts` cuts: a piece that is complete
@@ -269,7 +285,12 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
         const growing = streaming && index === last
         let made = drawn.get(block)
         // A fence drawn in pieces is drawn whole once nothing more can come to it.
-        if (made === undefined || made.closer !== closer || (made.pieced && !growing)) {
+        if (
+          made === undefined ||
+          made.closer !== closer ||
+          made.live ||
+          (made.pieced && !growing)
+        ) {
           if (growing) redrawn = true
           // What the document checked of the block: the fence, a list or a quote compares only past it.
           const grown = growing ? grownOf(block) : null
@@ -297,12 +318,17 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
               growing,
               growing ? { source, memo, scope: scopeOf(block.refs) } : null,
               diagrams,
+              components,
             )
             // A diagram still being written is its source: drawn again once its block is not the
             // end of the reply, it is its picture.
             const diagram =
               growing && diagrams !== null && lastFence(tree)?.lang === DIAGRAM_FENCE_LANGUAGE
-            made = { closer, rows, pieced: code.pieced() || diagram }
+            // A block with components is drawn from the state, each time.
+            const fromState =
+              components !== null &&
+              tree.children?.some((node) => node.type === 'component' || node.type === 'logic')
+            made = { closer, rows, pieced: code.pieced() || diagram, live: fromState === true }
           }
           drawn.set(block, made)
         }

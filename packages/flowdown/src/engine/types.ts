@@ -112,6 +112,10 @@ export interface InlineState {
   pos: number
   /** Adds a node at the current place. */
   push: (node: Node) => void
+  /** Reads a piece of text as inline Markdown with this parse's syntax: the content of a span. */
+  inline: (text: string) => Node[]
+  /** The component the text is inside of (`card`, `#each`), or undefined at the top. */
+  within: () => string | undefined
 }
 
 /**
@@ -143,6 +147,13 @@ export interface Extension {
    * is the text the tree was read from, the one every node's position counts in.
    */
   transform?: (root: Node, source: string) => void
+  /**
+   * Components written as tags: names a line opens a block with (`<card>…</card>`, which ends at
+   * its closing tag, not a blank line), and names read inside a paragraph (`<badge>`).
+   */
+  tags?: { block?: readonly string[]; inline?: readonly string[] }
+  /** `{#each list as item}…{/each}` and `{#if test}…{:else}…{/if}` lines open blocks of logic. */
+  logic?: boolean
 }
 
 /**

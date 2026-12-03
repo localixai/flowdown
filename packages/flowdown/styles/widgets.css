@@ -1,0 +1,676 @@
+/* Colour and widgets in the text (`@localix-ai/flowdown/widgets`). A reply names a hue, the page
+   says what it is: set `--fd-blue` and the rest to the page's own, in light and in dark. The
+   defaults keep one lightness and a moderate chroma: a coloured word is plainly told apart,
+   and none shouts over the text around it. */
+:where(.flowdown) {
+  --fd-red: light-dark(oklch(0.55 0.16 25), oklch(0.74 0.13 25));
+  --fd-orange: light-dark(oklch(0.58 0.14 55), oklch(0.78 0.12 60));
+  --fd-yellow: light-dark(oklch(0.6 0.12 88), oklch(0.83 0.11 92));
+  --fd-green: light-dark(oklch(0.55 0.12 150), oklch(0.78 0.11 155));
+  --fd-teal: light-dark(oklch(0.55 0.1 195), oklch(0.78 0.09 195));
+  --fd-blue: light-dark(oklch(0.53 0.15 255), oklch(0.75 0.11 255));
+  --fd-purple: light-dark(oklch(0.53 0.15 300), oklch(0.75 0.11 300));
+  --fd-pink: light-dark(oklch(0.56 0.15 350), oklch(0.76 0.11 350));
+  --fd-gray: light-dark(oklch(0.52 0 0), oklch(0.72 0 0));
+}
+
+.flowdown [data-color='red'] {
+  --fd-hue: var(--fd-red);
+}
+.flowdown [data-color='orange'] {
+  --fd-hue: var(--fd-orange);
+}
+.flowdown [data-color='yellow'] {
+  --fd-hue: var(--fd-yellow);
+}
+.flowdown [data-color='green'] {
+  --fd-hue: var(--fd-green);
+}
+.flowdown [data-color='teal'] {
+  --fd-hue: var(--fd-teal);
+}
+.flowdown [data-color='blue'] {
+  --fd-hue: var(--fd-blue);
+}
+.flowdown [data-color='purple'] {
+  --fd-hue: var(--fd-purple);
+}
+.flowdown [data-color='pink'] {
+  --fd-hue: var(--fd-pink);
+}
+.flowdown [data-color='gray'] {
+  --fd-hue: var(--fd-gray);
+}
+
+.flowdown .fd-color[data-color] {
+  color: var(--fd-hue);
+}
+.flowdown .fd-color[data-mark] {
+  background: color-mix(in oklab, var(--fd-hue, var(--fd-yellow)) 20%, transparent);
+  border-radius: 0.25em;
+  padding: 0 0.2em;
+  box-decoration-break: clone;
+}
+.flowdown .fd-color[data-mark][data-color] {
+  color: inherit;
+}
+
+/* The components of Generative Markdown (`fd-ui-*`). Without the React parts they are their
+   elements, drawn readable: a panel stays a panel, a declaration draws nothing. */
+.flowdown fd-ui-card,
+.flowdown fd-ui-row,
+.flowdown fd-ui-col,
+.flowdown fd-ui-grid,
+.flowdown fd-ui-grid-item,
+.flowdown fd-ui-title,
+.flowdown fd-ui-caption {
+  display: block;
+}
+.flowdown fd-ui-state,
+.flowdown fd-ui-let {
+  display: none;
+}
+
+.flowdown .fd-ui-card {
+  margin: 0.9rem 0;
+  padding: 1.15rem 1.25rem 1.25rem;
+  border: 1px solid var(--fd-border);
+  border-radius: calc(var(--fd-radius) * 1.6);
+  background: var(--fd-veil);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.flowdown .fd-ui-card > *,
+.flowdown .fd-ui-col > *,
+.flowdown .fd-ui-grid-item > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.flowdown .fd-ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: flex-start;
+}
+.flowdown .fd-ui-row > * {
+  flex: 1 1 8rem;
+  margin: 0;
+}
+/* A row that places its children itself, and buttons in any row, keep their own width. */
+.flowdown .fd-ui-row[data-justify] > *,
+.flowdown .fd-ui-row > .fd-ui-button {
+  flex: none;
+}
+.flowdown .fd-ui-row:has(> .fd-ui-button) {
+  gap: 0.5rem;
+}
+.flowdown .fd-ui-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.flowdown .fd-ui-grid {
+  display: grid;
+  gap: 0.5rem;
+}
+.flowdown .fd-ui-divider {
+  border: 0;
+  border-top: 1px solid var(--fd-border);
+  margin: 0.35rem 0;
+  width: 100%;
+}
+.flowdown .fd-ui-title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-size: 1.05em;
+  line-height: 1.3;
+}
+.flowdown .fd-ui-title[data-size='lg'] {
+  font-size: 1.25em;
+}
+.flowdown .fd-ui-title[data-size='xl'] {
+  font-size: 1.5em;
+}
+.flowdown .fd-ui-title[data-size='2xl'] {
+  font-size: 2.4em;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.flowdown .fd-ui-title[data-size='sm'] {
+  font-size: 0.95em;
+}
+.flowdown .fd-ui-caption {
+  color: var(--fd-fg-faint);
+  font-size: 0.875em;
+}
+.flowdown .fd-ui-badge {
+  display: inline-block;
+  padding: 0.05em 0.5em;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: 500;
+  color: var(--fd-hue, var(--fd-fg-soft));
+  background: color-mix(in oklab, var(--fd-hue, var(--fd-fg)) 14%, transparent);
+}
+
+.flowdown .fd-ui-metric-label,
+.flowdown .fd-ui-progress-label {
+  color: var(--fd-fg-faint);
+  font-size: 0.875em;
+}
+.flowdown .fd-ui-metric-value {
+  font-size: 1.75em;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, var(--fd-hue, var(--fd-fg)) 80%, var(--fd-fg));
+}
+.flowdown .fd-ui-metric-unit {
+  font-size: 0.6em;
+  font-weight: 500;
+  color: var(--fd-fg-soft);
+}
+.flowdown .fd-ui-progress-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--fd-veil-strong);
+  overflow: hidden;
+  margin-top: 0.35rem;
+}
+.flowdown .fd-ui-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fd-hue, var(--fd-fg-soft));
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flowdown .fd-ui-chart {
+  margin: 0.25rem 0 0;
+}
+.flowdown .fd-ui-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.flowdown .fd-ui-chart-grid {
+  stroke: var(--fd-border);
+}
+.flowdown .fd-ui-chart-tick {
+  fill: var(--fd-fg-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.flowdown .fd-ui-chart-legend {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.8em;
+  color: var(--fd-fg-faint);
+}
+.flowdown .fd-ui-chart-legend [data-color]::before {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 2px;
+  margin-right: 0.35em;
+  background: var(--fd-hue);
+}
+
+.flowdown .fd-ui-field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.flowdown .fd-ui-field-head label,
+.flowdown .fd-ui-input label {
+  color: var(--fd-fg-soft);
+  font-size: 0.9em;
+}
+.flowdown .fd-ui-field-head output {
+  font-weight: 600;
+  font-size: 1.05em;
+}
+/* The slider: a rail with an ink fill and a white grip. A press glides the grip with a little
+   overshoot; while held it follows the pointer at once and swells. */
+.flowdown .fd-ui-slider-rail {
+  --fd-grip: 44px;
+  position: relative;
+  height: 2.25rem;
+  margin-top: 0.2rem;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+  border-radius: 999px;
+}
+.flowdown .fd-ui-slider-track {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 0.5rem;
+  translate: 0 -50%;
+  border-radius: 999px;
+  background: var(--fd-veil-strong);
+  overflow: hidden;
+}
+.flowdown .fd-ui-slider-fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(var(--fd-grip) / 2 + var(--fd-share) * (100% - var(--fd-grip)));
+  border-radius: inherit;
+  background: var(--fd-fg-soft);
+  transition: width 420ms cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+.flowdown .fd-ui-slider-grip {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--fd-share) * (100% - var(--fd-grip)));
+  width: var(--fd-grip);
+  height: 1.75rem;
+  translate: 0 -50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 999px;
+  background: light-dark(#fff, #e9e9e6);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.14),
+    0 6px 16px -6px rgb(0 0 0 / 0.35),
+    0 0 0 1px rgb(0 0 0 / 0.05);
+  transition:
+    left 420ms cubic-bezier(0.22, 1.25, 0.36, 1),
+    scale 220ms cubic-bezier(0.22, 1.4, 0.36, 1),
+    box-shadow 160ms ease-out;
+}
+.flowdown .fd-ui-slider-grip i {
+  width: 1px;
+  height: 0.7rem;
+  border-radius: 1px;
+  background: rgb(0 0 0 / 0.28);
+  transition: height 220ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+.flowdown .fd-ui-slider-rail[data-held] .fd-ui-slider-grip {
+  scale: 1.1;
+  transition: scale 220ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+.flowdown .fd-ui-slider-rail[data-held] .fd-ui-slider-grip i {
+  height: 0.9rem;
+}
+.flowdown .fd-ui-slider-rail[data-held] .fd-ui-slider-fill {
+  transition: none;
+}
+/* The keyboard's ring: neutral, around the grip, a gap of the page's ground between. */
+.flowdown .fd-ui-slider-rail:focus-visible .fd-ui-slider-grip {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.14),
+    0 0 0 3px var(--fd-bg),
+    0 0 0 5px var(--fd-fg-faint);
+}
+
+/* A figure whose digits roll. One line tall, each digit a column of 0–9 moved by a transition. */
+.flowdown .fd-roll {
+  display: inline-flex;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.flowdown .fd-roll-digit {
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+}
+.flowdown .fd-roll-column {
+  display: flex;
+  flex-direction: column;
+  transition: transform 440ms cubic-bezier(0.22, 1.1, 0.36, 1);
+}
+.flowdown .fd-roll-column > span {
+  height: 1.15em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flowdown .fd-roll-column,
+  .flowdown .fd-ui-slider-fill,
+  .flowdown .fd-ui-slider-grip,
+  .flowdown .fd-ui-progress-fill {
+    transition: none;
+  }
+}
+.flowdown .fd-ui-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.flowdown .fd-ui-input input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--fd-border-strong);
+  border-radius: calc(var(--fd-radius) * 1.3);
+  padding: 0.55rem 0.85rem;
+  outline: none;
+  transition:
+    border-color 140ms ease-out,
+    background 140ms ease-out;
+}
+.flowdown .fd-ui-input input:hover {
+  border-color: var(--fd-fg-faint);
+}
+.flowdown .fd-ui-input input:focus {
+  border-color: var(--fd-fg-soft);
+  background: var(--fd-veil);
+}
+.flowdown .fd-ui-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.flowdown .fd-ui-switch input {
+  accent-color: var(--fd-fg);
+}
+.flowdown .fd-ui-button {
+  font: inherit;
+  font-size: 0.95em;
+  font-weight: 500;
+  padding: 0.5rem 0.95rem;
+  border-radius: calc(var(--fd-radius) * 1.2);
+  border: 1px solid var(--fd-border);
+  color: var(--fd-fg);
+  background: var(--fd-veil);
+  cursor: pointer;
+  transition:
+    background 120ms ease-out,
+    border-color 120ms ease-out,
+    scale 160ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+.flowdown .fd-ui-grid-item > .fd-ui-button,
+.flowdown .fd-ui-form .fd-ui-button {
+  width: 100%;
+}
+.flowdown .fd-ui-button:hover {
+  background: var(--fd-veil-strong);
+  border-color: var(--fd-border-strong);
+}
+.flowdown .fd-ui-button:active {
+  scale: 0.97;
+}
+/* A colour marks the button that moves on, with a tint and its edge, never a fill. */
+.flowdown .fd-ui-button[data-color] {
+  color: var(--fd-hue);
+  background: color-mix(in oklab, var(--fd-hue) 16%, transparent);
+  border-color: color-mix(in oklab, var(--fd-hue) 40%, transparent);
+}
+.flowdown .fd-ui-button[data-color]:hover {
+  background: color-mix(in oklab, var(--fd-hue) 24%, transparent);
+}
+.flowdown .fd-ui-button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--fd-bg),
+    0 0 0 3.5px var(--fd-fg-faint);
+}
+
+/* A questionnaire. The form is a column; once sent, its fields stay as answered and take no more. */
+.flowdown .fd-ui-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.flowdown .fd-ui-form fieldset > :where(*) {
+  margin-block: 0;
+}
+.flowdown .fd-ui-form fieldset > .fd-ui-divider {
+  margin-block: 0.55rem;
+}
+.flowdown .fd-ui-form fieldset > p + .fd-ui-caption {
+  margin-top: -0.45rem;
+}
+/* Boxes ticked side by side sit as close as a group's radios. */
+.flowdown .fd-ui-form fieldset > .fd-ui-choice + .fd-ui-choice {
+  margin-top: -0.45rem;
+}
+.flowdown .fd-ui-form[data-sent] fieldset {
+  opacity: 0.7;
+}
+.flowdown .fd-ui-input textarea {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--fd-border-strong);
+  border-radius: calc(var(--fd-radius) * 1.3);
+  padding: 0.55rem 0.85rem;
+  outline: none;
+  resize: vertical;
+  transition:
+    border-color 140ms ease-out,
+    background 140ms ease-out;
+}
+.flowdown .fd-ui-input textarea:hover {
+  border-color: var(--fd-fg-faint);
+}
+.flowdown .fd-ui-input textarea:focus {
+  border-color: var(--fd-fg-soft);
+  background: var(--fd-veil);
+}
+.flowdown .fd-ui-input input::placeholder,
+.flowdown .fd-ui-input textarea::placeholder {
+  color: var(--fd-fg-faint);
+}
+
+/* Choices: a row per option with its own mark; the native input stays, unseen, for the keys and
+   for screen readers. */
+.flowdown .fd-ui-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.flowdown .fd-ui-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.4rem 0.55rem;
+  margin-inline: -0.55rem;
+  border-radius: var(--fd-radius);
+  cursor: pointer;
+  transition: background 120ms ease-out;
+}
+.flowdown .fd-ui-choice:hover {
+  background: var(--fd-veil);
+}
+.flowdown .fd-ui-choice input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.flowdown .fd-ui-mark {
+  flex: none;
+  position: relative;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1.5px solid var(--fd-border-strong);
+  transition:
+    background 160ms ease-out,
+    border-color 160ms ease-out,
+    scale 200ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+.flowdown .fd-ui-mark[data-kind='radio'] {
+  border-radius: 999px;
+}
+.flowdown .fd-ui-mark[data-kind='check'] {
+  border-radius: 0.35rem;
+}
+.flowdown .fd-ui-choice[data-on] .fd-ui-mark {
+  border-color: var(--fd-fg-soft);
+  background: var(--fd-fg-soft);
+}
+.flowdown .fd-ui-choice:active .fd-ui-mark {
+  scale: 0.9;
+}
+.flowdown .fd-ui-mark::after {
+  content: '';
+  position: absolute;
+  opacity: 0;
+  transition:
+    opacity 140ms ease-out,
+    scale 200ms cubic-bezier(0.22, 1.4, 0.36, 1);
+  scale: 0.5;
+}
+.flowdown .fd-ui-mark[data-kind='radio']::after {
+  inset: 0.28rem;
+  border-radius: 999px;
+  background: var(--fd-bg);
+}
+.flowdown .fd-ui-mark[data-kind='check']::after {
+  left: 0.33rem;
+  top: 0.12rem;
+  width: 0.28rem;
+  height: 0.55rem;
+  border: solid var(--fd-bg);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.flowdown .fd-ui-choice[data-on] .fd-ui-mark::after {
+  opacity: 1;
+  scale: 1;
+}
+.flowdown .fd-ui-choice:has(input:focus-visible) .fd-ui-mark {
+  box-shadow:
+    0 0 0 2px var(--fd-bg),
+    0 0 0 4px var(--fd-fg-faint);
+}
+.flowdown .fd-ui-button[type='submit'] {
+  margin-top: 0.5rem;
+  padding-block: 0.6rem;
+  background: var(--fd-veil-strong);
+  border-color: var(--fd-border-strong);
+}
+.flowdown .fd-ui-button[type='submit']:hover {
+  background: color-mix(in oklab, var(--fd-fg) 10%, transparent);
+}
+.flowdown .fd-ui-button[data-sent] {
+  opacity: 0.6;
+}
+
+/* An area pressed as a whole: a card to turn over, a tile to pick. What it shows comes in with a
+   short turn, so a change of face reads as the card turning. */
+.flowdown .fd-ui-pressable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 8.5rem;
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+  border-radius: calc(var(--fd-radius) * 1.4);
+  background: var(--fd-veil);
+  border: 1px solid var(--fd-border);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  perspective: 600px;
+  transition:
+    background 140ms ease-out,
+    scale 220ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+.flowdown .fd-ui-pressable:hover {
+  background: color-mix(in oklab, var(--fd-veil), var(--fd-fg) 4%);
+}
+.flowdown .fd-ui-pressable:active {
+  scale: 0.985;
+}
+.flowdown .fd-ui-pressable:focus-visible {
+  border-color: var(--fd-fg-faint);
+}
+.flowdown .fd-ui-pressable > * {
+  margin: 0;
+  animation: fd-turn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes fd-turn {
+  from {
+    opacity: 0;
+    transform: rotateX(-50deg) translateY(0.4rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flowdown .fd-ui-pressable > * {
+    animation: none;
+  }
+}
+
+/* A tool's card (`size=sm`): as narrow as a calculator; `md` as a form. A card inside a card is
+   sunk into it, a screen: its own ground, no edge. */
+.flowdown .fd-ui-card[data-size='sm'] {
+  max-width: 22rem;
+}
+.flowdown .fd-ui-card[data-size='md'] {
+  max-width: 32rem;
+}
+.flowdown .fd-ui-card .fd-ui-card {
+  margin: 0;
+  border-color: transparent;
+  background: var(--fd-veil-strong);
+  gap: 0.15rem;
+  padding: 0.9rem 1rem;
+}
+.flowdown [data-align='end'] {
+  text-align: end;
+}
+.flowdown [data-align='center'] {
+  text-align: center;
+}
+.flowdown .fd-ui-title[data-align] {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.flowdown .fd-ui-grid:has(.fd-ui-button[data-size='lg']) {
+  gap: 0.45rem;
+}
+
+/* Variants: solid is the one action that matters (in ink, or in its colour), soft a quiet one,
+   ghost only words. */
+.flowdown .fd-ui-button[data-variant='soft'] {
+  border-color: transparent;
+  background: var(--fd-veil-strong);
+}
+.flowdown .fd-ui-button[data-variant='ghost'] {
+  border-color: transparent;
+  background: transparent;
+}
+.flowdown .fd-ui-button[data-variant='ghost']:hover {
+  background: var(--fd-veil);
+}
+.flowdown .fd-ui-button[data-variant='solid'] {
+  color: var(--fd-bg);
+  border-color: transparent;
+  background: color-mix(in oklab, var(--fd-fg) 88%, var(--fd-bg));
+}
+.flowdown .fd-ui-button[data-variant='solid'][data-color] {
+  color: color-mix(in oklab, var(--fd-bg) 88%, var(--fd-hue));
+  background: color-mix(in oklab, var(--fd-hue) 88%, var(--fd-bg));
+}
+.flowdown .fd-ui-button[data-variant='solid']:hover {
+  filter: brightness(1.06);
+}
+/* A keypad's key: tall, round, its sign large. */
+.flowdown .fd-ui-button[data-size='lg'] {
+  min-height: 3.25rem;
+  font-size: 1.2em;
+  font-weight: 500;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.flowdown .fd-ui-button[data-size='sm'] {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.85em;
+}

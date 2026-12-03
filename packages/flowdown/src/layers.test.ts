@@ -33,6 +33,10 @@ const MAY_IMPORT: Record<string, string[]> = {
   // Questions in the text: the forms and their answers, then their drawing in React.
   quiz: ['engine'],
   'quiz-react': ['engine', 'react', 'quiz'],
+  // Generative Markdown: colours, components, values and state; then their drawing in React.
+  widgets: ['engine', 'core'],
+  'widgets-react': ['engine', 'core', 'widgets'],
+  'widgets-tui': ['engine', 'tui', 'widgets'],
   // Targets and bindings.
   static: ['engine', 'render'],
   tui: ['engine', 'core', 'document', 'dialect.ts'],
@@ -54,6 +58,7 @@ const MAY_NAME: Record<string, string[]> = {
   math: ['@localix-ai/math'],
   highlight: ['@localix-ai/highlight'],
   'quiz-react': ['react'],
+  'widgets-react': ['react'],
   // A terminal draws diagrams with the package that draws them for pages too.
   tui: ['@localix-ai/diagram', '@localix-ai/math'],
 }
@@ -70,6 +75,7 @@ const NO_PAGE = [
   'math',
   'highlight',
   'quiz',
+  'widgets',
   'static',
   'tui',
   'remark.ts',

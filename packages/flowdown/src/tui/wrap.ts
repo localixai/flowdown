@@ -179,7 +179,8 @@ const WRAPPED = new Map<string, Wrapped>()
 /** Forgets every line wrapped: a test holds the rows against a wrap from the start. */
 export const forgetWrapped = (): void => WRAPPED.clear()
 
-const sameStyle = (a: Style, b: Style): boolean => a === b || sgr(a) === sgr(b)
+const sameStyle = (a: Style, b: Style): boolean =>
+  a === b || (sgr(a) === sgr(b) && a.anchor === b.anchor)
 const sameWord = (a: Word, b: Word): boolean =>
   a === b || (a.text === b.text && a.after === b.after && sameStyle(a.style, b.style))
 const signature = (line: Line): string =>

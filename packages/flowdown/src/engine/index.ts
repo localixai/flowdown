@@ -29,6 +29,9 @@ interface Prepared {
   rules: (InlineRule['parse'][] | undefined)[]
   special: Uint8Array
   extensions: Extension[]
+  blockTags: ReadonlySet<string>
+  inlineTags: ReadonlySet<string>
+  logic: boolean
 }
 
 const prepare = (gfm: boolean, extensions: Extension[]): Prepared => {
@@ -46,6 +49,9 @@ const prepare = (gfm: boolean, extensions: Extension[]): Prepared => {
     rules,
     special: specialCharacters(chars),
     extensions,
+    blockTags: new Set(extensions.flatMap((extension) => extension.tags?.block ?? [])),
+    inlineTags: new Set(extensions.flatMap((extension) => extension.tags?.inline ?? [])),
+    logic: extensions.some((extension) => extension.logic === true),
   }
 }
 
@@ -114,6 +120,9 @@ const contextOf = (use: Prepared, refs: Definitions, math: boolean): InlineConte
   math,
   rules: use.rules,
   special: use.special,
+  blockTags: use.blockTags,
+  inlineTags: use.inlineTags,
+  logic: use.logic,
 })
 
 /** Parses Markdown into its tree. */

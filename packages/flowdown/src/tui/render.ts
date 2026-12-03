@@ -39,6 +39,17 @@ import { width as columnsOf } from './width'
  */
 export type DiagramDrawer = (source: string, columns: number) => Line[] | null
 
+/**
+ * What draws a component of a page's own syntax (`<card>`, `{#each}`: the nodes of type
+ * `component` and `logic`) as rows no wider than `width`, or null to draw what it holds as
+ * blocks. `blocks` draws Markdown nodes as rows at a width, for what a component holds.
+ * `@localix-ai/flowdown/widgets/tui` is one; such a node depends on state, so it is never kept.
+ */
+export type ComponentDrawer = (
+  node: Node,
+  draw: { width: number; blocks: (nodes: Node[], width: number) => Line[] },
+) => Line[] | null
+
 /** The words the renderer adds, for a terminal in another language. */
 export interface TerminalLabels {
   callouts: Record<CalloutKind, string>
@@ -162,10 +173,42 @@ function one(node: Node, style: Style, lines: Lines): void {
       }
       return spans(children(node), patch(style, { italic: true }), lines)
     }
-    default:
+    default: {
+      const look = colourOf(node)
+      if (look) return spans(children(node), patch(style, look), lines)
       if (node.children) return spans(node.children, style, lines)
       if (typeof node.value === 'string') push(lines, node.value, style)
+    }
   }
+}
+
+/**
+ * The hues a reply may name (`[words]{.blue}`), in the colours every terminal theme has a readable
+ * shade of: blue and teal are cyan, orange is yellow, purple and pink are magenta, gray is dim.
+ */
+const HUES: Record<string, Style> = {
+  red: { color: 'red' },
+  orange: { color: 'yellow' },
+  yellow: { color: 'yellow' },
+  green: { color: 'green' },
+  teal: { color: 'cyan' },
+  blue: { color: 'cyan' },
+  purple: { color: 'magenta' },
+  pink: { color: 'magenta' },
+  gray: DIM,
+}
+
+/** The terminal's style for a hue a reply names, or undefined for a name not in the palette. */
+export const hueStyle = (name: unknown): Style | undefined =>
+  typeof name === 'string' ? HUES[name] : undefined
+
+/** How a coloured span is drawn: its hue, and a highlight (`.mark`) in bold. */
+function colourOf(node: Node): Style | null {
+  const props = (node.data as { hProperties?: Record<string, unknown> } | undefined)?.hProperties
+  if (!props || !(Array.isArray(props.className) && props.className.includes('fd-color')))
+    return null
+  const hue = typeof props.dataColor === 'string' ? HUES[props.dataColor] : undefined
+  return { ...hue, ...(props.dataMark !== undefined ? BOLD : {}) }
 }
 
 /** A link's text, and its address after it unless the text is the address. */
@@ -299,6 +342,7 @@ class Renderer {
     private readonly keeping: Keeping | null = null,
     /** What draws a Mermaid fence as its diagram; without one, the fence is its source. */
     private readonly diagrams: DiagramDrawer | null = null,
+    private readonly components: ComponentDrawer | null = null,
   ) {
     this.tail = keeping ? keeping.source.trimEnd().length : 0
   }
@@ -348,6 +392,8 @@ class Renderer {
     const tree = serialized(node)
     // A footnote is numbered by the whole block, which this node does not see.
     if (tree === null || tree.includes('"footnote')) return null
+    // A component is drawn from the state of the reply, which its text does not hold.
+    if (live(tree)) return null
     return [
       keeping.scope,
       this.depth,
@@ -486,6 +532,9 @@ class Renderer {
         return
       case 'table':
         return this.table(node)
+      case 'component':
+      case 'logic':
+        return this.component(node)
       case 'footnotes':
         return this.marked(children(node), (index, item) => [`[${item.index ?? index + 1}] `, DIM])
       default:
@@ -785,6 +834,29 @@ class Renderer {
     })
   }
 
+  /** A component, by the page's drawer; without one, or when it declines, what it holds. */
+  private component(node: Node): void {
+    const rows = this.components?.(node, {
+      width: this.room(),
+      blocks: (nodes, width) => {
+        // A cell of a component (a key of a keypad) may be narrower than a terminal ever is.
+        const inner = new Renderer(
+          Math.max(1, Math.floor(width)),
+          this.labels,
+          this.code,
+          null,
+          null,
+          this.diagrams,
+          this.components,
+        )
+        inner.blocks(nodes)
+        return inner.rows
+      },
+    })
+    if (rows === null || rows === undefined) return this.blocks(children(node))
+    for (const row of rows) this.exact(row)
+  }
+
   /** `line` as it is, cut where the row ends: what is aligned by its columns, not by its words. */
   private exact(line: Line): void {
     for (const row of fit(line, this.room())) {
@@ -805,6 +877,10 @@ class Renderer {
  * arriving may be writing. (A fence with no code is passed over: closing a fence left open inside
  * a list leaves an empty one after it.)
  */
+/** Whether a serialized tree holds what a component drawer draws from state. */
+export const live = (tree: string): boolean =>
+  tree.includes('"type":"component"') || tree.includes('"type":"logic"')
+
 export function lastFence(node: Node): Node | null {
   const parts = children(node)
   for (let at = parts.length - 1; at >= 0; at--) {
@@ -851,6 +927,7 @@ export function drawBlock(
   growing = false,
   keeping: Keeping | null = null,
   diagrams: DiagramDrawer | null = null,
+  components: ComponentDrawer | null = null,
 ): Line[] {
   const renderer = new Renderer(
     Math.max(MIN_WIDTH, Math.floor(columns)),
@@ -859,6 +936,7 @@ export function drawBlock(
     growing ? lastFence(root) : null,
     keeping,
     diagrams,
+    components,
   )
   renderer.blocks(children(root))
   return renderer.rows.map((row) => (MERGED.has(row) ? row : merged(row)))

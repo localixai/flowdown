@@ -24,6 +24,13 @@ export interface InlineContext {
   rules: (InlineRule['parse'][] | undefined)[]
   /** 1 for every ASCII character that can start something other than plain text. */
   special: Uint8Array
+  /** The names a line opens a component block with (`<card>`), and inline ones (`<badge>`). */
+  blockTags: ReadonlySet<string>
+  inlineTags: ReadonlySet<string>
+  /** Whether `{#each}` and `{#if}` lines open blocks of logic. */
+  logic: boolean
+  /** The component (or `#each`, `#if`) the text is inside of, or undefined at the top. */
+  within?: string
 }
 
 /** A node while its block is read: linked to its siblings, so emphasis can wrap a run of them. */
@@ -925,6 +932,11 @@ const state: InlineState = {
     const wrapper = inl('node')
     wrapper.node = node
     append(root, wrapper)
+  },
+  within: () => ctx.within,
+  inline: (source) => {
+    const context = ctx
+    return isolated(() => parseInlines(source, context))
   },
 }
 
