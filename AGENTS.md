@@ -125,8 +125,8 @@ fails when it is broken.
   `version` in its `package.json`, and run the Package release workflow from main with the package
   (or push a tag `<name>-v<version>`): it checks, publishes to npm and makes the GitHub release.
   flowdown builds them in and depends on no version.
-- Localix Studio and Localix Cloud pin the published package: a change here reaches them only
-  after a release and a version bump there.
+- Localix Remote pins the published package: a change here reaches it only after a release and a
+  version bump there.
 
 ## Before you say it is done
 
