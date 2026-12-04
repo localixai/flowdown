@@ -10,6 +10,7 @@ mod math;
 mod note;
 mod runs;
 mod walk;
+mod widgets;
 
 use crate::entity::{entity, escaped, unescape};
 use crate::notes::Notes;
@@ -69,6 +70,11 @@ struct Inline<'s, 'd, 'a> {
     apart: bool,
     marks: Marks,
     pace: Pace,
+    /// The components a reply may hold, how deep in them this text is, and where the next `]{`
+    /// is (a coloured span ends at one): many `[` cost one search.
+    widgets: Option<crate::widgets::Scope<'d>>,
+    depth: u8,
+    spans: Option<usize>,
 }
 
 /// How far the inline pass is: what `Inline::fit` reckons the nodes still to come from.
@@ -104,7 +110,12 @@ impl Inline<'_, '_, '_> {
                 b'$' => self.math(),
                 mark @ (b'*' | b'_' | b'~') => self.delims(mark),
                 b'[' if next == Some(&b'^') => self.note(),
-                b'[' => self.open(1),
+                b'[' => {
+                    if !self.color() {
+                        self.open(1);
+                    }
+                }
+                b'{' => self.value(),
                 // `![^1]` is an exclamation mark and a footnote, not an image: it is text.
                 b'!' if next == Some(&b'[') && !self.noted(at + 2) => self.open(2),
                 b']' => self.close(),

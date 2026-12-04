@@ -46,6 +46,7 @@ import {
   lastFence,
   type ComponentDrawer,
   type DiagramDrawer,
+  type KeptDrawing,
   MIN_WIDTH,
   tableCells,
   turnRowMemo,
@@ -63,7 +64,9 @@ export {
   DEFAULT_LABELS,
   MIN_WIDTH,
   type ComponentDrawer,
+  type ComponentMemo,
   type DiagramDrawer,
+  type KeptDrawing,
   type TerminalLabels,
 } from './render'
 export type { Extension, Node } from '../engine/types'
@@ -138,7 +141,7 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
   let columns = options.width ?? DEFAULT_WIDTH
   let drawn = new WeakMap<
     MarkdownBlock,
-    { closer: string; rows: Line[]; pieced: boolean; live?: boolean }
+    { closer: string; rows: Line[]; pieced: boolean; live?: boolean; kept?: KeptDrawing }
   >()
 
   // A block that is one fence still being written (an agent writing a file) is read without its
@@ -288,7 +291,7 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
         if (
           made === undefined ||
           made.closer !== closer ||
-          made.live ||
+          (made.live && !made.kept?.fresh()) ||
           (made.pieced && !growing)
         ) {
           if (growing) redrawn = true
@@ -310,6 +313,7 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
                 ? null
                 : (lists.read(block.source, closer, parsed, scope, grown) ??
                   quotes.read(block.source, closer, parsed, scope, grown))) ?? parsed(source)
+            const keep = components?.memo?.begin()
             const rows = drawBlock(
               tree,
               columns,
@@ -329,9 +333,10 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
               components !== null &&
               tree.children?.some((node) => node.type === 'component' || node.type === 'logic')
             made = { closer, rows, pieced: code.pieced() || diagram, live: fromState === true }
+            if (made.live && keep) made.kept = keep()
           }
           drawn.set(block, made)
-        }
+        } else made.kept?.replay()
         if (made.rows.length === 0) return
         // A blank row between blocks, as between the blocks of one.
         if (out.length > 0) out.push([])

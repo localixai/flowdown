@@ -1,14 +1,14 @@
-Сделай карточки для тренировки фраз из моего рассказа.
+Make flash cards to practise the phrases from my answers.
 ---
-Вот главные фразы из твоего рассказа. Нажми на карточку, чтобы увидеть греческий и произношение; «Запомнил» отмечает её выученной.
+Here are the key phrases from your answers. Press a card to see the Greek and how to say it; "Got it" marks it learned.
 
-<let cards={[["Με λένε", "Меня зовут", "Мэ ле́нэ"], ["Είμαι παντρεμένος", "Я женат", "И́мэ пандреме́нос"], ["Έχω μια μικρή οικογένεια", "У меня маленькая семья", "Э́хо мья микри́ икоге́ния"], ["Μένω στην Κύπρο", "Я живу на Кипре", "Ме́но стин Ки́про"], ["Γράφω κώδικα", "Я пишу код", "Гра́фо ко́дика"], ["Μαθαίνω ελληνικά", "Я учу греческий", "Матэ́но элиника́"]]} />
+<let cards={[["Με λένε", "My name is", "me LE-ne"], ["Είμαι παντρεμένος", "I am married", "EE-me pan-dre-MEH-nos"], ["Έχω μια μικρή οικογένεια", "I have a small family", "EH-kho mya mee-KREE ee-ko-YEH-nee-a"], ["Μένω στην Κύπρο", "I live in Cyprus", "MEH-no steen KEE-pro"], ["Γράφω κώδικα", "I write code", "GRA-fo KO-dee-ka"], ["Μαθαίνω ελληνικά", "I am learning Greek", "ma-THEH-no e-lee-nee-KA"]]} />
 <state i={0} flip={false} known={[]} />
 
 <card>
 <row justify=between>
-<caption>Карточка {i + 1} из {cards.length}</caption>
-<caption>Выучено: {known.length}/{cards.length}</caption>
+<caption>Card {i + 1} of {cards.length}</caption>
+<caption>Learned: {known.length}/{cards.length}</caption>
 </row>
 <progress value={known.length} max={cards.length} color=green />
 <pressable onpress={toggle(flip)}>
@@ -16,17 +16,17 @@
 <title size=xl>{cards[i][0]}</title>
 <caption>{cards[i][2]}</caption>
 {:else}
-<caption>Переведи на греческий</caption>
+<caption>Say it in Greek</caption>
 <title size=xl>{cards[i][1]}</title>
 {/if}
 </pressable>
 <grid columns=2>
-<grid-item><button onpress={seq(set(i, (i + 1) % cards.length), set(flip, false))}>Ещё учу</button></grid-item>
-<grid-item><button color=green onpress={seq(set(known, known.includes(i) ? known : [...known, i]), set(i, (i + 1) % cards.length), set(flip, false))}>Запомнил</button></grid-item>
+<grid-item><button onpress={seq(set(i, (i + 1) % cards.length), set(flip, false))}>Still learning</button></grid-item>
+<grid-item><button color=green onpress={seq(set(known, known.includes(i) ? known : [...known, i]), set(i, (i + 1) % cards.length), set(flip, false))}>Got it</button></grid-item>
 </grid>
 </card>
 
 <row>
-<button onpress={send("Добавь ещё вопросы и ответы уровня A2")}>Продолжить с новыми вопросами</button>
-<button onpress={send("Сделай упражнения на эти фразы")}>Упражнения на фразы</button>
+<button onpress={send("Add more A2 questions and answers")}>More questions</button>
+<button onpress={send("Make exercises on these phrases")}>Exercises on the phrases</button>
 </row>

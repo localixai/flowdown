@@ -194,6 +194,8 @@ pub(crate) enum Marks {
     Github,
     /// GitHub's extensions and a formula's `$`.
     Math,
+    /// And a value's `{`, inside a component.
+    Widgets,
 }
 
 /// The bytes the inline pass stops at: those that can mean something there.
@@ -210,6 +212,7 @@ const fn stops(marks: &[u8]) -> [bool; 256] {
 const PLAIN: [bool; 256] = stops(b"\n\\`*_[]!<&");
 const GITHUB: [bool; 256] = stops(b"\n\\`*_[]!<&~:w");
 const MATH: [bool; 256] = stops(b"\n\\`*_[]!<&~:w$");
+const WIDGETS: [bool; 256] = stops(b"\n\\`*_[]!<&~:w${");
 
 /// How many bytes are looked at one by one before a run of plain text is taken to be long: where
 /// the text is full of marks the next one is this near.
@@ -221,9 +224,15 @@ pub(crate) fn stop(text: &[u8], from: usize, marks: Marks) -> Option<usize> {
         Marks::CommonMark => (&PLAIN, false),
         Marks::Github => (&GITHUB, true),
         Marks::Math => (&MATH, true),
+        Marks::Widgets => (&WIDGETS, true),
     };
     let rest = text.get(from..)?;
     let stops = |byte: &u8| table[usize::from(*byte)];
+    if marks == Marks::Widgets {
+        // A value's `{` is no part of the sixteen compared at once: the text inside a component
+        // is read a byte at a time, and the rest at the speed it had.
+        return Some(from + rest.iter().position(stops)?);
+    }
     let (near, far) = rest.split_at(rest.len().min(NEAR));
     if let Some(at) = near.iter().position(stops) {
         return Some(from + at);

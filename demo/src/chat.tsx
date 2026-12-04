@@ -89,8 +89,18 @@ export function Chat() {
 
   useFollow(streaming)
 
-  const showAll = () =>
-    setMessages((now) => now.map((message) => ({ ...message, shown: message.text.length })))
+  // While replies arrive, a click or a key anywhere shows them whole.
+  useEffect(() => {
+    if (!streaming) return
+    const whole = () =>
+      setMessages((now) => now.map((message) => ({ ...message, shown: message.text.length })))
+    window.addEventListener('pointerdown', whole)
+    window.addEventListener('keydown', whole)
+    return () => {
+      window.removeEventListener('pointerdown', whole)
+      window.removeEventListener('keydown', whole)
+    }
+  }, [streaming])
   const send = (text: string) =>
     setMessages((now) => [
       ...now,
@@ -105,9 +115,9 @@ export function Chat() {
   const visible = until === -1 ? messages : messages.slice(0, until + 1)
 
   return (
-    <main className="chat chat-page" onClick={streaming ? showAll : undefined}>
+    <main className="chat chat-page">
       <header className="chat-head">
-        <strong>flowdown · Generative Markdown</strong> <span>демо-чат</span>
+        <strong>flowdown · Generative Markdown</strong> <span>demo chat</span>
       </header>
       {visible.map((message, index) =>
         message.role === 'user' ? (
@@ -116,7 +126,7 @@ export function Chat() {
           </div>
         ) : (
           <div className="reply" key={index}>
-            <WidgetsProvider onSend={send}>
+            <WidgetsProvider reply={`m${index}`} onSend={send}>
               <Markdown
                 streaming={message.shown < message.text.length}
                 highlight={highlight}
@@ -130,7 +140,7 @@ export function Chat() {
         ),
       )}
       {streaming && (
-        <div className="chat-hint">ответы приходят… нажмите, чтобы показать всё сразу</div>
+        <div className="chat-hint">replies are arriving… a click or a key shows them whole</div>
       )}
     </main>
   )

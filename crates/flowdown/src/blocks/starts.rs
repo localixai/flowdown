@@ -4,8 +4,9 @@ use super::{Blocks, Data, Start, html};
 use crate::entity::{escaped, unescape};
 use crate::scan::{is_space, trimmed};
 use crate::tree::{Kind, Span, pos};
+use crate::widgets::tags::{Scan, logic_open, opener};
 
-impl Blocks<'_> {
+impl Blocks<'_, '_> {
     pub(super) fn start(&mut self, container: u32) -> Start {
         if self.indent >= 4 {
             if matches!(self.kind(self.tip), Kind::Paragraph) {
@@ -34,6 +35,7 @@ impl Blocks<'_> {
             b'$' if self.reads.math => self.fence(),
             b'[' if self.reads.gfm => self.footnote(),
             b'<' => self.html(container),
+            b'{' if self.reads.widgets.is_some() => self.logic(),
             b'=' if paragraph => self.setext(container),
             b'-' => self
                 .table(container)
@@ -107,14 +109,39 @@ impl Blocks<'_> {
     }
 
     fn html(&mut self, container: u32) -> Start {
+        let mut inline = false;
+        if let Some(scope) = self.reads.widgets {
+            if let Some(name) = opener(self.rest(), scope.catalog.blocks) {
+                self.scan = Scan::new(name);
+                return self.widget(8);
+            }
+            inline = opener(self.rest(), scope.catalog.inlines).is_some();
+        }
         let Some(kind) = html::opens(self.rest()) else {
             return Start::None;
         };
-        // A lone tag does not interrupt a paragraph.
+        // A lone tag does not interrupt a paragraph; an inline component starts one.
         let lazy = !self.all_closed() && matches!(self.kind(self.tip), Kind::Paragraph);
-        if kind == 7 && (matches!(self.kind(container), Kind::Paragraph) || lazy) {
+        if kind == 7 && (matches!(self.kind(container), Kind::Paragraph) || lazy || inline) {
             return Start::None;
         }
+        self.close_unmatched();
+        let node = self.add(Kind::HtmlBlock);
+        self.info(node).data = Data::Html(kind);
+        Start::Leaf
+    }
+
+    /// `{#each …}` or `{#if …}` alone on its line opens a block of logic.
+    fn logic(&mut self) -> Start {
+        if logic_open(self.rest()).is_none() {
+            return Start::None;
+        }
+        self.logic = 0;
+        self.widget(9)
+    }
+
+    /// A component (8) or a block of logic (9), kept whole as a block of HTML is.
+    fn widget(&mut self, kind: u8) -> Start {
         self.close_unmatched();
         let node = self.add(Kind::HtmlBlock);
         self.info(node).data = Data::Html(kind);

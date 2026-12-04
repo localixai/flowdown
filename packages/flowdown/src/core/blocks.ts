@@ -26,6 +26,7 @@
  * the same markup, at every prefix.
  */
 import { parseContainerMarker, type ContainerKind } from '../dialect'
+import { scanLine, startScan } from '../engine/component'
 import type { References } from '../engine/types'
 import { checked, continues, type Grown } from './continues'
 
@@ -63,7 +64,12 @@ const UNDERLINE = /\n {0,3}(?:=+|-+)[ \t]*(?:\n|$)/
 const QUOTE = /^ {0,3}>[ \t]?(.*)$/
 /** HTML blocks that a blank line does not end: how each opens, and what closes it. */
 const LONG_HTML: ReadonlyArray<readonly [RegExp, RegExp]> = [
-  [/^ {0,3}<(?:pre|script|style|textarea)(?=[\s>]|$)/i, /<\/(?:pre|script|style|textarea)>/i],
+  // A `<textarea … />` that closes itself is a component's field (`widgets`), not raw text to a
+  // `</textarea>`.
+  [
+    /^ {0,3}<(?:pre|script|style|textarea(?![^\n>]*\/>\s*$))(?=[\s>]|$)/i,
+    /<\/(?:pre|script|style|textarea)>/i,
+  ],
   [/^ {0,3}<!--/, /-->/],
   [/^ {0,3}<\?/, /\?>/],
   [/^ {0,3}<!\[CDATA\[/, /\]\]>/],
@@ -371,17 +377,29 @@ function htmlOpen(raw: string): boolean {
     const tag = opener[1]!.toLowerCase()
     if (tried.has(tag) || VOID_TAGS.has(tag)) continue
     tried.add(tag)
-    // In order: a closing tag with nothing open is dropped, as the HTML parser drops it, and does
-    // not close the tag opened after it (`<p>a</p></p><p>` leaves one open).
-    let open = 0
-    for (const [found, closing] of raw
-      .slice(opener.index)
-      .matchAll(new RegExp(`<(/?)${tag}(?=[\\s>/])[^>]*>`, 'gi')))
-      if (closing) open = Math.max(0, open - 1)
-      else if (!found.endsWith('/>')) open += 1
-    if (open > 0) return true
+    if (tagLeftOpen(raw.slice(opener.index), opener[1]!)) return true
   }
   return false
+}
+
+/**
+ * Whether `name`, opened at the start of `raw`, is open at its end. In order: a closing tag with
+ * nothing open is dropped, as the HTML parser drops it, and does not close the tag opened after it
+ * (`<p>a</p></p><p>` leaves one open). A tag is read as the parser reads a component's: a `>` in
+ * quotes or braces (`value={a > b}`, `onpress={(k) => …}`) does not end it.
+ */
+function tagLeftOpen(raw: string, name: string): boolean {
+  const opens = new RegExp(`<${name}(?=[\\s>/])`)
+  let rest = raw
+  for (;;) {
+    const scan = startScan(name)
+    const end = scanLine(scan, rest)
+    if (end === -1) return scan.depth > 0 || scan.inTag === 1
+    rest = rest.slice(end)
+    const next = rest.search(opens)
+    if (next === -1) return false
+    rest = rest.slice(next)
+  }
 }
 
 /**

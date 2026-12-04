@@ -5,7 +5,7 @@ use super::Blocks;
 use crate::scan::is_space;
 use crate::tree::{Kind, Span, at, pos};
 
-impl<'a> Blocks<'a> {
+impl<'a> Blocks<'a, '_> {
     /// The byte at `at`, or 0 past the line's end. A NUL in the text itself is no marker of any
     /// block, so it reads as the text it is.
     #[inline(always)]

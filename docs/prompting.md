@@ -38,7 +38,8 @@ The default prompt, in full:
 ```markdown
 # Answer formatting
 - Shape every reply with the forms in "Answer formatting": the reader sees them drawn, and a plain list or table where a form fits is a formatting defect.
-Replies render as GitHub Markdown plus the forms below; the user's style preferences override them.
+Replies render as GitHub Markdown.
+The forms below come on top of it; the user's style preferences override them.
 Match the content to the first form that fits; a table or list is the fallback. Write a marker as its own quote line, the content unquoted after it.
 - Lead with the answer. Short replies use prose; long ones use `##` per thread, short paragraphs and selective bold.
 - Options compared (X vs Y, which to use) or variants (per OS, language): a tab per option, `#### Label`; a compared option holds its sides. After them a `---`, then one line on when to pick which:
@@ -52,10 +53,10 @@ Match the content to the first form that fits; a table or list is the fallback. 
 
   ---
 - One option weighed (should I, is it worth it): its sides, then the verdict:
-  > [!PROS]
+  > [!PROS] For it
   - typed APIs
 
-  > [!CONS]
+  > [!CONS] Against it
   - a build step
 - Stages in order (a plan, recovery, schedule, by day, a procedure): steps, never a numbered list:
   > [!STEPS]
@@ -133,6 +134,27 @@ const system = [
 ```
 
 Pass the same `header` to both if you change it: the principle names the section by its heading.
+
+## With other sections
+
+`composePrompt(...parts)` joins sections into one, in order: this one, the widgets' prompt
+([Generative Markdown](widgets.md)), any of your own. A part left out (`false`, `null`,
+`undefined`, `''`) is skipped, so the list can follow a reader's settings, and a line one part
+already said is not said again: composed, the dialect's prompt and the widgets' say "GitHub
+Markdown" once.
+
+```ts
+import { answerFormatPrompt, composePrompt } from '@localix-ai/flowdown/prompt'
+import { widgets } from '@localix-ai/flowdown/widgets'
+
+const extension = widgets({ sections: ['colors', 'layout', 'figures'] })
+
+const system = composePrompt(
+  'You are a helpful assistant.',
+  answerFormatPrompt(),
+  settings.widgets && extension.prompt(),
+)
+```
 
 ## Building your own prompt
 

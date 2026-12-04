@@ -63,7 +63,7 @@ later, and for `wasm32-unknown-unknown`.
 
 ```toml
 [dependencies]
-flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.1.2" }
+flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.2.0" }
 ```
 
 Its versions are its own, apart from the npm package's: [CHANGELOG.md](CHANGELOG.md).
@@ -89,7 +89,9 @@ assert_eq!(strong.first().unwrap().text(), "Stop");
 
 - `parse(text)`: the text as a reply. `parse_as(text, dialect)`: `Dialect::CommonMark` (the
   specification and nothing else), `Dialect::Github` (with its tables, strikethrough, task lists
-  and bare links), `Dialect::Reply` (with the forms too).
+  and bare links), `Dialect::Reply` (with the forms too). `parse_widgets(text, &widgets)`: a
+  reply with Generative Markdown's components, logic, values and coloured words
+  (`Kind::Component`, `Logic`, `Branch`, `Value`, `Color`; `Node::name()`, `Node::attributes()`).
 - `Document`: `root()`, `blocks()`, and `into_owned()` for a caller that cannot keep the source.
 - `Node`, a place in the tree, `Copy`: its `kind()`, and what that kind has: `text()` (a text's,
   a code span's or block's, an HTML block's), `info()` (what follows a fence), `dest()` and

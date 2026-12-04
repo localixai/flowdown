@@ -10,80 +10,82 @@ import {
   createContext,
   useCallback,
   useContext,
+  useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react'
 import type { Action, Scope, Value } from '../widgets/expr/evaluate'
+import { press, type WidgetHost } from '../widgets/host'
 import {
   actionOf,
-  applyAction,
   attributesOf,
   createDeclarations,
   declare,
   scopeOf,
+  ItemBudget,
   type Declarations,
-  type Effects,
   type UiNode,
 } from '../widgets/runtime'
 
 export { rawAttributes, valueOf, type UiNode } from '../widgets/runtime'
+export type { WidgetEvent, WidgetHost, WidgetPolicy, WidgetVerdict } from '../widgets/host'
 
 interface Store {
   values: ReadonlyMap<string, Value>
   declared: Declarations
   run: (action: Action) => void
+  items: ItemBudget
 }
 
-const inert: Store = { values: new Map(), declared: createDeclarations(), run: () => {} }
+const inert: Store = {
+  values: new Map(),
+  declared: createDeclarations(),
+  run: () => {},
+  items: new ItemBudget(),
+}
 const StoreContext = createContext<Store>(inert)
 const LocalContext = createContext<Readonly<Record<string, Value>>>({})
 
-export interface WidgetsProviderProps {
+/**
+ * The host's side of a reply (`widgets/host.ts`): `reply` its id, `policy` what may reach the
+ * page, `onEvent` every event let through, and `onSend`, `onAction`, `onStateChange` by kind.
+ */
+export interface WidgetsProviderProps extends WidgetHost {
   children?: ReactNode
   /** The values a reader left the reply with, to restore it. */
   state?: Record<string, Value>
-  onStateChange?: (state: Record<string, Value>) => void
-  /** `send("…")`: the reader's message, for the page to send to the model. */
-  onSend?: (text: string) => void
-  /** An action of the page's own (`app.copy(text)`), by name. */
-  onAction?: (name: string, args: Value[]) => void
 }
 
-export function WidgetsProvider({
-  children,
-  state,
-  onStateChange,
-  onSend,
-  onAction,
-}: WidgetsProviderProps) {
-  const declared = useRef<Declarations>(createDeclarations()).current
+export function WidgetsProvider({ children, state, ...host }: WidgetsProviderProps) {
+  const [declared] = useState<Declarations>(createDeclarations)
+  // A frame of the reply starts here: its `{#each}` blocks share one count of items.
+  const [items] = useState(() => new ItemBudget())
+  items.reset()
   const [values, setValues] = useState<ReadonlyMap<string, Value>>(
     () => new Map(Object.entries(state ?? {})),
   )
-  const hooks = useRef({ onStateChange, onSend, onAction })
-  hooks.current = { onStateChange, onSend, onAction }
+  // What a press reads: the values as the last press left them, and the host as last drawn.
+  const current = useRef(values)
+  const hostRef = useRef(host)
+  useLayoutEffect(() => {
+    hostRef.current = host
+  })
   const run = useCallback(
     (action: Action) => {
-      const effects: Effects = { send: [], app: [] }
-      setValues((before) => {
-        const next = new Map(before)
-        effects.send.length = 0
-        effects.app.length = 0
-        applyAction(next, declared, action, effects)
-        hooks.current.onStateChange?.(Object.fromEntries(next))
-        return next
-      })
-      // After the state: a message sent reads the reply as the reader left it.
-      queueMicrotask(() => {
-        for (const text of effects.send) hooks.current.onSend?.(text)
-        for (const [name, args] of effects.app) hooks.current.onAction?.(name, args)
-      })
+      const next = new Map(current.current)
+      press(next, declared, action, hostRef.current)
+      current.current = next
+      setValues(next)
     },
     [declared],
   )
-  const store = useMemo<Store>(() => ({ values, declared, run }), [values, declared, run])
+  const store = useMemo<Store>(
+    () => ({ values, declared, run, items }),
+    [values, declared, run, items],
+  )
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>
 }
 
@@ -116,6 +118,12 @@ export function useActions(node?: UiNode) {
       if (action) store.run(action)
     },
   }
+}
+
+/** How many of `wanted` items a `{#each}` may draw, of what the reply has left. */
+export function useItems(wanted: number): number {
+  const store = useContext(StoreContext)
+  return store.items.take(useId(), wanted)
 }
 
 /** Gives the children the names of one item of a loop. */

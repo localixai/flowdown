@@ -39,4 +39,4 @@ export const chat: Turn[] = [
 
 /** What the chat answers a message a reply sent: the demo has no model behind it. */
 export const NO_MODEL =
-  '_В демо модель не подключена: здесь чат отправил бы это сообщение ей, и она ответила бы._'
+  '_No model is connected in the demo: a chat would send this message to it here, and it would answer._'

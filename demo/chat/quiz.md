@@ -1,22 +1,22 @@
-Проверь меня: дай задание на винительный.
+Test me: give me a task on the accusative.
 ---
-Выбери, что подходит после **βλέπω** («я вижу»).
+Pick what fits after **βλέπω** ("I see").
 
 <state answer="" />
 
 <card>
 <title size=lg>Εγώ βλέπω ___ .</title>
-<caption>Я вижу брата.</caption>
+<caption>I see my brother.</caption>
 <radio-group bind="answer">
 {#each ["ο αδελφός", "τον αδελφό", "του αδελφού"] as a}
 <radio value={a}>{a}</radio>
 {/each}
 </radio-group>
 {#if answer === "τον αδελφό"}
-[Верно.]{.green} После βλέπω нужен винительный: [τον]{.blue} αδελφό.
+[Right.]{.green} After βλέπω comes the accusative: [τον]{.blue} αδελφό.
 {:else}
 {#if answer !== ""}
-[Не совсем.]{.orange} «{answer}» — не винительный. Кого вижу? [τον]{.blue} αδελφό.
+[Not quite.]{.orange} "{answer}" is not the accusative. Whom do I see? [τον]{.blue} αδελφό.
 {/if}
 {/if}
 </card>

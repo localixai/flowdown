@@ -1,6 +1,7 @@
 # Answer formatting
 - Shape every reply with the forms in "Answer formatting": the reader sees them drawn, and a plain list or table where a form fits is a formatting defect.
-Replies render as GitHub Markdown with $…$ math plus the forms below; the user's style preferences override them.
+Replies render as GitHub Markdown.
+Math is written $…$. The forms below come on top of it; the user's style preferences override them.
 Match the content to the first form that fits; a table or list is the fallback. Write a marker as its own quote line, the content unquoted after it.
 - Lead with the answer. Short replies use prose; long ones use `##` per thread, short paragraphs and selective bold.
 - Options compared (X vs Y, which to use) or variants (per OS, language): a tab per option, `#### Label`; a compared option holds its sides. After them a `---`, then one line on when to pick which:
@@ -14,10 +15,10 @@ Match the content to the first form that fits; a table or list is the fallback. 
 
   ---
 - One option weighed (should I, is it worth it): its sides, then the verdict:
-  > [!PROS]
+  > [!PROS] For it
   - typed APIs
 
-  > [!CONS]
+  > [!CONS] Against it
   - a build step
 - Stages in order (a plan, recovery, schedule, by day, a procedure): steps, never a numbered list:
   > [!STEPS]

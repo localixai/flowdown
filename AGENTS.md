@@ -118,7 +118,7 @@ fails when it is broken.
 - The crate has versions of its own: a change to it is written under "Unreleased" in
   `crates/flowdown/CHANGELOG.md`, and a tag `rust-v<version>` (the version in its `Cargo.toml`)
   releases it on GitHub (`rust-release.yml`). Programs take it by that tag:
-  `flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.1.0" }`. Not on
+  `flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.2.0" }`. Not on
   crates.io yet. Localix CLI takes it so, and keeps no copy of its own.
 - `@localix-ai/highlight`, `@localix-ai/math` and `@localix-ai/diagram` (`packages/<name>`) have
   versions of their own: write a change under its version in `packages/<name>/CHANGELOG.md`, bump

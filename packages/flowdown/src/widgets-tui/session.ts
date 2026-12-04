@@ -6,13 +6,8 @@
  * The terminal is the host's: it reads keys and draws the rows. This keeps no screen and no time.
  */
 import type { Action, Scope, Value } from '../widgets/expr/evaluate'
-import {
-  applyAction,
-  createDeclarations,
-  scopeOf,
-  type Declarations,
-  type Effects,
-} from '../widgets/runtime'
+import { press, stateOf, type WidgetHost } from '../widgets/host'
+import { createDeclarations, ItemBudget, scopeOf, type Declarations } from '../widgets/runtime'
 
 /** A key as the host read it. `text` is what a printable key types. */
 export type Key =
@@ -35,14 +30,13 @@ export type Key =
 /** A control drawn in this frame: what a key does to it, true when that changed anything. */
 export type Control = (key: Key) => boolean
 
-export interface SessionOptions {
+/**
+ * The host's side of a reply (`widgets/host.ts`): `reply` its id, `policy` what may reach the
+ * host, `onEvent` every event let through, and `onSend`, `onAction`, `onStateChange` by kind.
+ */
+export interface SessionOptions extends WidgetHost {
   /** The values a reader left the reply with, to restore it. */
   state?: Record<string, Value>
-  onStateChange?: (state: Record<string, Value>) => void
-  /** `send("…")`: the reader's message, for the host to send to the model. */
-  onSend?: (text: string) => void
-  /** An action of the host's own (`app.copy(text)`), by name. */
-  onAction?: (name: string, args: Value[]) => void
   /**
    * Tab past the last control comes back to the first. Off for a reply among others (a chat):
    * the key is then not taken, and the host moves on to the next reply.
@@ -73,6 +67,18 @@ export class Session {
   readonly submits = new Map<string, () => Action | undefined>()
   /** Forms already sent, by where they stand in the reply. */
   readonly sent = new Set<string>()
+  /** What the reply's `{#each}` blocks drew in this frame, in all. */
+  readonly items = new ItemBudget()
+  /** How many components deep the drawer is now: past a bound, what they hold is drawn as text. */
+  depth = 0
+  /** A number for each `{#each}` drawn in this frame. */
+  loops = 0
+  /** A number for each form drawn in this frame: its place, which a form sent is known by. */
+  formCount = 0
+  /** Grows with every change a key or an action makes: rows drawn before it are stale. */
+  private version = 0
+  /** The names a block being drawn looked up and found nothing for, while one is recorded. */
+  private misses: Set<string> | null = null
 
   constructor(private readonly options: SessionOptions = {}) {
     this.values = new Map(Object.entries(options.state ?? {}))
@@ -82,6 +88,10 @@ export class Session {
   frame<T>(draw: () => T): T {
     this.drawing = []
     this.locals = [{}]
+    this.items.reset()
+    this.depth = 0
+    this.loops = 0
+    this.formCount = 0
     try {
       return draw()
     } finally {
@@ -92,7 +102,59 @@ export class Session {
 
   /** What a name means where the drawer is now. */
   scope(): Scope {
-    return scopeOf(this.values, this.declared, this.locals.at(-1))
+    const misses = this.misses
+    return scopeOf(
+      this.values,
+      this.declared,
+      this.locals.at(-1),
+      misses ? (name) => misses.add(name) : undefined,
+    )
+  }
+
+  /**
+   * How a block drawn by a terminal view is kept (`tui/render.ts`, `ComponentMemo`): its rows hold
+   * while no key or action changed anything, the focus and the block's place are the same, and
+   * no name it found nothing for has been declared since.
+   */
+  readonly memo = {
+    begin: () => {
+      const at = this.where()
+      const misses = new Set<string>()
+      this.misses = misses
+      return () => {
+        this.misses = null
+        const controls = this.drawing.slice(at.controls)
+        const loops = Array.from({ length: this.loops - at.loops }, (_, n) =>
+          this.items.given(String(at.loops + n)),
+        )
+        const forms = this.formCount - at.forms
+        const key = JSON.stringify(at)
+        return {
+          fresh: () =>
+            JSON.stringify(this.where()) === key &&
+            ![...misses].some(
+              (name) => this.declared.state.has(name) || this.declared.lets.has(name),
+            ),
+          replay: () => {
+            this.drawing.push(...controls)
+            for (const given of loops) this.items.take(String(this.loops++), given)
+            this.formCount += forms
+          },
+        }
+      }
+    },
+  }
+
+  /** Where the frame being drawn stands: what a block's rows depend on beside its source. */
+  private where() {
+    return {
+      version: this.version,
+      focus: this.focus,
+      controls: this.drawing.length,
+      loops: this.loops,
+      forms: this.formCount,
+      sent: this.sent.size,
+    }
   }
 
   /** Draws `body` with the names of one item of a loop. */
@@ -125,7 +187,9 @@ export class Session {
     if (key.name === 'backtab') return this.move(-1, count)
     // An arrow the control does not take (a slider takes ← →) is the host's: it moves the
     // keyboard to the nearest control that way (`nearest`).
-    return this.controls[this.focus]?.(key) ?? false
+    const taken = this.controls[this.focus]?.(key) ?? false
+    if (taken) this.version++
+    return taken
   }
 
   private move(by: number, count: number): boolean {
@@ -141,11 +205,8 @@ export class Session {
   }
 
   run(action: Action): void {
-    const effects: Effects = { send: [], app: [] }
-    applyAction(this.values, this.declared, action, effects)
-    this.options.onStateChange?.(Object.fromEntries(this.values))
-    for (const text of effects.send) this.options.onSend?.(text)
-    for (const [name, args] of effects.app) this.options.onAction?.(name, args)
+    this.version++
+    press(this.values, this.declared, action, this.options)
   }
 
   set(name: string, value: Value): void {
@@ -154,6 +215,6 @@ export class Session {
 
   /** The values as the reader left them. */
   state(): Record<string, Value> {
-    return Object.fromEntries(this.values)
+    return stateOf(this.values, this.declared)
   }
 }

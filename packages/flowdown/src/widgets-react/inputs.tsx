@@ -130,7 +130,7 @@ export function Input({ node }: UiProps) {
         onChange={(event) => {
           const text = event.currentTarget.value
           // A field that started as a number stays one, so arithmetic on it keeps working.
-          name &&
+          if (name)
             set(
               name,
               typeof current === 'number' && text.trim() !== '' && Number.isFinite(Number(text))
@@ -151,7 +151,13 @@ export function Switch({ node }: UiProps) {
   const on = name ? !!scope(name) : false
   return (
     <label className="fd-ui-switch">
-      <input type="checkbox" role="switch" checked={on} onChange={() => name && set(name, !on)} />
+      <input
+        type="checkbox"
+        role="switch"
+        aria-checked={on}
+        checked={on}
+        onChange={() => name && set(name, !on)}
+      />
       <span>{show(label ?? null)}</span>
     </label>
   )

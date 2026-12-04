@@ -18,6 +18,7 @@ use crate::notes::Notes;
 use crate::refs::Refs;
 use crate::scan::{line_end, line_end_and};
 use crate::tree::{BLOCK, Document, Kind, NONE, Span, at, pos};
+use crate::widgets::tags::Scan;
 use html::Angle;
 
 /// What only the block pass knows of a block.
@@ -41,7 +42,7 @@ enum Data {
     Indented,
     /// A footnote's definition.
     Note,
-    /// Which of the seven kinds of HTML block it is.
+    /// Which of the seven kinds of HTML block it is; 8 a component, 9 a block of logic.
     Html(u8),
 }
 
@@ -71,14 +72,14 @@ enum Start {
     Leaf,
 }
 
-pub(crate) struct Blocks<'a> {
+pub(crate) struct Blocks<'a, 'w> {
     src: &'a str,
     bytes: &'a [u8],
     doc: Document<'a>,
     /// Beside `doc.nodes`, a block each.
     info: Vec<Info>,
     refs: Refs,
-    reads: Reads,
+    reads: Reads<'w>,
     notes: Notes,
     tip: u32,
     old_tip: u32,
@@ -95,10 +96,13 @@ pub(crate) struct Blocks<'a> {
     partial_tab: bool,
     /// The line's first `>`, where its reading looked for one.
     angle: Angle,
+    /// How far the component open as the tip reaches; how deep its blocks of logic are.
+    scan: Scan<'w>,
+    logic: i32,
 }
 
 /// The blocks of `src`, their inlines unread, and the definitions its links may name.
-pub(crate) fn read(src: &str, reads: Reads) -> (Document<'_>, Refs, Notes) {
+pub(crate) fn read<'a>(src: &'a str, reads: Reads<'_>) -> (Document<'a>, Refs, Notes) {
     let mut blocks = Blocks {
         src,
         bytes: src.as_bytes(),
@@ -120,6 +124,8 @@ pub(crate) fn read(src: &str, reads: Reads) -> (Document<'_>, Refs, Notes) {
         blank: false,
         partial_tab: false,
         angle: Angle::Unknown,
+        scan: Scan::default(),
+        logic: 0,
     };
     blocks.info.push(Info {
         open: true,
@@ -132,7 +138,7 @@ pub(crate) fn read(src: &str, reads: Reads) -> (Document<'_>, Refs, Notes) {
     (blocks.doc, blocks.refs, blocks.notes)
 }
 
-impl Blocks<'_> {
+impl Blocks<'_, '_> {
     fn lines(&mut self) {
         let len = self.bytes.len();
         let mut start = 0;
@@ -237,8 +243,10 @@ impl Blocks<'_> {
             }
             self.add_line();
             // The first five kinds of HTML block end on the line that holds their close.
-            if let Data::Html(kind @ 1..=5) = data
-                && self.closes(kind)
+            // The first five kinds of HTML block end on the line that holds their close, a
+            // component on its closing tag, a block of logic on its `{/each}` or `{/if}`.
+            if let Data::Html(kind) = data
+                && self.ends(kind)
             {
                 self.finalize(container, self.number);
             }

@@ -15,6 +15,7 @@ import { attributesOf, bindingOf, declare, logicOf, valueOf, type UiNode } from 
 import { controls } from './controls'
 import { besides, columns, framed, padded, restyled, span, widest } from './layout'
 import type { Session } from './session'
+import { fit } from '../tui/wrap'
 
 /** What one component is drawn with. */
 export interface Ctx {
@@ -142,12 +143,15 @@ function logic(ctx: Ctx): Line[] {
     branch ? stacked(branch.children ?? [], ctx.width, ctx.session, ctx.blocks) : []
   if (shown.kind === 'if') return draw(shown.on ? then : otherwise)
   if (shown.items.length === 0) return draw(otherwise)
-  const items = shown.items.map((item, index) =>
-    ctx.session.within(
-      shown.index ? { [shown.item]: item, [shown.index]: index } : { [shown.item]: item },
-      () => draw(then),
-    ),
-  )
+  const allowed = ctx.session.items.take(String(ctx.session.loops++), shown.items.length)
+  const items = shown.items
+    .slice(0, allowed)
+    .map((item, index) =>
+      ctx.session.within(
+        shown.index ? { [shown.item]: item, [shown.index]: index } : { [shown.item]: item },
+        () => draw(then),
+      ),
+    )
   // Items of one row each are a list; taller ones have air between them.
   const apart = items.some((rows) => rows.length > 1)
   return items.flatMap((rows, index) => (apart && index > 0 ? [[], ...rows] : rows))
@@ -189,8 +193,8 @@ function row(ctx: Ctx): Line[] {
 
 /** How many columns a grid item takes (`span`), read from its attributes. */
 function spanOf(node: Node, scope: Scope, most: number): number {
-  const span = Number(attributesOf(node as UiNode, scope).span ?? 1)
-  return Math.min(most, Math.max(1, Math.round(span) || 1))
+  const wanted = Number(attributesOf(node as UiNode, scope).span ?? 1)
+  return Math.min(most, Math.max(1, Math.round(wanted) || 1))
 }
 
 /** Grid items, `columns` to a row of the grid; an item with `span` takes several. */
@@ -206,26 +210,26 @@ function grid(ctx: Ctx): Line[] {
   const rows: { item: Node; width: number }[][] = [[]]
   let used = 0
   for (const item of items) {
-    const span = spanOf(item, ctx.scope, per)
-    if (used + span > per) {
+    const taken = spanOf(item, ctx.scope, per)
+    if (used + taken > per) {
       rows.push([])
       used = 0
     }
-    rows.at(-1)!.push({ item, width: one * span + gap * (span - 1) })
-    used += span
+    rows.at(-1)!.push({ item, width: one * taken + gap * (taken - 1) })
+    used += taken
   }
   const out: Line[] = []
   // What the columns leave of the width goes half to each side: the grid sits in the middle.
   const lead = Math.floor(Math.max(0, ctx.width - (per * one + gap * (per - 1))) / 2)
   ctx.session.wide++
   try {
-    rows.forEach((row, index) => {
-      if (row.length === 0) return
-      const cells = row.map(({ item, width }) => ctx.blocks([item], width))
+    rows.forEach((placed, index) => {
+      if (placed.length === 0) return
+      const cells = placed.map(({ item, width }) => ctx.blocks([item], width))
       if (index > 0 && cells.some((cell) => cell.length > 1)) out.push([])
       for (const line of besides(
         cells,
-        row.map(({ width }) => width),
+        placed.map(({ width }) => width),
         gap,
       ))
         out.push(lead > 0 && line.length > 0 ? [span(' '.repeat(lead), PLAIN), ...line] : line)
@@ -239,10 +243,10 @@ function grid(ctx: Ctx): Line[] {
 /** Rows set to the end of `width` (`align=end`) or its middle; as they are otherwise. */
 function aligned(rows: Line[], align: Value | undefined, width: number): Line[] {
   if (align !== 'end' && align !== 'center') return rows
-  return rows.map((row) => {
-    const room = Math.max(0, width - widest([row]))
+  return rows.map((line) => {
+    const room = Math.max(0, width - widest([line]))
     const lead = align === 'end' ? room : Math.floor(room / 2)
-    return lead > 0 ? [span(' '.repeat(lead), PLAIN), ...row] : row
+    return lead > 0 ? [span(' '.repeat(lead), PLAIN), ...line] : line
   })
 }
 
@@ -327,7 +331,36 @@ export type OwnDrawer = (part: {
 }) => Line[]
 
 /** The drawer `createTerminalView` takes as `components`. */
+/** The deepest components draw in one another; deeper, what they hold is its text. */
+const MAX_NESTED = 12
+
+/** The text a node holds, read without recursion, wrapped to `width`. */
+function textOf(node: Node, width: number): Line[] {
+  const words: string[] = []
+  const todo: Node[] = [node]
+  while (todo.length > 0) {
+    const next = todo.pop()!
+    if (typeof next.value === 'string' && next.type === 'text') words.push(next.value)
+    for (let at = (next.children ?? []).length - 1; at >= 0; at--) todo.push(next.children![at]!)
+  }
+  const text = words.join(' ').replace(/\s+/g, ' ').trim()
+  return text === '' ? [] : fit([span(text, PLAIN)], Math.max(1, width))
+}
+
 export function drawer(session: Session, own: Record<string, OwnDrawer> = {}): ComponentDrawer {
+  const draw = drawOne(session, own)
+  return (node, at) => {
+    if (session.depth >= MAX_NESTED) return textOf(node, at.width)
+    session.depth++
+    try {
+      return draw(node, at)
+    } finally {
+      session.depth--
+    }
+  }
+}
+
+function drawOne(session: Session, own: Record<string, OwnDrawer>): ComponentDrawer {
   return (node, draw) => {
     const scope = session.scope()
     const ctx: Ctx = {
@@ -349,13 +382,13 @@ export function drawer(session: Session, own: Record<string, OwnDrawer> = {}): C
         return []
       case 'card': {
         // A tool's card is as narrow as one; a card inside a card is its screen.
-        const own =
+        const wide =
           ctx.attrs.size === 'sm'
             ? Math.min(draw.width, 40)
             : ctx.attrs.size === 'md'
               ? Math.min(draw.width, 60)
               : draw.width
-        return framed(ctx.stack(own - 4), own)
+        return framed(ctx.stack(wide - 4), wide)
       }
       case 'col':
       case 'grid-item':

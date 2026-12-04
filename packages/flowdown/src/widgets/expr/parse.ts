@@ -13,7 +13,7 @@ export type Expr =
   | { k: 'tpl'; parts: (string | Expr)[] }
   | { k: 'un'; op: string; a: Expr }
   | { k: 'bin'; op: string; a: Expr; b: Expr }
-  | { k: 'cond'; test: Expr; then: Expr; else: Expr }
+  | { k: 'cond'; test: Expr; yes: Expr; no: Expr }
   | { k: 'get'; obj: Expr; key: Expr }
   | { k: 'call'; fn: Expr; args: Expr[] }
   | { k: 'fn'; params: string[]; body: Expr }
@@ -151,11 +151,15 @@ const BINARY: Record<string, number> = {
 }
 
 /** Reads an expression; throws `ExprError` when the text is not one. */
-export function parseExpr(src: string): Expr {
+export function parseExpr(src: string, outer = 0): Expr {
   if (src.length > MAX_SOURCE) throw new ExprError('too long')
   const toks = tokenize(src)
   let pos = 0
-  let depth = 0
+  // How deep the reading is, the template strings around this one counted too.
+  let depth = outer
+  const deeper = () => {
+    if (++depth > MAX_DEPTH) throw new ExprError('too deep')
+  }
   const peek = (o = 0) => toks[pos + o]
   const isOp = (v: string, o = 0) => peek(o)?.t === 'op' && peek(o)?.v === v
   const eat = (v: string) => {
@@ -177,15 +181,15 @@ export function parseExpr(src: string): Expr {
   }
 
   const expr = (): Expr => {
-    if (++depth > MAX_DEPTH) throw new ExprError('too deep')
+    deeper()
     try {
       if (arrowAhead()) return arrow()
       const test = binary(0)
       if (!isOp('?')) return test
       pos++
-      const then = expr()
+      const yes = expr()
       eat(':')
-      return { k: 'cond', test, then, else: expr() }
+      return { k: 'cond', test, yes, no: expr() }
     } finally {
       depth--
     }
@@ -223,7 +227,12 @@ export function parseExpr(src: string): Expr {
   const unary = (): Expr => {
     if (isOp('!') || isOp('-') || isOp('+')) {
       const op = toks[pos++]!.v
-      return { k: 'un', op, a: unary() }
+      deeper()
+      try {
+        return { k: 'un', op, a: unary() }
+      } finally {
+        depth--
+      }
     }
     return postfix(primary())
   }
@@ -266,7 +275,7 @@ export function parseExpr(src: string): Expr {
       return {
         k: 'tpl',
         parts: t.parts!.map((part) =>
-          part.startsWith('\u0000') ? parseExpr(part.slice(1)) : part,
+          part.startsWith('\u0000') ? parseExpr(part.slice(1), depth + 1) : part,
         ),
       }
     if (t.t === 'id') {

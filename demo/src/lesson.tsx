@@ -53,9 +53,9 @@ function CaseCard({ node, children }: UiProps) {
 function Word({ node, children }: UiProps) {
   const { tr } = useAttributes(node)
   return (
-    <span className="word" data-tr={String(tr ?? '')} tabIndex={0}>
+    <button type="button" className="word" data-tr={String(tr ?? '')}>
       {children}
-    </span>
+    </button>
   )
 }
 

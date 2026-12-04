@@ -49,7 +49,7 @@ server and in a terminal, and a Rust crate reads the same dialect.
 | pnpm | `pnpm add @localix-ai/flowdown` |
 | bun | `bun add @localix-ai/flowdown` |
 | yarn | `yarn add @localix-ai/flowdown` |
-| Cargo | `cargo add flowdown --git https://github.com/localixai/flowdown --tag rust-v0.1.0` |
+| Cargo | `cargo add flowdown --git https://github.com/localixai/flowdown --tag rust-v0.2.0` |
 
 ```tsx
 import { Markdown } from '@localix-ai/flowdown'
@@ -92,6 +92,26 @@ Every figure, how it was measured, and the cases where another renderer suits be
   <sub>Formulas as MathML, with a math font of its own and no dependency (<a href="https://flowdown.localix.ai/docs/math">math</a>).</sub>
 </p>
 
+## Generative Markdown
+
+A reply can do more than tell: colour the words that matter, put a calculator in a card, recount a
+figure as the reader drags a slider, send a questionnaire back filled in. Generative Markdown is
+that reply written as text, tags with Markdown inside them and values in braces, drawn on a page
+or in a terminal, with nothing in it run as code:
+
+```md
+<state minutes={15} />
+<card>
+<slider bind="minutes" min=1 max=30 label="Running time" unit="min" />
+<metric label="Cost a month" value={`€${(minutes * 0.6).toFixed(2)}`} />
+</card>
+```
+
+`@localix-ai/flowdown/widgets` reads it and writes the prompt that teaches it, by the sections a
+page chooses; `/widgets/react` and `/widgets/tui` draw it, and hand what the reader does to the
+page as typed events through a policy of the page's own
+([Generative Markdown](https://flowdown.localix.ai/docs/widgets)).
+
 ## Beyond React
 
 One package covers every target, each behind its own import path. Only the first one imports
@@ -120,7 +140,7 @@ prompt.
 
 ```toml
 [dependencies]
-flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.1.0" }
+flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.2.0" }
 ```
 
 ```rust
@@ -145,6 +165,7 @@ Everything is at **[flowdown.localix.ai](https://flowdown.localix.ai/docs)**:
   [styling](https://flowdown.localix.ai/docs/styling) ·
   [components](https://flowdown.localix.ai/docs/components) ·
   [math](https://flowdown.localix.ai/docs/math) · [diagrams](https://flowdown.localix.ai/docs/diagrams) ·
+  [Generative Markdown](https://flowdown.localix.ai/docs/widgets) ·
   [questions and cards](https://flowdown.localix.ai/docs/quiz) ·
   [highlighting](https://flowdown.localix.ai/docs/highlighting) ·
   [security](https://flowdown.localix.ai/docs/security)

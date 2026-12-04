@@ -163,6 +163,21 @@ pub enum Kind {
     Footnotes,
     /// A footnote: `start` is its number, its children the blocks of its definition.
     Footnote,
+    /// A component written as a tag (`parse_widgets`): `name` and `attributes` are its opening
+    /// tag's, its children what it holds.
+    Component,
+    /// `{#each …}` or `{#if …}`: `name` is `each` or `if`, `text` its head; its two children are
+    /// `Branch`es, what comes before its `{:else}` and what comes after (empty when none does).
+    Logic,
+    /// One part of a `Logic` block: its children are its blocks.
+    Branch,
+    /// `{expression}` inside a component or a block of logic: `text` is the expression.
+    Value,
+    /// `[words]{.blue}`: `name` is the hue (empty for `.mark` alone), its children the words.
+    Color {
+        /// Marked, `.mark`, as well as or instead of a hue.
+        mark: bool,
+    },
 }
 
 impl Kind {

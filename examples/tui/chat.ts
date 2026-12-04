@@ -113,7 +113,7 @@ function layout(): { rows: Line[]; places: Place[] } {
   const rows: Line[] = [
     [
       { text: 'flowdown · Generative Markdown', style: { bold: true } },
-      { text: '  демо-чат', style: { dim: true } },
+      { text: '  demo chat', style: { dim: true } },
     ],
     [],
   ]
@@ -166,8 +166,8 @@ function draw(): void {
     (message) => message.role === 'reply' && message.shown < message.text.length,
   )
   const hint = streaming
-    ? 'ответы приходят… любая клавиша покажет всё сразу · колесо вверх оставит экран на месте'
-    : '←↑↓→ по элементам · Tab по порядку · ←→ двигают ползунок · Space/Enter нажать · колесо/PgUp/PgDn · Ctrl+C'
+    ? 'replies are arriving… any key shows them whole · wheel up holds the screen'
+    : '←↑↓→ move · Tab in order · ← → move a slider · Space/Enter press · wheel/PgUp/PgDn scroll · Ctrl+C quits'
   screen.push('', `\x1b[2m${hint.slice(0, width())}\x1b[0m`)
   // Only the rows that changed are written: the screen does not flicker.
   let text = ''
@@ -238,6 +238,7 @@ function arrow(direction: Direction): boolean {
   return true
 }
 
+// oxlint-disable-next-line no-control-regex -- the wheel comes as an escape sequence.
 const MOUSE = /\x1b\[<(\d+);\d+;\d+[Mm]/g
 
 function onData(data: Buffer): void {

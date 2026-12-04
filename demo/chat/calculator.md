@@ -1,6 +1,6 @@
-Сделай обычный калькулятор с кнопками, прямо в ответе.
+Make me an ordinary calculator with buttons, right in the reply.
 ---
-Обычный калькулятор: цепочки считаются слева направо, как на настоящем (2 + 3 × 4 = 20), есть дроби, проценты и смена знака.
+An ordinary calculator with a keypad: a chain is worked left to right, as on a real one (2 + 3 × 4 = 20), with decimals, percent and a sign key.
 
 <state cur="0" prev={0} op="" fresh={true} />
 <let calc={op === "+" ? prev + Number(cur) : op === "−" ? prev - Number(cur) : op === "×" ? prev * Number(cur) : op === "÷" ? (Number(cur) === 0 ? 0 : prev / Number(cur)) : Number(cur)} />
@@ -11,7 +11,7 @@
 <card size=sm>
 <card>
 <caption align=end>{op === "" ? "\u00a0" : `${tidy(prev)} ${op}`}</caption>
-<title size=2xl align=end>{cur.replace(".", ",")}</title>
+<title size=2xl align=end>{cur}</title>
 </card>
 <grid columns=4>
 <grid-item><button size=lg variant=soft onpress={seq(set(cur, "0"), set(prev, 0), set(op, ""), set(fresh, true))}>C</button></grid-item>
@@ -31,7 +31,7 @@
 <grid-item><button size=lg onpress={digit("3")}>3</button></grid-item>
 <grid-item><button size=lg variant=solid color=orange onpress={operate("+")}>+</button></grid-item>
 <grid-item span=2><button size=lg onpress={digit("0")}>0</button></grid-item>
-<grid-item><button size=lg onpress={seq(set(cur, fresh ? "0." : cur.includes(".") ? cur : cur + "."), set(fresh, false))}>,</button></grid-item>
+<grid-item><button size=lg onpress={seq(set(cur, fresh ? "0." : cur.includes(".") ? cur : cur + "."), set(fresh, false))}>.</button></grid-item>
 <grid-item><button size=lg variant=solid onpress={seq(set(cur, op === "" ? cur : tidy(calc)), set(op, ""), set(prev, 0), set(fresh, true))}>=</button></grid-item>
 </grid>
 </card>

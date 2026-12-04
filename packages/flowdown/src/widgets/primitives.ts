@@ -68,7 +68,7 @@ export const PRIMITIVES: Catalog = {
   },
   badge: {
     kind: 'inline',
-    description: 'A short label: `<badge color=green>онлайн</badge>`.',
+    description: 'A short label: `<badge color=green>online</badge>`.',
     attributes: { color: { type: 'color' } },
   },
   // Figures.
@@ -142,7 +142,7 @@ export const PRIMITIVES: Catalog = {
   button: {
     kind: 'block',
     description:
-      'A button: `<button onpress={set(count, count + 1)}>Ещё</button>`; in a form, `<button submit>` sends it.',
+      'A button: `<button onpress={set(count, count + 1)}>One more</button>`; in a form, `<button submit>` sends it.',
     attributes: {
       onpress: { type: 'action' },
       submit: { type: 'boolean' },
@@ -185,7 +185,7 @@ export const PRIMITIVES: Catalog = {
   },
   radio: {
     kind: 'block',
-    description: 'One choice: `<radio value="Кипр">Кипр</radio>`.',
+    description: 'One choice: `<radio value="Cyprus">Cyprus</radio>`.',
     attributes: { value: { type: 'any', required: true } },
   },
   checkbox: {

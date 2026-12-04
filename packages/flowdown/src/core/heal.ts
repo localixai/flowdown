@@ -9,6 +9,7 @@
  * (or hides) those trailing constructs so the streamed view stays visually
  * stable. It is applied ONLY while streaming; the final text renders verbatim.
  */
+import { closingBrace, openingTag } from '../engine/component'
 import { parseContainerMarker } from '../dialect'
 import { inlineMathClose, isLiteralDollar } from './dollars'
 import { openFence } from './fence-scan'
@@ -58,54 +59,30 @@ function dropTrailingPartialFootnote(tail: string): string {
 /**
  * A tag or a block marker still being written on the last line (`<slider bind="fl`, `</car`,
  * `{#each items as`) is hidden until its `>` or `}`: drawn raw for a few tokens, then gone, it
- * would shift everything under it twice. A tag counts where a line opens with it or right after
- * another one closes (`<grid-item><button …`); a closing tag counts anywhere. Quotes and braces
- * inside a tag are its attributes', so a `>` in them closes nothing.
+ * would shift everything under it twice. A tag counts where a line opens with it, right after
+ * another tag closes (`<grid-item><button …`) or after a space; a closing tag and a value count
+ * anywhere. Quotes and braces inside a tag are its attributes', so a `>` in them closes nothing.
  */
 function dropTrailingPartialTag(text: string): string {
   if (text.endsWith('\n')) return text
   const start = text.lastIndexOf('\n') + 1
   const line = text.slice(start)
-  const lead = /^ {0,3}/.exec(line)![0].length
-  if (/^\{[#/:]/.test(line.slice(lead)) && !line.includes('}')) return text.slice(0, start)
-  let open = -1
-  let quote = 0
-  let braces = 0
-  let after = true
-  /** Where a value (`{cur}`) opened right after a tag, and how deep its braces are. */
-  let value = -1
-  let depth = 0
-  for (let at = lead; at < line.length; at++) {
+  if (/^ {0,3}\{[#/:]/.test(line) && !line.includes('}')) return text.slice(0, start)
+  // A tag's name may not have arrived yet: a `<` or `</` that ends the text is held too.
+  const named = (at: number) => at >= line.length || /[a-z]/.test(line[at]!)
+  for (let at = 0; at < line.length; at++) {
     const code = line.charCodeAt(at)
-    if (value !== -1) {
-      if (code === 123) depth++
-      else if (code === 125 && --depth === 0) value = -1
-      continue
-    }
-    if (open === -1) {
-      // A tag's name may not have arrived yet: a `<` or `</` that ends the text is held too.
-      const next = line[at + 1] ?? ''
-      const named = (char: string) => char === '' || /[a-z]/.test(char)
-      const tag = code === 60 && (next === '/' ? named(line[at + 2] ?? '') : after && named(next))
-      if (tag) open = at
-      else if (code === 123 && after) {
-        value = at
-        depth = 1
-      } else after = false
-      continue
-    }
-    if (quote !== 0) {
-      if (code === quote) quote = 0
-    } else if ((code === 34 || code === 39) && braces === 0) quote = code
-    else if (code === 123) braces++
-    else if (code === 125) braces = Math.max(0, braces - 1)
-    else if (code === 62 && braces === 0) {
-      open = -1
-      after = true
-    }
+    const starts = at === 0 || /[\s>}]/.test(line[at - 1]!)
+    let end = at
+    if (code === 60 && (line[at + 1] === '/' ? named(at + 2) : starts && named(at + 1)))
+      end = (openingTag(line.slice(at))?.end ?? 0) + at - 1
+    // A value anywhere (`**{goal - done}**`, `{a}/{b}`); after a `]` the braces are a colour's.
+    else if (code === 123 && line[at - 1] !== ']' && /^$|[\w$("'`[!-]/.test(line[at + 1] ?? ''))
+      end = closingBrace(line, at)
+    if (end < at) return text.slice(0, start + at)
+    at = end
   }
-  const cut = open !== -1 ? open : value
-  return cut === -1 ? text : text.slice(0, start + cut)
+  return text
 }
 
 /** A colour still being named (`[τον]{.bl`): its words are drawn plain until the `}`, not the syntax. */

@@ -4,9 +4,9 @@ What a page downloads for each library, without React. `bun run size` in bench/ 
 
 | | At once (gzip) | On demand (gzip) | Minified, all |
 | --- | --- | --- | --- |
-| flowdown | 38.0 KB (budget 88 KB) | 75.4 KB | 284 KB |
-| flowdown + highlight | 49.3 KB | 75.4 KB | 317 KB |
-| @localix-ai/flowdown/stream | 5.7 KB | — | 14 KB |
+| flowdown | 39.8 KB (budget 88 KB) | 75.4 KB | 290 KB |
+| flowdown + highlight | 51.1 KB | 75.4 KB | 322 KB |
+| @localix-ai/flowdown/stream | 6.4 KB | — | 16 KB |
 | react-markdown + remark-gfm | 50.0 KB | — | 167 KB |
 | streamdown | 155.5 KB | 0.4 KB | 522 KB |
 | markdown-to-jsx | 31.0 KB | — | 85 KB |

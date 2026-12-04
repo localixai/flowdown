@@ -85,6 +85,9 @@ impl Inline<'_, '_, '_> {
 
     pub(super) fn angle(&mut self) {
         let at = self.pos;
+        if self.component() {
+            return;
+        }
         if let Some(end) = uri(self.bytes, at) {
             let span = self.span(at + 1, end - 1);
             self.link(span, span, end);

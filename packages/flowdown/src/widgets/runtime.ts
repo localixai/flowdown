@@ -7,7 +7,7 @@
  * Nothing here keeps time, reads a clock or touches a page: values in, values out.
  */
 import { createBoundedCache } from '../core/bounded-cache'
-import type { RawAttribute } from '../engine/component'
+import type { RawAttribute } from './tag'
 import { evaluate, isAction, type Action, type Scope, type Value } from './expr/evaluate'
 import { parseExpr, type Expr } from './expr/parse'
 
@@ -19,11 +19,10 @@ export interface Declarations {
 
 export const createDeclarations = (): Declarations => ({ state: new Map(), lets: new Map() })
 
-/** What an action asks of the host once the values are set. */
-export interface Effects {
-  send: string[]
-  app: [string, Value[]][]
-}
+/** What an action asks of the host once the values are set, in the order it was written. */
+export type Effect =
+  | { type: 'send'; text: string; data?: Record<string, Value> }
+  | { type: 'app'; name: string; args: Value[] }
 
 /** Expressions read once each: a reply is drawn again on every token and every press. */
 const parsed = createBoundedCache<string, Expr | null>({ maxEntries: 2000 })
@@ -53,12 +52,14 @@ export function valueOf(source: string, scope: Scope): Value | undefined {
 
 /**
  * What a name means: an item of a loop, a value the reader set, a declared one, a `<let>`. A
- * `<let>` that reaches itself has no value, instead of recursing.
+ * `<let>` that reaches itself has no value, instead of recursing. `missed` hears of a name that
+ * means nothing yet: one declared later changes what was drawn with it.
  */
 export function scopeOf(
   values: ReadonlyMap<string, Value>,
   declared: Declarations,
   local: Readonly<Record<string, Value>> = {},
+  missed?: (name: string) => void,
 ): Scope {
   const busy = new Set<string>()
   const scope: Scope = (name) => {
@@ -66,6 +67,7 @@ export function scopeOf(
     if (values.has(name)) return values.get(name)
     if (declared.state.has(name)) return declared.state.get(name)
     const computed = declared.lets.get(name)
+    if (computed === undefined) missed?.(name)
     if (computed === undefined || busy.has(name)) return undefined
     busy.add(name)
     try {
@@ -142,13 +144,14 @@ export function actionOf(node: UiNode | undefined, key: string, scope: Scope): A
 
 /**
  * Applies an action to `values` (changed in place). Every step reads what was there before the
- * press; what the host is asked to do is added to `effects`, to be done after the values are set.
+ * press; what the host is asked to do is added to `effects`, to be done after the values are set
+ * (`host.ts` hands it over).
  */
 export function applyAction(
   values: Map<string, Value>,
   declared: Declarations,
   action: Action,
-  effects: Effects,
+  effects: Effect[],
 ): void {
   const current = (name: string) =>
     values.has(name) ? values.get(name)! : (declared.state.get(name) ?? null)
@@ -165,10 +168,14 @@ export function applyAction(
       return
     }
     case 'send':
-      effects.send.push(action.text)
+      effects.push(
+        action.data === undefined
+          ? { type: 'send', text: action.text }
+          : { type: 'send', text: action.text, data: action.data },
+      )
       return
     case 'app':
-      effects.app.push([action.name, action.args])
+      effects.push({ type: 'app', name: action.name, args: action.args })
       return
     case 'seq':
       for (const step of action.steps) applyAction(values, declared, step, effects)
@@ -201,4 +208,38 @@ export function logicOf(
 }
 
 /** The most items a `{#each}` draws: a reply cannot make a renderer draw without end. */
-export const MAX_ITEMS = 500
+export const MAX_ITEMS = 1000
+
+/** The most items the `{#each}` blocks of one reply draw in all, nested or not. */
+export const MAX_REPLY_ITEMS = 10_000
+
+/**
+ * What a reply's `{#each}` blocks have drawn in this frame, by block: each takes what it wants of
+ * what is left. A block drawn again in the same frame (React may draw a component twice) takes
+ * its own share again rather than more.
+ */
+export class ItemBudget {
+  private readonly taken = new Map<string, number>()
+  private total = 0
+
+  /** A new frame: nothing drawn yet. */
+  reset(): void {
+    this.taken.clear()
+    this.total = 0
+  }
+
+  /** How many items the block `id` drew. */
+  given(id: string): number {
+    return this.taken.get(id) ?? 0
+  }
+
+  /** How many of `wanted` items the block `id` may draw. */
+  take(id: string, wanted: number): number {
+    const before = this.taken.get(id) ?? 0
+    const left = MAX_REPLY_ITEMS - (this.total - before)
+    const given = Math.max(0, Math.min(wanted, left))
+    this.taken.set(id, given)
+    this.total += given - before
+    return given
+  }
+}

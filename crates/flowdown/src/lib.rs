@@ -1,7 +1,7 @@
 //! Markdown as a language model writes it, read into a tree: the blocks line by line
 //! (`blocks.rs`), then each paragraph's text (`inline.rs`), every node in one arena (`tree.rs`,
 //! read through `node.rs`), a reply's forms by their markers (`forms.rs`), and what a model is told to write them
-//! (`prompt.rs`).
+//! (`prompt.rs`), and the components of Generative Markdown (`widgets.rs`).
 //!
 //! The README follows, its example run as a test.
 #![doc = include_str!("../README.md")]
@@ -18,10 +18,12 @@ mod refs;
 mod scan;
 mod tag;
 mod tree;
+mod widgets;
 
 pub use node::{Children, Node};
 pub use prompt::prompt;
 pub use tree::{Align, Callout, Document, Kind, Task};
+pub use widgets::{Attribute, Attributes, Widgets, parse_widgets};
 
 /// What is read as Markdown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,19 +48,25 @@ pub fn parse(text: &str) -> Document<'_> {
 /// `text` read as `dialect` has it. Any text is a document: nothing fails.
 #[must_use]
 pub fn parse_as(text: &str, dialect: Dialect) -> Document<'_> {
-    let mut end = text.len().min(MOST);
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    let text = text.get(..end).unwrap_or_default();
+    let text = cut(text);
     let reads = inline::Reads {
         gfm: dialect != Dialect::CommonMark,
         forms: dialect == Dialect::Reply,
         math: dialect == Dialect::Reply,
+        widgets: None,
     };
     let (mut doc, refs, notes) = blocks::read(text, reads);
     inline::read(&mut doc, text, &refs, notes, reads);
     doc
+}
+
+/// `text` up to where the tree can keep a place, on a character's boundary.
+fn cut(text: &str) -> &str {
+    let mut end = text.len().min(MOST);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.get(..end).unwrap_or_default()
 }
 
 /// The documentation's page on the crate (`docs/rust.md`), its examples run as tests.

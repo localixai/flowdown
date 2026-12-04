@@ -4,16 +4,11 @@
  * where its first character is met and gives way to the parser's own reading when what follows
  * is not its own.
  */
-import {
-  closingBrace,
-  componentOpener,
-  readOpeningTag,
-  scanLine,
-  startScan,
-} from '../engine/component'
+import { closingBrace, componentOpener, openingTag, scanLine, startScan } from '../engine/component'
 import type { InlineRule, InlineState } from '../engine/types'
 import { readAttributes, type Attributes } from './attributes'
 import { isColor } from './catalog'
+import { tagAttributes } from './tag'
 
 /** The longest content a span holds: a few words, not a paragraph. */
 const MAX_CONTENT = 300
@@ -34,12 +29,18 @@ function closing(text: string, open: number): number {
   return -1
 }
 
-/** The next `]{` in the text being read, remembered per text: many `[` cost one search. */
+/**
+ * The next `]{` in the text being read, remembered per text and the place searched from: many `[`
+ * cost one search. A text read again from an earlier place (the same reply parsed twice) searches
+ * again.
+ */
 let seen = ''
+let searchedFrom = 0
 let nextOpener = -1
 const mayHoldSpanAt = (text: string, at: number): boolean => {
-  if (text !== seen || (nextOpener !== -1 && nextOpener < at)) {
+  if (text !== seen || at < searchedFrom || (nextOpener !== -1 && nextOpener < at)) {
     seen = text
+    searchedFrom = at
     nextOpener = text.indexOf(']{', at)
   }
   return nextOpener !== -1
@@ -93,26 +94,48 @@ export const valueRule: InlineRule = {
   },
 }
 
+/** The deepest inline components stand in one another; deeper, a tag is the parser's to read. */
+const MAX_INLINE_DEPTH = 16
+/** How deep the inline components being read now are: reading is synchronous, one line at a time. */
+let inlineDepth = 0
+
 /** `<badge color=green>A2</badge>`, `<icon name="check" />`: a component of `names` in a line. */
 export const inlineTagRule = (names: ReadonlySet<string>): InlineRule => ({
   chars: '<',
   parse: (state: InlineState) => {
+    if (inlineDepth >= MAX_INLINE_DEPTH) return false
     const rest = state.text.slice(state.pos)
     const name = componentOpener(rest, names)
-    const tag = name === null ? null : readOpeningTag(rest)
+    const tag = name === null ? null : openingTag(rest)
     if (name === null || tag === null) return false
     let content = ''
     let end = tag.end
     if (!tag.selfClosing) {
       const close = scanLine(startScan(name), rest)
-      const closer = close === -1 ? -1 : rest.lastIndexOf(`</${name}`, close)
+      const closer = close === -1 ? -1 : rest.lastIndexOf(`</${name}`, close - 1)
       content = rest.slice(tag.end, closer === -1 ? undefined : closer)
       end = close === -1 ? rest.length : close
     }
+    let children: ReturnType<InlineState['inline']> = []
+    if (content !== '') {
+      inlineDepth++
+      try {
+        children = state.inline(content)
+      } finally {
+        inlineDepth--
+      }
+    }
     state.push({
       type: 'component',
-      children: content === '' ? [] : state.inline(content),
-      data: { component: { name, attributes: tag.attributes, closed: true, inline: true } },
+      children,
+      data: {
+        component: {
+          name,
+          attributes: tagAttributes(rest.slice(0, tag.end)),
+          closed: true,
+          inline: true,
+        },
+      },
     })
     state.pos += end
     return true

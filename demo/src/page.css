@@ -112,7 +112,12 @@ body {
 }
 .word {
   position: relative;
+  padding: 0;
+  border: 0;
   border-bottom: 1px dashed var(--fd-fg-faint);
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: help;
 }
 .word:hover::after,

@@ -9,16 +9,19 @@ use crate::notes::Notes;
 use crate::refs::Refs;
 use crate::scan::{Marks, is_blank, trimmed};
 use crate::tree::{Document, INLINE, Kind, NONE, Raw, SHORT, Span, Task, at, pos};
+use crate::widgets::Scope;
 
 /// Of a text not short, this part is given room first: an eighth.
 const PART: usize = 8;
 
 /// What is read beyond CommonMark.
 #[derive(Clone, Copy)]
-pub(crate) struct Reads {
+pub(crate) struct Reads<'w> {
     pub(crate) gfm: bool,
     pub(crate) forms: bool,
     pub(crate) math: bool,
+    /// The components a reply may hold (`parse_widgets`), and whether a value may stand here.
+    pub(crate) widgets: Option<Scope<'w>>,
 }
 
 struct Walk<'s, 'd, 'a> {
@@ -29,14 +32,14 @@ struct Walk<'s, 'd, 'a> {
     src: &'s str,
     /// What the block pass wrote, read here while this pass writes its own after it.
     old: &'s str,
-    reads: Reads,
+    reads: Reads<'d>,
     /// How many cells a row short of its table's columns may still be filled with: as many as
     /// the text has bytes, or a table of a thousand columns makes a million from a thousand rows.
     spare: usize,
     pace: Pace,
 }
 
-pub(crate) fn read(doc: &mut Document<'_>, src: &str, refs: &Refs, notes: Notes, reads: Reads) {
+pub(crate) fn read(doc: &mut Document<'_>, src: &str, refs: &Refs, notes: Notes, reads: Reads<'_>) {
     let old = std::mem::take(&mut doc.own);
     let blocks = doc.nodes.len();
     let mut walk = Walk {
@@ -174,7 +177,12 @@ impl<'s> Walk<'s, '_, '_> {
             notes: &mut self.notes,
             apart: false,
             pace: self.pace,
-            marks: if self.reads.math {
+            widgets: self.reads.widgets,
+            depth: 0,
+            spans: None,
+            marks: if self.reads.widgets.is_some_and(|scope| scope.within) {
+                Marks::Widgets
+            } else if self.reads.math {
                 Marks::Math
             } else if self.reads.gfm {
                 Marks::Github

@@ -8,11 +8,11 @@
 import {
   componentOpener,
   dedent,
-  LOGIC_OPEN,
+  inFence,
+  logicOpen,
   logicLine,
-  readOpeningTag,
+  openingTag,
   scanLine,
-  splitLine,
   startScan,
   type TagScan,
 } from './component'
@@ -611,7 +611,9 @@ export const parseBlocks = (
           component.scan = startScan(name)
           return 2
         }
-        for (let type = 1; type <= 7; type++) {
+        // An inline component opening a line starts a paragraph, as text does, not raw HTML.
+        const inline = context.inlineTags.size > 0 && componentOpener(rest, context.inlineTags)
+        for (let type = 1; type <= (inline ? 6 : 7); type++) {
           if (
             (reHtmlBlockOpen[type] as RegExp).test(rest) &&
             // The seventh kind (any complete tag) cannot interrupt a paragraph.
@@ -630,7 +632,7 @@ export const parseBlocks = (
       case C_OPEN_BRACE:
         if (
           context.logic &&
-          LOGIC_OPEN.test(line.slice(nextNonspace).trimEnd()) &&
+          logicOpen(line.slice(nextNonspace)) !== null &&
           container.depth < MAX_NESTING
         ) {
           closeUnmatchedBlocks()
@@ -823,6 +825,7 @@ export const parseBlocks = (
       else if (
         type === 'html' &&
         container.htmlType === 8 &&
+        !inFence(container.scan!, line.slice(offset)) &&
         scanLine(container.scan!, line.slice(offset)) !== -1
       )
         finalize(container, lineNumber)
@@ -914,7 +917,8 @@ export const parseBlocks = (
       if (child.type === 'footnoteDefinition') {
         const key = normalizeLabel(`[${child.label}]`)
         if (!definitions.has(key)) definitions.set(key, child)
-      } else if (child.type !== 'definitions') out.push(build(child))
+      } else if (child.type === 'html' && child.htmlType === 8) out.push(...components(child))
+      else if (child.type !== 'definitions') out.push(build(child))
     }
     return out
   }
@@ -948,16 +952,15 @@ export const parseBlocks = (
   }
 
   /** What a component or a branch of logic holds: blocks, or the text of one line. */
-  const nested = (text: string, within: string): Node[] => {
+  const nested = (text: string, within: string | undefined): Node[] => {
     const inner = { ...context, within }
     if (!text.includes('\n')) {
-      // One line: text, or components side by side (`<button>7</button><button>8</button>`).
-      const out: Node[] = []
-      for (const part of splitLine(text.trim(), context.blockTags)) {
-        if (!part.component) out.push(...parseInlines(part.text, inner))
-        else out.push(...blocksOf(part.text + '\n', inner))
-      }
-      return out
+      // One line: text, or components side by side (`<button>7</button><button>8</button>`),
+      // each one its own (`components`).
+      const one = text.trim()
+      return componentOpener(one, context.blockTags) !== null
+        ? blocksOf(`${one}\n`, inner)
+        : parseInlines(one, inner)
     }
     return blocksOf(text, inner)
   }
@@ -972,10 +975,31 @@ export const parseBlocks = (
     }
   }
 
-  const component = (from: Block): Node => {
+  /**
+   * A component, and what stands beside it on the line where it closes: components side by side
+   * (`<button>7</button><button>8</button>`) are each their own.
+   */
+  const components = (from: Block): Node[] => {
     const text = from.text.replace(/\n$/, '')
+    const scan = startScan(from.scan!.name)
+    let end = -1
+    let at = 0
+    for (const row of text.split('\n')) {
+      const close = inFence(scan, row) ? -1 : scanLine(scan, row)
+      if (close !== -1) {
+        end = at + close
+        break
+      }
+      at += row.length + 1
+    }
+    if (end === -1 || text.slice(end).trim() === '') return [component(from)]
+    return [component(from, text.slice(0, end)), ...nested(text.slice(end), context.within)]
+  }
+
+  const component = (from: Block, whole?: string): Node => {
+    const text = whole ?? from.text.replace(/\n$/, '')
     const name = from.scan!.name
-    const tag = readOpeningTag(text)
+    const tag = openingTag(text)
     // A tag still being written draws nothing until its `>` arrives.
     if (tag === null) return { type: 'html', position: place(from), value: '' }
     const closed = tag.selfClosing || from.scan!.depth === 0
@@ -988,14 +1012,15 @@ export const parseBlocks = (
       type: 'component',
       position: place(from),
       children: nested(inner, name),
-      data: { component: { name, attributes: tag.attributes, closed } },
+      // The opening tag as written: the extension reads its attributes (`widgets/tag.ts`).
+      data: { component: { name, tag: text.slice(0, tag.end), closed } },
     }
   }
 
   const logic = (from: Block): Node => {
     const lines = from.text.replace(/\n$/, '').split('\n')
-    const head = LOGIC_OPEN.exec(lines[0]!.trim())
-    const kind = head?.[1] ?? 'if'
+    const head = logicOpen(lines[0]!)
+    const kind = head?.kind ?? 'if'
     let depth = 0
     let otherwise = -1
     let end = lines.length
@@ -1018,7 +1043,7 @@ export const parseBlocks = (
       type: 'logic',
       position: place(from),
       children: [branch(then), branch(other)],
-      data: { logic: { kind, head: head?.[2]?.trim() ?? '', closed: end < lines.length } },
+      data: { logic: { kind, head: head?.head ?? '', closed: end < lines.length } },
     }
   }
 

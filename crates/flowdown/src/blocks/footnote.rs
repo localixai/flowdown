@@ -7,7 +7,7 @@ use crate::notes::{label, stop};
 use crate::scan::is_space;
 use crate::tree::Kind;
 
-impl Blocks<'_> {
+impl Blocks<'_, '_> {
     pub(super) fn footnote(&mut self) -> Start {
         let bytes = self.bytes;
         let line = bytes.get(..self.end).unwrap_or_default();

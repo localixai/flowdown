@@ -64,7 +64,9 @@ export function answerFormatPrompt({
   const lines = [
     header,
     answerFormsPrinciple(header),
-    `Replies render as GitHub Markdown${math ? ' with $…$ math' : ''} plus the forms below; the user's style preferences override them.`,
+    // Word for word the line the widgets' prompt opens with: composed, the two say it once.
+    'Replies render as GitHub Markdown.',
+    `${math ? 'Math is written $…$. ' : ''}The forms below come on top of it; the user's style preferences override them.`,
     // A decision list, read top-down, first match wins. A catalogue of forms made "compare options
     // in a table" the only rule a "compare X and Y" request matched, and every comparison a table.
     'Match the content to the first form that fits; a table or list is the fallback. Write a marker as its own quote line, the content unquoted after it.',
@@ -88,4 +90,29 @@ export function answerFormatPrompt({
   }
   lines.push('- Quote attribution: `> — Author`. Image caption: `![alt](url "Caption")`.')
   return lines.join('\n')
+}
+
+/**
+ * Sections of a system prompt joined into one, in order: this package's `answerFormatPrompt()`,
+ * a widgets extension's `prompt()`, any of the host's own. A part left out (`false`, `null`,
+ * `undefined`, `''`) is skipped, so a host builds the list from its settings; a line one part
+ * already said is not said again (the base line both prompts open with). A part alone comes back
+ * as it is, trimmed.
+ */
+export function composePrompt(...parts: (string | false | null | undefined)[]): string {
+  const said = new Set<string>()
+  const out: string[] = []
+  for (const part of parts) {
+    if (typeof part !== 'string' || part.trim() === '') continue
+    const lines = part.trim().split('\n')
+    const kept = lines.filter((line) => line.trim() === '' || !said.has(line))
+    for (const line of lines) said.add(line)
+    out.push(
+      kept
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim(),
+    )
+  }
+  return out.join('\n\n')
 }

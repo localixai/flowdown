@@ -1,6 +1,7 @@
 //! A document as its reader walks it: a node, its kind, its texts, its children.
 
 use crate::tree::{Align, Document, Kind, NONE, Raw, at};
+use crate::widgets::{Attributes, PALETTE};
 
 impl Document<'_> {
     /// The document itself, whose children are its blocks.
@@ -35,8 +36,8 @@ impl<'d> Node<'d> {
         self.raw().kind
     }
 
-    /// The node's own text: a text's, a code's, a block of HTML's, a formula's LaTeX. Empty for
-    /// the rest.
+    /// The node's own text: a text's, a code's, a block of HTML's, a formula's LaTeX, a block of
+    /// logic's head, a value's expression. Empty for the rest.
     #[must_use]
     #[inline]
     pub fn text(self) -> &'d str {
@@ -50,6 +51,8 @@ impl<'d> Node<'d> {
                 | Kind::HtmlBlock
                 | Kind::Math
                 | Kind::MathBlock
+                | Kind::Logic
+                | Kind::Value
         );
         if own { self.doc.text(raw.span) } else { "" }
     }
@@ -89,6 +92,33 @@ impl<'d> Node<'d> {
         } else {
             ""
         }
+    }
+
+    /// A component's name, a block of logic's `each` or `if`, a colour's hue (empty for `.mark`
+    /// alone). Empty for the rest.
+    #[must_use]
+    pub fn name(self) -> &'d str {
+        let raw = self.raw();
+        if matches!(raw.kind, Kind::Component | Kind::Logic) {
+            self.doc.text(raw.extra)
+        } else if matches!(raw.kind, Kind::Color { .. }) {
+            let hue = raw.num.checked_sub(1).and_then(|hue| PALETTE.get(at(hue)));
+            hue.map_or("", |hue| hue)
+        } else {
+            ""
+        }
+    }
+
+    /// A component's attributes, as its opening tag writes them; none for the rest.
+    #[must_use]
+    pub fn attributes(self) -> Attributes<'d> {
+        let raw = self.raw();
+        let tag = if matches!(raw.kind, Kind::Component) {
+            self.doc.text(raw.span)
+        } else {
+            ""
+        };
+        Attributes::of(tag)
     }
 
     /// An ordered list's first number; a footnote's, and a reference's to it.

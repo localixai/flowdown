@@ -40,7 +40,7 @@ fn align(cell: &[u8]) -> Option<Align> {
     })
 }
 
-impl Blocks<'_> {
+impl Blocks<'_, '_> {
     /// A delimiter row under a paragraph's last line, with as many cells as that line, makes the
     /// line a table's header.
     pub(super) fn table(&mut self, container: u32) -> Start {

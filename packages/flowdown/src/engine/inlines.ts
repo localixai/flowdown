@@ -30,7 +30,7 @@ export interface InlineContext {
   /** Whether `{#each}` and `{#if}` lines open blocks of logic. */
   logic: boolean
   /** The component (or `#each`, `#if`) the text is inside of, or undefined at the top. */
-  within?: string
+  within?: string | undefined
 }
 
 /** A node while its block is read: linked to its siblings, so emphasis can wrap a run of them. */
@@ -936,19 +936,21 @@ const state: InlineState = {
   within: () => ctx.within,
   inline: (source) => {
     const context = ctx
-    return isolated(() => parseInlines(source, context))
+    return isolated(() => parseInlines(source, context, true))
   },
 }
 
 /** Reads the inline text of one block into nodes. */
-export const parseInlines = (source: string, context: InlineContext): Node[] => {
-  // The text of a block ends where its last line does: trailing whitespace is not content.
+export const parseInlines = (source: string, context: InlineContext, inner = false): Node[] => {
+  // The text of a block ends where its last line does: trailing whitespace is not content. Inside
+  // a span (a component in a line, a colour) it is, as in a link's text.
   let length = source.length
-  while (length > 0) {
-    const code = source.charCodeAt(length - 1)
-    if (code !== 32 && code !== 10 && code !== 9) break
-    length--
-  }
+  if (!inner)
+    while (length > 0) {
+      const code = source.charCodeAt(length - 1)
+      if (code !== 32 && code !== 10 && code !== 9) break
+      length--
+    }
   subject = length === source.length ? source : source.slice(0, length)
   pos = 0
   end = length

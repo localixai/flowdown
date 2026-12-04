@@ -9,10 +9,6 @@
  * tags are counted, so `value={a > b}` does not end a tag.
  */
 
-/** One attribute as written: text, the source of an expression, or a bare flag. */
-/** An attribute as written: quoted text, a bare word (`size=lg`, `age=29`), an `{expression}`, or a name alone. */
-export type RawAttribute = { text: string; bare?: true } | { expr: string } | { flag: true }
-
 export interface TagScan {
   name: string
   depth: number
@@ -23,6 +19,8 @@ export interface TagScan {
   opened: boolean
   /** The last character of the tag read so far that was not a space: `/` before `>` closes it. */
   last: number
+  /** The fence of a code block the component holds, while in it: its tags are code. */
+  fence: string
 }
 
 /** The deepest a component holds components of its own name: past it, the tags are text. */
@@ -36,7 +34,25 @@ export const startScan = (name: string): TagScan => ({
   quote: 0,
   opened: false,
   last: 0,
+  fence: '',
 })
+
+/**
+ * Whether a line of a component is code of a fenced block it holds (the fence's lines included):
+ * a `<card>` in a code block does not open a card. A tag still being written is not code.
+ */
+export function inFence(scan: TagScan, line: string): boolean {
+  if (scan.inTag !== 0) return false
+  const found = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(line)
+  if (scan.fence !== '') {
+    if (found && found[1]![0] === scan.fence[0] && found[1]!.length >= scan.fence.length)
+      if (found[2]!.trim() === '') scan.fence = ''
+    return true
+  }
+  if (found === null || (found[1]![0] === '`' && found[2]!.includes('`'))) return false
+  scan.fence = found[1]!
+  return true
+}
 
 const nameEnds = (code: number) =>
   code !== code || code === 32 || code === 9 || code === 47 || code === 62
@@ -83,35 +99,6 @@ export function scanLine(scan: TagScan, line: string): number {
   return -1
 }
 
-/**
- * One line cut into what it holds side by side: components of `names` (`<button>7</button>`), each
- * to its closing tag, and the text between them.
- */
-export function splitLine(
-  line: string,
-  names: ReadonlySet<string>,
-): { component: boolean; text: string }[] {
-  const out: { component: boolean; text: string }[] = []
-  let at = 0
-  let textStart = 0
-  while (at < line.length) {
-    const lt = line.indexOf('<', at)
-    if (lt === -1) break
-    const name = componentOpener(line.slice(lt), names)
-    if (name === null) {
-      at = lt + 1
-      continue
-    }
-    const end = scanLine(startScan(name), line.slice(lt))
-    const stop = end === -1 ? line.length : lt + end
-    if (lt > textStart) out.push({ component: false, text: line.slice(textStart, lt) })
-    out.push({ component: true, text: line.slice(lt, stop) })
-    at = textStart = stop
-  }
-  if (textStart < line.length) out.push({ component: false, text: line.slice(textStart) })
-  return out
-}
-
 /** The name a line opens a component with, when it starts with a tag of `names`. */
 export function componentOpener(rest: string, names: ReadonlySet<string>): string | null {
   const found = /^<([a-z][a-z0-9-]*)(?=[\s/>]|$)/.exec(rest)
@@ -119,60 +106,22 @@ export function componentOpener(rest: string, names: ReadonlySet<string>): strin
 }
 
 /**
- * The opening tag at the start of `text` read into its attributes, and where it ends; null when
- * the tag is not closed.
+ * Where the opening tag at the start of `text` ends (after its `>`), and whether it closes itself
+ * (`/>`); null while its `>` has not arrived. Quotes and braces are skipped: `value={a > b}` does
+ * not end it. What its attributes say is the extension's to read (`widgets/tag.ts`).
  */
-export function readOpeningTag(
-  text: string,
-): {
-  name: string
-  attributes: Record<string, RawAttribute>
-  selfClosing: boolean
-  end: number
-} | null {
-  const head = /^\s*<([a-z][a-z0-9-]*)/.exec(text)
-  if (head === null) return null
-  const attributes: Record<string, RawAttribute> = {}
-  let at = head[0].length
-  for (;;) {
-    while (at < text.length && /\s/.test(text[at]!)) at++
-    if (at >= text.length) return null
-    if (text.startsWith('/>', at))
-      return { name: head[1]!, attributes, selfClosing: true, end: at + 2 }
-    if (text[at] === '>') return { name: head[1]!, attributes, selfClosing: false, end: at + 1 }
-    const key = /^[A-Za-z_][\w-]*/.exec(text.slice(at))
-    if (key === null) return null
-    at += key[0].length
-    if (text[at] !== '=') {
-      attributes[key[0]] = { flag: true }
-      continue
-    }
-    at++
-    const quote = text[at]
-    if (quote === '"' || quote === "'") {
-      const close = text.indexOf(quote, at + 1)
-      if (close === -1) return null
-      attributes[key[0]] = { text: undollar(text.slice(at + 1, close)) }
-      at = close + 1
-    } else if (quote === '{') {
-      const close = closingBrace(text, at)
-      if (close === -1) return null
-      attributes[key[0]] = { expr: undollar(text.slice(at + 1, close)) }
-      at = close + 1
-    } else {
-      const bare = /^[^\s/>]+/.exec(text.slice(at))
-      if (bare === null) return null
-      attributes[key[0]] = { text: bare[0], bare: true }
-      at += bare[0].length
-    }
+export function openingTag(text: string): { end: number; selfClosing: boolean } | null {
+  let last = ''
+  for (let at = text.indexOf('<') + 1; at > 0 && at < text.length; at++) {
+    const c = text[at]!
+    if (c === '"' || c === "'") at = text.indexOf(c, at + 1)
+    else if (c === '{') at = closingBrace(text, at)
+    else if (c === '>') return { end: at + 1, selfClosing: last === '/' }
+    if (at === -1) return null
+    if (c.trim() !== '') last = c
   }
+  return null
 }
-
-/**
- * A `$` as written: a page that typesets math escapes the dollars it takes for prices before the
- * parser reads the text (`core/dollars.ts`), and a tag is not prose, so the escape is undone.
- */
-const undollar = (value: string) => value.replace(/\\\$/g, '$')
 
 /** Where the `{` at `open` closes, strings and template strings skipped; -1 when it does not. */
 export function closingBrace(text: string, open: number): number {
@@ -202,13 +151,21 @@ export function dedent(text: string): string {
     : lines.map((line) => line.slice(common)).join('\n')
 }
 
-/** A line that opens a block of logic: `{#each …}` or `{#if …}`, alone on it. */
-export const LOGIC_OPEN = /^\{#(each|if)\s([^\n]*)\}\s*$/
+/**
+ * A line that opens a block of logic: `{#each …}` or `{#if …}` alone on it, its braces closing
+ * at the line's end. `{#if x} inline {/if}` is text: the marker is not alone.
+ */
+export function logicOpen(line: string): { kind: 'each' | 'if'; head: string } | null {
+  const trimmed = line.trim()
+  const m = /^\{#(each|if)\s/.exec(trimmed)
+  if (m === null || closingBrace(trimmed, 0) !== trimmed.length - 1) return null
+  return { kind: m[1] as 'each' | 'if', head: trimmed.slice(m[0].length, -1).trim() }
+}
 
 /** How a line moves the depth of logic blocks, and whether it is an `{:else}` at the top. */
 export function logicLine(line: string): { delta: number; otherwise: boolean } {
   const trimmed = line.trim()
-  if (/^\{#(?:each|if)\s.*\}$/.test(trimmed)) return { delta: 1, otherwise: false }
+  if (logicOpen(trimmed) !== null) return { delta: 1, otherwise: false }
   if (/^\{\/(?:each|if)\}$/.test(trimmed)) return { delta: -1, otherwise: false }
   return { delta: 0, otherwise: /^\{:else\}$/.test(trimmed) }
 }

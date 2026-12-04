@@ -1,0 +1,24 @@
+{
+  "goal": "Generative Markdown is ready to release in @localix-ai/flowdown: the host contract (one event with the reply's id, structured send data, a policy that allows, denies or asks), prompts the host chooses by section and composes, the widget forms read alike by the TS package and the Rust crate, streaming that never draws half-written syntax, bounded expressions, speed and size within budgets, the English demo chat and the docs page, and every gate of the repository green. Follow packages/flowdown/src/widgets/CONTRACT.md and the repository's AGENTS.md.",
+  "score": { "run": "node scripts/loop-score.mjs", "timeoutSec": 600 },
+  "protect": [
+    "packages/flowdown/src/exam/**",
+    "packages/flowdown/test/exam/**",
+    "packages/flowdown/src/widgets/CONTRACT.md",
+    "crates/flowdown/tests/widgets_exam.rs",
+    "spec/forms/spec.txt",
+    "packages/flowdown/src/forms-spec.test.ts",
+    "scripts/loop-score.mjs",
+    "scripts/loop-score.cases.json",
+    "packages/flowdown/test/spec/load.ts",
+    "packages/flowdown/test/random.ts"
+  ],
+  "rules": [
+    "Read AGENTS.md and CONTRIBUTING.md of the repository before a change; follow them (English only, no runtime dependency, no file over 300 lines of working code, Oxfmt/Oxlint, one dialect two parsers, the crate's rules R1-R7).",
+    "Never name outside products in the repository. The internal map under ~/Documents/localixai/map is design input only.",
+    "Rewrite the golden baseline (GOLDEN_UPDATE=1 bun test src/golden) only for an intended output change.",
+    "Heavy commands one at a time on this laptop; never two test suites side by side.",
+    "The demo stays dark-only in screenshots; the UI stays quiet: moderate colours, no browser-default blue focus ring."
+  ],
+  "budget": { "iterations": 30, "minutes": 480, "plateau": 6 }
+}

@@ -10,7 +10,8 @@ const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
 export function Rolling({ text }: { text: string }) {
   const chars = Array.from(text)
   return (
-    <span className="fd-roll" aria-label={text} role="text">
+    <span className="fd-roll">
+      <span className="sr-only">{text}</span>
       {chars.map((char, index) => {
         // Keyed from the right: a column keeps its place as the number grows a digit.
         const key = chars.length - index

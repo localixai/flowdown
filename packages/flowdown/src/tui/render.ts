@@ -45,10 +45,30 @@ export type DiagramDrawer = (source: string, columns: number) => Line[] | null
  * blocks. `blocks` draws Markdown nodes as rows at a width, for what a component holds.
  * `@localix-ai/flowdown/widgets/tui` is one; such a node depends on state, so it is never kept.
  */
-export type ComponentDrawer = (
+export type ComponentDrawer = ((
   node: Node,
   draw: { width: number; blocks: (nodes: Node[], width: number) => Line[] },
-) => Line[] | null
+) => Line[] | null) & {
+  /** How a block's components, once drawn, are kept: without it they are drawn every frame. */
+  memo?: ComponentMemo
+}
+
+/**
+ * Keeps the rows of a block with components while what they were drawn from holds: the view then
+ * neither parses nor draws the block again on the next frame, and a reply streams in linear time.
+ */
+export interface ComponentMemo {
+  /** Starts drawing a block; the function it returns, called once it is drawn, keeps it. */
+  begin(): () => KeptDrawing
+}
+
+/** A block's components as drawn. */
+export interface KeptDrawing {
+  /** Whether drawing the block now would give the same rows. */
+  fresh(): boolean
+  /** Does to the drawer what drawing the block did: its controls take their places again. */
+  replay(): void
+}
 
 /** The words the renderer adds, for a terminal in another language. */
 export interface TerminalLabels {

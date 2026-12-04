@@ -31,10 +31,14 @@ Every entry point and export of flowdown, and every prop of `<Markdown>`.
 | `@localix-ai/flowdown/quiz`        | The questions and cards stage, and reading and scoring forms. No React.   |                          |
 | `@localix-ai/flowdown/quiz/react`  | `QuizProvider` and `quizComponents`: the forms drawn, answers to the page. | `react` 18.2 or 19       |
 | `@localix-ai/flowdown/quiz.css`    | The forms' stylesheet.                                                    |                          |
+| `@localix-ai/flowdown/widgets`     | Generative Markdown: the extension, its catalog, prompt and host contract. No React. |              |
+| `@localix-ai/flowdown/widgets/react` | `WidgetsProvider` and `widgetsComponents`: the components drawn, events to the page. | `react` 18.2 or 19 |
+| `@localix-ai/flowdown/widgets/tui` | `createWidgetTerminal`: the components drawn as rows and worked from the keyboard. |          |
+| `@localix-ai/flowdown/widgets.css` | The components' stylesheet.                                               |                          |
 
 The package is ESM only. Every module that uses React hooks starts with `'use client'`.
-Only `@localix-ai/flowdown` and `/quiz/react` import React. `/static`, `/tui`, `/document`, `/engine`,
-`/remark`, `/stream`, `/prompt` and `/quiz` touch no page either and run anywhere; `/dom` and `/element` need a browser.
+Only `@localix-ai/flowdown`, `/quiz/react` and `/widgets/react` import React. `/static`, `/tui`, `/document`, `/engine`,
+`/remark`, `/stream`, `/prompt`, `/quiz`, `/widgets` and `/widgets/tui` touch no page either and run anywhere; `/dom` and `/element` need a browser.
 `@localix-ai/flowdown/react` is the same entry as `@localix-ai/flowdown`.
 
 ## `<Markdown>`
@@ -208,6 +212,7 @@ See [Prompting](prompting.md).
 | `CALLOUT_KINDS`, `DIAGRAM_KINDS`         | The callout kinds and the Mermaid diagram kinds, for a prompt of your own. |
 | `DIAGRAM_FENCE_LANGUAGE`, `TREE_FENCE_LANGUAGE` | `'mermaid'` and `'tree'`.                                         |
 | `AnswerFormatOptions`                    | The options' type.                                                      |
+| `composePrompt(...parts)`                 | Sections joined into one system prompt: empty parts skipped, a line an earlier part said once not said again. |
 
 ## `@localix-ai/flowdown/html`
 
@@ -263,6 +268,44 @@ Questions and flash cards written in the text. See [Questions and cards](quiz.md
 | `DEFAULT_QUIZ_LABELS`, `QuizLabels`, `QuizHostProps`, `FormState` | The buttons' words in English, and the types. |
 
 Import `@localix-ai/flowdown/quiz.css` on the page: the forms' styles.
+
+## `@localix-ai/flowdown/widgets`
+
+Components, values, logic, actions and coloured words written in a reply. See
+[Generative Markdown](widgets.md).
+
+| Export                                   | What it is                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------------- |
+| `widgets(options?)`                      | The extension. Options: `catalog` (the page's own components), `sections` (the parts read and taught, all when not given), `colors`. Its `prompt(options?)` is the section that teaches what it reads. |
+| `widgetPrompt(catalog, options?)`        | That section for a catalog, without the extension. Options: `header`, `sections`, `colors`. |
+| `WIDGET_SECTIONS`                        | The sections in the prompt's order: `colors`, `layout`, `figures`, `input`, `forms`, `state`, `logic`, `actions`, `practice`. |
+| `widgetComponents(byName)`               | A page's components keyed as `<Markdown components>` looks them up.        |
+| `PRIMITIVES`, `PALETTE`, `isColor`, `widgetTag` | flowdown's own components, the colours a reply may name, and the element name a component is drawn as. |
+| `evaluate`, `parseExpr`, `show`, `isAction`, `ExprError` | The expressions in braces: read, computed and shown, for a target of your own. |
+| `readAttributes(text, at)`               | The attributes of the opening tag at `at`, and where they end.            |
+| `WidgetEvent`, `WidgetHost`, `WidgetPolicy`, `WidgetVerdict` | The host contract: what a reply sends the page, and what the page lets through. |
+| `Catalog`, `WidgetSpec`, `WidgetKind`, `AttributeSpec`, `AttributeType`, `PaletteColor`, `WidgetSection`, `WidgetsOptions`, `WidgetsExtension`, `WidgetPromptOptions`, `Value`, `Scope`, `Action`, `Expr`, `Attributes`, `RawAttribute` | Their types. |
+
+## `@localix-ai/flowdown/widgets/react`
+
+| Export                                   | What it is                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------------- |
+| `widgetsComponents`                      | The primitives, values and logic, for `<Markdown components>`; spread with the page's own. |
+| `WidgetsProvider`                        | Keeps a reply's state and hands its events to the page: `reply`, `policy`, `onEvent`, `onSend`, `onAction`, `onStateChange`, `state`. |
+| `useAttributes(node)`, `useScope()`      | A component's attributes computed, and the names in scope, for a component of your own. |
+| `WidgetsProviderProps`, `UiProps`, `WidgetEvent`, `WidgetHost`, `WidgetPolicy`, `WidgetVerdict` | Their types. |
+
+Import `@localix-ai/flowdown/widgets.css` on the page: the components' styles.
+
+## `@localix-ai/flowdown/widgets/tui`
+
+| Export                                   | What it is                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------------- |
+| `createWidgetTerminal(options?)`         | A reply's components for `createTerminalView`, its state and its keys. Takes the host's options and `own`, the page's components drawn as rows. |
+| `keysOf(data)`                           | The keys in what the terminal sent.                                        |
+| `placesOf`, `nearest`                    | Where the controls stand in the rows drawn, and the nearest one in a direction. |
+| `hueStyle(color)`                        | A palette colour as a terminal style.                                      |
+| `WidgetTerminal`, `WidgetTerminalOptions`, `SessionOptions`, `OwnDrawer`, `Key`, `Place`, `Direction`, `WidgetEvent`, `WidgetHost`, `WidgetPolicy`, `WidgetVerdict` | Their types. |
 
 ## `@localix-ai/flowdown/mermaid`
 

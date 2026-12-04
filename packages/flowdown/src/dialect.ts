@@ -127,11 +127,12 @@ export const ANSWER_FORM_EXAMPLES = {
     '',
     '---',
   ],
+  // Titled, unlike the comparison's sides: no line of the prompt is said twice (`composePrompt`).
   verdict: [
-    `> ${containerMarker('pros')}`,
+    `> ${containerMarker('pros')} For it`,
     '- typed APIs',
     '',
-    `> ${containerMarker('cons')}`,
+    `> ${containerMarker('cons')} Against it`,
     '- a build step',
   ],
   steps: [

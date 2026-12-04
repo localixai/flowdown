@@ -1,9 +1,11 @@
-//! The seven kinds of HTML block: what opens each, and what closes the first five.
+//! The seven kinds of HTML block: what opens each, and what closes the first five; and what
+//! ends a component or a block of logic, kept whole as one is.
 
 use super::{Blocks, Data};
 use crate::scan::{find, is_space};
 use crate::tag;
 use crate::tree::at;
+use crate::widgets::tags::logic_line;
 
 /// The elements a line may open a block of HTML with, whatever follows them.
 const BLOCKS: &[&str] = &[
@@ -156,7 +158,7 @@ pub(super) enum Angle {
     At(usize),
 }
 
-impl Blocks<'_> {
+impl Blocks<'_, '_> {
     /// Whether the line that starts at `start` may close an HTML block: one of the first five
     /// kinds is open, or the line may open one.
     pub(super) fn angled(&self, start: usize) -> bool {
@@ -165,8 +167,24 @@ impl Blocks<'_> {
             || line.find(|byte| **byte != b' ') == Some(&b'<')
     }
 
+    /// Whether the line ends the block of `kind` open as the tip: one of the first five kinds of
+    /// HTML block, a component (8) or a block of logic (9).
+    pub(super) fn ends(&mut self, kind: u8) -> bool {
+        let line = self.bytes.get(self.offset.min(self.end)..self.end);
+        let line = line.unwrap_or_default();
+        match kind {
+            1..=5 => self.closes(kind),
+            8 => !self.scan.in_fence(line) && self.scan.line(line).is_some(),
+            9 => {
+                self.logic += logic_line(line).0;
+                self.logic <= 0
+            }
+            _ => false,
+        }
+    }
+
     /// Whether the line holds what closes an HTML block of `kind`, one of the first five.
-    pub(super) fn closes(&self, kind: u8) -> bool {
+    fn closes(&self, kind: u8) -> bool {
         let start = self.offset.min(self.end);
         let line = &self.bytes[start..self.end];
         let from = match self.angle {

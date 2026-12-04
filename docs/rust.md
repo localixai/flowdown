@@ -18,7 +18,7 @@ The crate is taken from this repository by its tag; it is not on crates.io yet.
 
 ```toml
 [dependencies]
-flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.1.0" }
+flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.2.0" }
 ```
 
 It builds on Rust 1.89 and later, and for `wasm32-unknown-unknown`. Its versions are its own,

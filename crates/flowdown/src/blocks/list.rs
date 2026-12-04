@@ -4,7 +4,7 @@ use super::{Blocks, Data, Start};
 use crate::scan::is_space;
 use crate::tree::{Kind, Task, at, pos};
 
-impl Blocks<'_> {
+impl Blocks<'_, '_> {
     pub(super) fn item(&mut self, container: u32) -> Start {
         let rest = self.rest();
         let (len, bullet, delimiter, number) = if matches!(rest[0], b'*' | b'+' | b'-') {

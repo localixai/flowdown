@@ -4,7 +4,7 @@ use super::{Blocks, Data};
 use crate::scan::is_blank;
 use crate::tree::{Kind, NONE, at, pos};
 
-impl Blocks<'_> {
+impl Blocks<'_, '_> {
     pub(super) fn finalize(&mut self, node: u32, line: u32) {
         let above = self.doc.raw(node).parent;
         let kind = self.kind(node);
@@ -22,6 +22,13 @@ impl Blocks<'_> {
             }
         } else if matches!(data, Data::Indented) {
             self.trim_code(node, line);
+        } else if let Data::Html(widget @ 8..=9) = data {
+            let kind = if widget == 8 {
+                Kind::Component
+            } else {
+                Kind::Logic
+            };
+            self.doc.raw_mut(node).kind = kind;
         } else if let Data::Fence { mark, .. } = data {
             self.formula(node, mark);
         } else if let Kind::List { ordered, .. } = kind {

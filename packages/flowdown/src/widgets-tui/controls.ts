@@ -164,14 +164,14 @@ function choice(ctx: Ctx, kind: 'radio' | 'checkbox' | 'switch'): Line[] {
 /** A button: `[ words ]`, the whole width in a grid cell or a form; swapped colours under focus. */
 function button(ctx: Ctx): Line[] {
   const submit = ctx.attrs.submit === true
-  const form = ctx.session.forms.at(-1)
-  const sent = form !== undefined && ctx.session.sent.has(form)
+  const around = ctx.session.forms.at(-1)
+  const sent = around !== undefined && ctx.session.sent.has(around)
   const { focused, pin } = take(ctx, (key) => {
     if (!pressing(key)) return false
     if (submit) {
-      if (form === undefined || ctx.session.sent.has(form)) return false
-      const action = ctx.session.submits.get(form)?.()
-      ctx.session.sent.add(form)
+      if (around === undefined || ctx.session.sent.has(around)) return false
+      const action = ctx.session.submits.get(around)?.()
+      ctx.session.sent.add(around)
       if (action) ctx.session.run(action)
       return true
     }
@@ -226,7 +226,7 @@ function pressable(ctx: Ctx): Line[] {
 
 /** A form: its fields; its submit runs `onsubmit` once, and the answered form is drawn dim. */
 function form(ctx: Ctx): Line[] {
-  const key = `${(ctx.node as { position?: { start?: { offset?: number } } }).position?.start?.offset ?? 0}`
+  const key = `f${ctx.session.formCount++}`
   ctx.session.submits.set(key, () => actionOf(ctx.node as UiNode, 'onsubmit', ctx.session.scope()))
   ctx.session.forms.push(key)
   ctx.session.wide++

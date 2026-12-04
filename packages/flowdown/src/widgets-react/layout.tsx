@@ -8,7 +8,15 @@ import { Children, Fragment, isValidElement, type ReactNode } from 'react'
 import { isColor } from '../widgets/catalog'
 import { show, type Value } from '../widgets/expr/evaluate'
 import { logicOf } from '../widgets/runtime'
-import { LocalScope, useAttributes, useDeclare, useScope, valueOf, type UiNode } from './runtime'
+import {
+  LocalScope,
+  useAttributes,
+  useDeclare,
+  useItems,
+  useScope,
+  valueOf,
+  type UiNode,
+} from './runtime'
 
 export interface UiProps {
   node?: UiNode
@@ -140,11 +148,12 @@ export function Logic({ node, children }: UiProps) {
   const raw = node?.data?.logic as { kind: string; head: string } | undefined
   const [then, otherwise] = Children.toArray(children).filter(isValidElement)
   const logic = logicOf(raw?.kind ?? 'if', raw?.head ?? '', scope)
+  const allowed = useItems(logic.kind === 'each' ? logic.items.length : 0)
   if (logic.kind === 'if') return (logic.on ? then : otherwise) ?? null
   if (logic.items.length === 0) return otherwise ?? null
   return (
     <>
-      {logic.items.map((item, index) => (
+      {logic.items.slice(0, allowed).map((item, index) => (
         <Fragment key={index}>
           <LocalScope
             names={

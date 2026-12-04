@@ -5,7 +5,20 @@ The Rust crate `flowdown`. Its versions are its own, apart from the npm package'
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the crate follows
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.2.0
+
+### Added
+
+- Generative Markdown, read as the npm package reads it: `parse_widgets(text, &Widgets { blocks,
+  inlines, colors })` reads a reply with the components it names. A line that opens with a block
+  component's tag holds Markdown, blank lines and all, up to its own closing tag; components side
+  by side on a line are siblings; an inline component stands inside a line. `{#each …}` and
+  `{#if …}` alone on a line open a block of logic, `{:else}` parts it; `{expression}` inside a
+  component or a block of logic is a value; `[words]{.blue}` colours words when `colors` is set.
+  New kinds: `Kind::Component`, `Logic`, `Branch`, `Value` and `Color { mark }`; `Node::name()`
+  (a component's name, `each` or `if`, a hue) and `Node::attributes()`, each an `Attribute`
+  (`Text`, `Word`, `Expr`, `Flag`) as written. Deep nesting is capped, so any text reads in time
+  that grows with it (R7). `parse` and `parse_as` read as they did.
 
 ## 0.1.2
 

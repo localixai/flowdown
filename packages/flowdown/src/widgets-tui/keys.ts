@@ -22,6 +22,7 @@ const SEQUENCES: Record<string, Key> = {
   '\b': { name: 'backspace' },
 }
 
+// oxlint-disable-next-line no-control-regex -- a terminal's keys are escape sequences.
 const ESCAPE = /^\x1b(?:\[[0-9;]*[A-Za-z~]|O[A-Za-z]|.)?/
 
 /** The keys in one chunk of a terminal's input. */

@@ -4,7 +4,7 @@ use super::{Blocks, Data, Go};
 use crate::scan::is_space;
 use crate::tree::{Kind, NONE, at};
 
-impl Blocks<'_> {
+impl Blocks<'_, '_> {
     pub(super) fn continues(&mut self, node: u32) -> Go {
         let kind = self.kind(node);
         let data = self.info[at(node)].data;
@@ -53,9 +53,9 @@ impl Blocks<'_> {
                 }
                 Go::On
             }
-            // The last two kinds of HTML block end at a blank line.
+            // The last two kinds of HTML block end at a blank line; a component goes on past one.
             Data::Html(kind) => {
-                if self.blank && kind >= 6 {
+                if self.blank && matches!(kind, 6 | 7) {
                     Go::Off
                 } else {
                     Go::On

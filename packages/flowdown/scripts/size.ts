@@ -60,16 +60,23 @@ const BUDGET: Record<string, number> = {
   // is no longer scanned three times for `\r`, and a block with no `<` before a letter is not
   // parsed for its prose to learn it has no HTML (`core/syntax.ts`). A long reply, a long fence
   // and the dialect's forms stream in less main-thread time (`bench/`).
-  '.': 38.4,
+  // 1.9 KB more since the parser reads components and blocks of logic for an extension that
+  // registers them (`engine/component.ts`, `engine/blocks.ts`; Generative Markdown, `./widgets`):
+  // where a tag ends, its content to its own closing tag, side by side on a line; the splitter
+  // reads a tag's end as the parser does, so `onpress={(k) => …}` does not keep the rest of a
+  // reply one block; and the healer holds a tag, a value or a colour back until it is whole
+  // (`core/heal.ts`). Every entry that parses carries it; the attributes are read by `./widgets`.
+  '.': 40.4,
   // The renderer with no framework under it: as HTML text, on a page, as an element of the page's.
   // The code ranges of the sniffers, and on a page the copy of a selection, as for `.`.
   // And the pieces of a long list and a long quote, as for `.`.
   // And a fence's code read as code to the cut, as for `.`.
   // And a growing fence coloured a line at a time, as for `.`.
   // And a reply compared with the last one once a token, as for `.` (0.6 KB).
-  './static': 33.5,
-  './dom': 35.7,
-  './element': 35.8,
+  // And components read by the parser and held back while written, as for `.` (1.8 KB).
+  './static': 35.4,
+  './dom': 37.5,
+  './element': 37.8,
   // The renderer for a terminal: the parser, the dialect, and rows wrapped by their columns.
   // 2.4 KB more since a block that grows costs its end: a fence still being written is read
   // without parsing its block and drawn in pieces (`document/fence.ts`, 0.7 KB of it); a table is
@@ -87,7 +94,10 @@ const BUDGET: Record<string, number> = {
   // written by: every environment (cases, aligned, array, matrices), typefaces as Unicode's math
   // letters, braces with their labels, `\xrightarrow`; the two outputs never read a formula apart.
   // 0.6 KB more for a reply compared with the last one once a token, as for `.`.
-  './tui': 47.3,
+  // 2.4 KB more for components, as for `.`, drawn by a drawer the host passes (`components`,
+  // `./widgets/tui`), whose rows a view keeps while nothing they were drawn from changed, and
+  // coloured words in the hues every terminal has (`tui/render.ts`).
+  './tui': 49.8,
   // Mermaid flowcharts and sequence diagrams drawn in a terminal, parsed, laid out and routed with
   // no dependency (`tui/diagram/`). An entry of its own, as `./highlight` is: a terminal that does
   // not draw diagrams does not load them. 31 KB more since it draws every kind Mermaid has that
@@ -103,13 +113,15 @@ const BUDGET: Record<string, number> = {
   // the parser's four readings the differential fuzz found (`engine/blocks.ts`). 0.1 KB more for
   // tabs parted by a `---` and a formula that starts with a number, as for `.`. 0.2 KB more for a
   // fence's code read as code to the cut and what the healer holds back, as for `.`. 0.6 KB more
-  // for a reply compared with the last one once a token, as for `.`.
-  './document': 23.2,
-  './engine': 13,
+  // for a reply compared with the last one once a token, as for `.`. 1.8 KB more for components,
+  // as for `.`.
+  './document': 25.1,
+  './engine': 14.8,
   // The plugin and the helpers; `extractHeadings` reads Markdown, so the parser is here too.
   // 0.1 KB more for a fence's code read as code to the cut, as for `.`. 0.2 KB more for the
-  // splitter and the healer that take what a caller checked, as for `.`.
-  './remark': 20.9,
+  // splitter and the healer that take what a caller checked, as for `.`. 1.7 KB more for
+  // components, as for `.`.
+  './remark': 22.7,
   // Past 4.5 KB by twenty bytes: the check that a text continues the last one (`continues.ts`);
   // then 0.4 KB for the cut of a document with link definitions.
   // 0.1 KB more since the repair of an unfinished end reads from the item being written, and holds
@@ -117,9 +129,12 @@ const BUDGET: Record<string, number> = {
   // formula that starts with a number, which the repair reads as the renderer does.
   // 0.2 KB more for a fence's code read as code to the cut, an item that opens empty, and the row
   // of dashes, `[^1` and task box the repair holds back (see `.`). 0.3 KB more for the scan and
-  // the repair that take what a caller checked and say what they kept, as for `.`.
-  './stream': 5.7,
-  './prompt': 2,
+  // the repair that take what a caller checked and say what they kept, as for `.`. 0.6 KB more
+  // for the tag, value and colour the repair holds back, and the splitter that reads a tag's end
+  // as the parser does (see `.`).
+  './stream': 6.4,
+  // 0.1 KB more for `composePrompt`, which joins this prompt with the widgets' and a host's own.
+  './prompt': 2.1,
   // The HTML reader and sanitizer, and every HTML5 character reference (11.7 KB of it).
   './html': 16.5,
   // Formulas as MathML, `@localix-ai/math`, built in: the parser, the symbols, the writer. It was
@@ -131,14 +146,33 @@ const BUDGET: Record<string, number> = {
   // (`flowdown + highlight` in `bench`); there is nothing to install now, and less to load.
   // 0.4 KB more for a Markdown fence read as its language and JSX text read as text.
   './highlight': 12.3,
+  // Mermaid diagrams on a page: the component that fetches `@localix-ai/diagram` with the first
+  // diagram and draws its SVG, which is counted on demand, not here.
+  './mermaid': 3.2,
   // Past 5 KB since a drawn diagram has a toolbar and an enlarged viewer (`diagram.css`).
   './styles.css': 5.5,
   // Questions in the text: the forms read from a fence, checked, said for a model. It holds the
-  // parser to read a fence's body, as `./engine` (its own 13 KB) does.
-  './quiz': 14,
+  // parser to read a fence's body, as `./engine` does, and so grew with it (components, see `.`).
+  './quiz': 15.6,
   // Drawing them in React: a form's state and steps, its choices, fields and cards.
   './quiz/react': 3.5,
   './quiz.css': 1.5,
+  // The rules of MathML on a page and the math font's two files they name, counted with them (80
+  // KB, and 37.5 KB of letters a browser fetches only when `\mathbb` shows): loaded only by a page
+  // that typesets formulas.
+  './math.css': 119.5,
+  // Generative Markdown: the extension and its rules, the catalog of primitives and the prompt
+  // by sections, the expression language and the state a reply keeps, with no framework. 0.2 KB
+  // of it shows a value a piece at a time and makes a builtin pay fuel for the list or text it
+  // walks, so no value can build a text past the limit and no expression can run for seconds.
+  './widgets': 10.2,
+  // Its components in React, over the same state: the provider, layout, figures, inputs, forms.
+  // It and the terminal's carry the expression language too, so they grew with it by 0.2 KB.
+  './widgets/react': 10.5,
+  // In a terminal: the drawer, the controls worked from the keyboard, the places the arrows
+  // move between.
+  './widgets/tui': 15.7,
+  './widgets.css': 3,
 }
 
 /** The entry's bundle, and the chunks it imports on demand (split out, as a page's bundler does). */

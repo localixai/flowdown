@@ -18,7 +18,9 @@ import type { Extension, Node } from '../engine/types'
 import { checkCatalog, widgetTag, type Catalog, type WidgetSpec } from './catalog'
 import { inlineTagRule, spanRule, valueRule } from './inline'
 import { PRIMITIVES } from './primitives'
+import { tagAttributes, type RawAttribute } from './tag'
 import { widgetPrompt, type WidgetPromptOptions } from './prompt'
+import { chosen, SECTION_PRIMITIVES, type WidgetSection } from './sections'
 
 export { readAttributes, type Attributes } from './attributes'
 export {
@@ -34,28 +36,46 @@ export {
 } from './catalog'
 export { evaluate, isAction, show, type Action, type Scope, type Value } from './expr/evaluate'
 export { ExprError, parseExpr, type Expr } from './expr/parse'
+export type { WidgetEvent, WidgetHost, WidgetPolicy, WidgetVerdict } from './host'
 export { PRIMITIVES } from './primitives'
 export { widgetPrompt, type WidgetPromptOptions } from './prompt'
-export type { RawAttribute } from '../engine/component'
+export { WIDGET_SECTIONS, type WidgetSection } from './sections'
+export type { RawAttribute } from './tag'
 
 export interface WidgetsOptions {
   /** The page's own widgets by name, beside flowdown's primitives. */
   catalog?: Catalog
-  /** `[text]{.blue}` spans. On by default. */
+  /**
+   * The parts of Generative Markdown read and taught (`WIDGET_SECTIONS`); all when not given. A
+   * primitive is read only with a section that teaches it; the page's own catalog always.
+   */
+  sections?: readonly WidgetSection[]
+  /** `[text]{.blue}` spans. On by default; false leaves the `colors` section out. */
   colors?: boolean
 }
 
 export interface WidgetsExtension extends Extension {
-  /** Every component a reply may write: the primitives and the page's own. */
+  /** Every component a reply may write: the primitives chosen and the page's own. */
   catalog: Catalog
   colors: boolean
-  /** The section of a system prompt that teaches the colours and the catalog. */
-  prompt: (options?: Omit<WidgetPromptOptions, 'colors'>) => string
+  /** The sections chosen, in the prompt's order. */
+  sections: readonly WidgetSection[]
+  /** The section of a system prompt that teaches what this extension reads. */
+  prompt: (options?: Pick<WidgetPromptOptions, 'header'>) => string
 }
 
-/** A component or a block of logic made the element it is drawn as, through the whole tree. */
+/**
+ * A component or a block of logic made the element it is drawn as, through the whole tree; a
+ * component's opening tag read into its attributes.
+ */
 function lower(node: Node): void {
-  const component = node.data?.component as { name: string } | undefined
+  const component = node.data?.component as
+    | { name: string; tag?: string; attributes?: Record<string, RawAttribute> }
+    | undefined
+  if (node.type === 'component' && component?.tag !== undefined) {
+    component.attributes = tagAttributes(component.tag)
+    delete component.tag
+  }
   if (node.type === 'component' && component)
     node.data = {
       ...node.data,
@@ -73,8 +93,16 @@ function lower(node: Node): void {
  */
 export function widgets(options: WidgetsOptions = {}): WidgetsExtension {
   const own = checkCatalog(options.catalog ?? {}, PRIMITIVES)
-  const catalog: Catalog = { ...PRIMITIVES, ...own }
-  const colors = options.colors !== false
+  const sections = chosen(options.sections)
+  if (options.colors === false) sections.delete('colors')
+  const primitives = new Set([...sections].flatMap((section) => SECTION_PRIMITIVES[section]))
+  const catalog: Catalog = {
+    ...Object.fromEntries(Object.entries(PRIMITIVES).filter(([name]) => primitives.has(name))),
+    ...own,
+  }
+  const colors = sections.has('colors')
+  // `{value}` shows what `<state>` and `{#each}` name; without either it has nothing to show.
+  const values = sections.has('state') || sections.has('logic')
   const names = (kind: WidgetSpec['kind']) =>
     Object.entries(catalog)
       .filter(([, spec]) => spec.kind === kind)
@@ -85,10 +113,11 @@ export function widgets(options: WidgetsOptions = {}): WidgetsExtension {
     catalog,
     colors,
     tags: { block: names('block'), inline: [...inline] },
-    logic: true,
-    inline: [...(colors ? [spanRule] : []), valueRule, inlineTagRule(inline)],
+    sections: [...sections],
+    logic: sections.has('logic'),
+    inline: [...(colors ? [spanRule] : []), ...(values ? [valueRule] : []), inlineTagRule(inline)],
     transform: (root) => lower(root),
-    prompt: (prompt = {}) => widgetPrompt(own, { ...prompt, colors }),
+    prompt: (prompt = {}) => widgetPrompt(own, { ...prompt, sections: [...sections] }),
   }
 }
 

@@ -25,6 +25,7 @@ export { nearest, placesOf, type Direction, type Place } from './places'
 export { hueStyle } from '../tui/render'
 export type { OwnDrawer } from './draw'
 export type { Key, SessionOptions } from './session'
+export type { WidgetEvent, WidgetHost, WidgetPolicy, WidgetVerdict } from '../widgets/host'
 
 export interface WidgetTerminal {
   /** The drawer `createTerminalView` takes as `components`. */
@@ -60,7 +61,7 @@ export interface WidgetTerminalOptions extends SessionOptions {
 export function createWidgetTerminal(options: WidgetTerminalOptions = {}): WidgetTerminal {
   const session = new Session(options)
   return {
-    components: drawer(session, options.own),
+    components: Object.assign(drawer(session, options.own), { memo: session.memo }),
     frame: (draw) => session.frame(draw),
     key: (key) => session.key(key),
     state: () => session.state(),

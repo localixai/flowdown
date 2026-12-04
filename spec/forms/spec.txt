@@ -306,4 +306,519 @@ stats 2
 sources 1
 ````````````````````````````````
 
+# Widgets
+
+Generative Markdown: a reply lays out components written as tags, shows values,
+repeats and chooses parts, and colours words, in the one stream of text any target draws. These
+cases are marked `widgets`. Both parsers read them with the components of flowdown's catalog (its
+primitives: `badge` stands inside a line, every other one is a block) and two of a page's own:
+`case`, a block, and `word`, which stands inside a line. A tag of any other name is HTML, read as
+CommonMark reads it.
+
+What follows an example's `.` is the outline of the tree the text reads into: a line a node, two
+spaces deeper for what a node holds. A component prints `component`, its name, and its attributes
+as written, in their order: `key="text"` (quoted with single or double quotes; printed quoted as
+JSON quotes it), `key=word` (bare), `key={expression}`, or `key` alone. A block of logic prints
+`each` or `if` and its head, then `then` with what comes before its `{:else}` and, when it holds
+anything, `else` with what comes after. A value prints `value {expression}`; a coloured span
+`color` and its hue, then `mark` when it is marked, or `mark` alone. Markdown prints `paragraph`,
+`heading` and its level, `list` (`list ordered`), `item`, `quote`, `code block` (its code left
+out), `html` and the raw HTML quoted, `rule`, `strong`, `emphasis`, `code` and its text quoted,
+`link` and its destination quoted, `break` for a hard line break. Text runs side by side, line
+breaks among them, print as one `text` line, a line break as `\n`. A document with no node
+prints `(empty)`.
+
+## Block components
+
+A line that opens with a tag of a block component opens it, and it holds
+Markdown, blank lines and all, up to its own closing tag. What it holds is read as blocks, its
+common indentation taken off. A component left open runs to the end of the text.
+
+```````````````````````````````` example widgets
+<card>
+Hello **there**.
+</card>
+.
+component card
+  paragraph
+    text "Hello "
+    strong
+      text "there"
+    text "."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<card title="Water" size=sm open>
+
+## Cost
+
+Two lines
+of text.
+
+</card>
+.
+component card title="Water" size=sm open
+  heading 2
+    text "Cost"
+  paragraph
+    text "Two lines\nof text."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<card>
+<card>
+Inner.
+</card>
+</card>
+.
+component card
+  component card
+    paragraph
+      text "Inner."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<card>
+    Indented four.
+
+    - an item
+</card>
+.
+component card
+  paragraph
+    text "Indented four."
+  list
+    item
+      paragraph
+        text "an item"
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<slider bind="flow" min=2 max=20 label="Flow" />
+After.
+.
+component slider bind="flow" min=2 max=20 label="Flow"
+paragraph
+  text "After."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<card>
+  <metric label="a > b" value={a > b ? 1 : 2} />
+  <caption>Under it.</caption>
+</card>
+.
+component card
+  component metric label="a > b" value={a > b ? 1 : 2}
+  component caption
+    text "Under it."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<state flow={10} name="Ann" ok list={[1, 2, 3]} rec={{a: 1, b: "x"}} />
+<let cost={flow * 15 / 1000} />
+.
+component state flow={10} name="Ann" ok list={[1, 2, 3]} rec={{a: 1, b: "x"}}
+component let cost={flow * 15 / 1000}
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<form onsubmit={send("Profile", { name, age })}>
+<input bind="name" label='Name' />
+<checkbox bind="langs" value="el">Greek</checkbox>
+<button submit>Send</button>
+</form>
+.
+component form onsubmit={send("Profile", { name, age })}
+  component input bind="name" label="Name"
+  component checkbox bind="langs" value="el"
+    text "Greek"
+  component button submit
+    text "Send"
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<grid columns=2>
+<grid-item span=2>
+Wide.
+</grid-item>
+</grid>
+.
+component grid columns=2
+  component grid-item span=2
+    paragraph
+      text "Wide."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<case word="ο φίλος">
+The **friend**.
+</case>
+.
+component case word="ο φίλος"
+  paragraph
+    text "The "
+    strong
+      text "friend"
+    text "."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<card>
+Open to the end.
+.
+component card
+  paragraph
+    text "Open to the end."
+````````````````````````````````
+
+## What stays Markdown
+
+Code is code, a tag of another name is HTML, and a line indented four spaces is
+code, inside a component and out.
+
+```````````````````````````````` example widgets
+<card>
+```html
+<card>
+```
+</card>
+
+After.
+.
+component card
+  code block
+paragraph
+  text "After."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<widget>
+Not in the catalog.
+</widget>
+.
+html "<widget>\nNot in the catalog.\n</widget>"
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<Card>Upper</Card>
+.
+paragraph
+  html "<Card>"
+  text "Upper"
+  html "</Card>"
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<card>
+<script>alert(1)</script>
+</card>
+.
+component card
+  html "<script>alert(1)</script>"
+````````````````````````````````
+
+```````````````````````````````` example widgets
+    <card>code</card>
+.
+code block
+````````````````````````````````
+
+```````````````````````````````` example widgets
+\<card>escaped</card>
+.
+paragraph
+  text "<card>escaped"
+  html "</card>"
+````````````````````````````````
+
+## Side by side
+
+Components on one line stand side by side, each to its own closing tag: a row of
+buttons, a keypad.
+
+```````````````````````````````` example widgets
+<button onpress={set(n, n + 1)}>7</button><button>8</button>
+.
+component button onpress={set(n, n + 1)}
+  text "7"
+component button
+  text "8"
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<row>
+<button>7</button><button>8</button>
+</row>
+.
+component row
+  component button
+    text "7"
+  component button
+    text "8"
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<row><button>1</button><button>2</button></row>
+.
+component row
+  component button
+    text "1"
+  component button
+    text "2"
+````````````````````````````````
+
+## Inline components
+
+A component that stands inside a line is read where the line is: in a
+paragraph, a heading, an item.
+
+```````````````````````````````` example widgets
+<badge color=green>A2</badge> is your level.
+.
+paragraph
+  component badge color=green
+    text "A2"
+  text " is your level."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+Status <badge color=green>online</badge> now, a <word>φίλος</word> here.
+.
+paragraph
+  text "Status "
+  component badge color=green
+    text "online"
+  text " now, a "
+  component word
+    text "φίλος"
+  text " here."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+## Level <badge color=blue>A2</badge>
+
+- <badge>one</badge> first
+- second
+.
+heading 2
+  text "Level "
+  component badge color=blue
+    text "A2"
+list
+  item
+    paragraph
+      component badge
+        text "one"
+      text " first"
+  item
+    paragraph
+      text "second"
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<card>
+Line one
+<badge>two</badge> after
+</card>
+.
+component card
+  paragraph
+    text "Line one\n"
+    component badge
+      text "two"
+    text " after"
+````````````````````````````````
+
+## Values
+
+Inside a component or a block of logic, `{expression}` is a value. Anywhere else a
+brace is a character.
+
+```````````````````````````````` example widgets
+<card>
+Total: {cost.toFixed(2)} EUR
+</card>
+.
+component card
+  paragraph
+    text "Total: "
+    value {cost.toFixed(2)}
+    text " EUR"
+````````````````````````````````
+
+```````````````````````````````` example widgets
+Outside {cost} stays text.
+.
+paragraph
+  text "Outside {cost} stays text."
+````````````````````````````````
+
+## Logic
+
+`{#each list as item, index}` and `{#if test}`, each alone on its line, open a
+block that ends at its own `{/each}` or `{/if}`; `{:else}` parts an `if`. Blocks nest. A marker
+that does not stand alone on its line, and a closing or an `{:else}` with nothing open, are text.
+A block left open runs to the end of the text.
+
+```````````````````````````````` example widgets
+{#each rows as r, i}
+- {r.name}
+{/each}
+.
+each rows as r, i
+  then
+    list
+      item
+        paragraph
+          value {r.name}
+````````````````````````````````
+
+```````````````````````````````` example widgets
+{#if x > 1}
+Big.
+{:else}
+Small.
+{/if}
+.
+if x > 1
+  then
+    paragraph
+      text "Big."
+  else
+    paragraph
+      text "Small."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+{#if a}
+{#if b}
+Both.
+{/if}
+{:else}
+None.
+{/if}
+.
+if a
+  then
+    if b
+      then
+        paragraph
+          text "Both."
+  else
+    paragraph
+      text "None."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<card>
+{#each [1, 2] as n}
+<button onpress={set(k, n)}>{n}</button>
+{/each}
+</card>
+.
+component card
+  each [1, 2] as n
+    then
+      component button onpress={set(k, n)}
+        value {n}
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<radio-group bind="answer">
+{#each ["a", "b"] as a}
+<radio value={a}>{a}</radio>
+{/each}
+</radio-group>
+.
+component radio-group bind="answer"
+  each ["a", "b"] as a
+    then
+      component radio value={a}
+        value {a}
+````````````````````````````````
+
+```````````````````````````````` example widgets
+{#if x} inline {/if}
+.
+paragraph
+  text "{#if x} inline {/if}"
+````````````````````````````````
+
+```````````````````````````````` example widgets
+{:else}
+
+{/each}
+.
+paragraph
+  text "{:else}"
+paragraph
+  text "{/each}"
+````````````````````````````````
+
+```````````````````````````````` example widgets
+{#each items as item}
+<badge>{item}</badge>
+.
+each items as item
+  then
+    paragraph
+      component badge
+        value {item}
+````````````````````````````````
+
+## Colours
+
+`[words]{.blue}` colours words in a hue of the palette (red, orange, yellow, green,
+teal, blue, purple, pink, gray); `.mark` marks them, with a hue or alone; `{blue}` is `{.blue}`. Any
+other name, or a span not closed, is text.
+
+```````````````````````````````` example widgets
+The article [τον]{.blue} and [ο]{.green .mark}, [here]{.mark}.
+.
+paragraph
+  text "The article "
+  color blue
+    text "τον"
+  text " and "
+  color green mark
+    text "ο"
+  text ", "
+  mark
+    text "here"
+  text "."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+Not a colour: [word]{.magenta} and [x]{.blue
+.
+paragraph
+  text "Not a colour: [word]{.magenta} and [x]{.blue"
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<card>
+[late]{.red} and [on]{blue}.
+</card>
+.
+component card
+  paragraph
+    color red
+      text "late"
+    text " and "
+    color blue
+      text "on"
+    text "."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+A [[nested]]{.green} one.
+.
+paragraph
+  text "A "
+  color green
+    text "[nested]"
+  text " one."
+````````````````````````````````
+
 <!-- END TESTS -->

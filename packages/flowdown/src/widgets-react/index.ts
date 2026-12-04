@@ -33,7 +33,16 @@ import {
   type UiProps,
 } from './layout'
 
-export { WidgetsProvider, useAttributes, useScope, type WidgetsProviderProps } from './runtime'
+export {
+  WidgetsProvider,
+  useAttributes,
+  useScope,
+  type WidgetEvent,
+  type WidgetHost,
+  type WidgetPolicy,
+  type WidgetVerdict,
+  type WidgetsProviderProps,
+} from './runtime'
 export type { UiProps } from './layout'
 
 const primitives: Record<string, ComponentType<UiProps>> = {

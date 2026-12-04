@@ -19,7 +19,8 @@ describe('the forms of spec/forms/spec.txt', () => {
     expect(read).toEqual(formMarkers())
   })
 
-  for (const example of cases())
+  // The widget cases (`example widgets`) print an outline of their own: `src/exam/spec.exam.test.ts`.
+  for (const example of cases().filter((one) => one.extension === ''))
     test(`${example.number} ${example.section}`, () => {
       expect(forms(parse(example.markdown, { extensions: [flowdownForms] }))).toBe(example.html)
     })

@@ -1,14 +1,14 @@
 {
   "flowdown": {
-    "atOnce": 38,
+    "atOnce": 39.8,
     "onDemand": 75.4
   },
   "flowdown + highlight": {
-    "atOnce": 49.3,
+    "atOnce": 51.1,
     "onDemand": 75.4
   },
   "@localix-ai/flowdown/stream": {
-    "atOnce": 5.7,
+    "atOnce": 6.4,
     "onDemand": 0
   },
   "react-markdown + remark-gfm": {

@@ -1,43 +1,43 @@
-Как в греческом понять падеж слова?
+How do I tell which case a Greek word is in?
 ---
-Возьмём одно слово — **ο φίλος**, друг. Меняются и артикль, и окончание. Цвет здесь значит падеж: [зелёный]{.green} — именительный, [синий]{.blue} — винительный, [рыжий]{.orange} — родительный.
+Take one word, **ο φίλος**, a friend. Both the article and the ending change. Colour marks the case here: [green]{.green} is the nominative, [blue]{.blue} the accusative, [orange]{.orange} the genitive.
 
-<case color=green word="ο φίλος" title="Именительный — кто?">
+<case color=green word="ο φίλος" title="Nominative: who?">
 Ο φίλος δουλεύει.
-Друг работает.
+The friend works.
 </case>
 
-<case color=blue word="τον φίλο" title="Винительный — кого?">
+<case color=blue word="τον φίλο" title="Accusative: whom?">
 Βλέπω τον φίλο.
-Я вижу друга.
+I see the friend.
 </case>
 
-<case color=orange word="του φίλου" title="Родительный — чей?">
+<case color=orange word="του φίλου" title="Genitive: whose?">
 Το σπίτι του φίλου.
-Дом друга.
+The friend's house.
 </case>
 
-### Артикли
+### Articles
 
-| Падеж | Муж. | Жен. | Сред. |
+| Case | Masc. | Fem. | Neut. |
 | --- | :-: | :-: | :-: |
-| Именительный | [ο]{.green} | [η]{.green} | [το]{.green} |
-| Винительный | [τον]{.blue} | [τη(ν)]{.blue} | [το]{.blue} |
-| Родительный | [του]{.orange} | [της]{.orange} | [του]{.orange} |
+| Nominative | [ο]{.green} | [η]{.green} | [το]{.green} |
+| Accusative | [τον]{.blue} | [τη(ν)]{.blue} | [το]{.blue} |
+| Genitive | [του]{.orange} | [της]{.orange} | [του]{.orange} |
 
-### Мужской род: убираем [ς]{.red} и меняем артикль
+### Masculine: drop the [ς]{.red} and change the article
 
-| Именительный | Винительный |
+| Nominative | Accusative |
 | --- | --- |
-| ο φίλο[ς]{.red} — друг | [τον]{.blue} φίλο |
-| ο άντρα[ς]{.red} — мужчина | [τον]{.blue} άντρα |
-| ο μαθητή[ς]{.red} — ученик | [τον]{.blue} μαθητή |
+| ο φίλο[ς]{.red}: friend | [τον]{.blue} φίλο |
+| ο άντρα[ς]{.red}: man | [τον]{.blue} άντρα |
+| ο μαθητή[ς]{.red}: pupil | [τον]{.blue} μαθητή |
 
-Главное: [винительный отвечает на «кого? что?»]{.blue .mark}. Наведите на <word tr="я вижу">βλέπω</word> или <word tr="дом">σπίτι</word>, чтобы увидеть перевод.
+The key: [the accusative answers "whom? what?"]{.blue .mark}. Point at <word tr="I see">βλέπω</word> or <word tr="house">σπίτι</word> to see what it means.
 
-```quiz Проверим
+```quiz Check yourself
 ### Εγώ βλέπω ___ .
-Я вижу брата.
+I see my brother.
 
 - [ ] ο αδελφός
 - [x] τον αδελφό
