@@ -7,6 +7,7 @@ import diagram from '../scenes/diagram.md' with { type: 'text' }
 import hero from '../scenes/hero.md' with { type: 'text' }
 import lesson from '../scenes/lesson.md' with { type: 'text' }
 import landing from '../scenes/landing.md' with { type: 'text' }
+import play from '../scenes/play.md' with { type: 'text' }
 import water from '../scenes/water.md' with { type: 'text' }
 import form from '../scenes/form.md' with { type: 'text' }
 import cards from '../scenes/cards.md' with { type: 'text' }
@@ -39,6 +40,8 @@ export const scenes: Record<string, { question: string; reply: string }> = {
   water: scene(water),
   // The site's card for Generative Markdown, drawn alone (`site-landing-dark.png`).
   landing: scene(landing),
+  // A reply worked by the pointer: a question answered, a slider dragged, a button pressed.
+  play: scene(play),
   form: scene(form),
   cards: scene(cards),
   A1: scene(a1),

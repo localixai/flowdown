@@ -99,6 +99,12 @@ figure as the reader drags a slider, send a questionnaire back filled in. Genera
 that reply written as text, tags with Markdown inside them and values in braces, drawn on a page
 or in a terminal, with nothing in it run as code:
 
+<p align="center">
+  <a href="https://flowdown.localix.ai/docs/widgets"><img alt="A reply on a dark page streams in with two cards, then a pointer works them: a wrong answer to a Greek question shows Not quite, the right one shows Right, the goal slider is dragged from 5 to 7 lessons, and + lesson is pressed until the progress bar fills and the badge reads goal reached" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/play-dark.png" width="760"></a>
+</p>
+
+The reply above is text like this:
+
 ```md
 <state minutes={15} />
 <card>

@@ -683,6 +683,15 @@
       "tui": "cac88291106",
       "rich": "4e35f41a6y",
       "tui-rich": "5fc2ab0dhu"
+    },
+    "demo/scenes/play.md": {
+      "tree": "3fa052431gn",
+      "react": "6aecb26bl4",
+      "stream": "ee61adf916f",
+      "remark": "14dce34e6s",
+      "tui": "cf9296211r5",
+      "rich": "6aecb26bl4",
+      "tui-rich": "61f7ec3bvc"
     }
   },
   "seeded": {
