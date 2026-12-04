@@ -1,5 +1,12 @@
 # @localix-ai/flowdown
 
+## 0.11.1
+
+### Patch Changes
+
+- bc46799: The widgets' slider is drawn finer: a thin rail and a small round grip in place of a wide grip
+  with ridges. It takes a finger as before, and swells a little while held.
+
 ## 0.11.0
 
 ### Minor Changes
