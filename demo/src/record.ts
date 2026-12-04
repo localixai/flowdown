@@ -9,7 +9,15 @@ import { join } from 'node:path'
  * captured 2× size, where a GIF's 256 colours smear the anti-aliased text and lose the small
  * coloured marks. 20 frames a second, then the last frame held for `hold` seconds.
  */
-export function encode(frames: string, count: number, path: string, hold: number, share = true) {
+export function encode(
+  frames: string,
+  count: number,
+  path: string,
+  hold: number,
+  share = true,
+  /** The frames cut to this many pixels from their top, when the page left room under it. */
+  height?: number,
+) {
   const last = join(frames, `${String(count - 1).padStart(4, '0')}.png`)
   const ffmpeg = Bun.spawnSync([
     'ffmpeg',
@@ -29,7 +37,7 @@ export function encode(frames: string, count: number, path: string, hold: number
     '-i',
     last,
     '-filter_complex',
-    '[0:v][1:v]concat=n=2:v=1,format=rgb24',
+    `[0:v][1:v]concat=n=2:v=1${height ? `,crop=iw:${height}:0:0` : ''},format=rgb24`,
     '-f',
     'apng',
     '-plays',

@@ -14,6 +14,8 @@ few lines of logic. Nothing in it runs as code. The page (or a terminal) draws w
 describes, keeps its state, and hands the reader's actions to the host as typed events, through a
 policy the host sets.
 
+![A reply on a dark page worked by the reader: a wrong answer to a grammar question shows Not quite, the right one shows Right, the goal slider is dragged from 5 to 7 lessons, and + lesson is pressed until the badge reads goal reached](assets/readme/play-dark.png)
+
 ```md
 Water at **€2 per 1,000 litres**: move the slider and the cost follows.
 

@@ -30,11 +30,11 @@
 </p>
 
 <p align="center">
-  <img alt="One reply streaming twice, side by side on black: on a page as a card of figures and a chart, callouts, steps, tabs, highlighted code, a table, a diagram and a formula, and in a terminal as the same forms in styled text" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/pair.gif" width="878">
+  <a href="https://flowdown.localix.ai/docs/widgets"><img alt="A reply on a dark page streams in with two cards, then a pointer works them: a wrong answer to a grammar question shows Not quite, the right one shows Right, the goal slider is dragged from 5 to 7 lessons, and + lesson is pressed until the progress bar fills and the badge reads goal reached" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/play-dark.png" width="760"></a>
 </p>
 
 <p align="center">
-  <sub>One reply, streamed twice: by <code>&lt;Markdown&gt;</code> on a page and by <code>@localix-ai/flowdown/tui</code> in a terminal.</sub>
+  <sub>A reply the reader works: it streams in, then a question is answered, a slider dragged and a button pressed. It is all the model's text, drawn by <a href="#generative-markdown">Generative Markdown</a>.</sub>
 </p>
 
 flowdown draws a model's reply as it arrives: GitHub Markdown, plus the forms a model can write
@@ -97,13 +97,14 @@ Every figure, how it was measured, and the cases where another renderer suits be
 A reply can do more than tell: colour the words that matter, put a calculator in a card, recount a
 figure as the reader drags a slider, send a questionnaire back filled in. Generative Markdown is
 that reply written as text, tags with Markdown inside them and values in braces, drawn on a page
-or in a terminal, with nothing in it run as code:
+or in a terminal, with nothing in it run as code. The reply at the top of this page is one; here it
+is in a terminal, worked from the keyboard (`examples/tui/play.ts`):
 
 <p align="center">
-  <a href="https://flowdown.localix.ai/docs/widgets"><img alt="A reply on a dark page streams in with two cards, then a pointer works them: a wrong answer to a Greek question shows Not quite, the right one shows Right, the goal slider is dragged from 5 to 7 lessons, and + lesson is pressed until the progress bar fills and the badge reads goal reached" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/play-dark.png" width="760"></a>
+  <img alt="The same reply in a terminal, worked by keys named under it: Tab and Space answer the question wrong and then right, the arrows move the goal to 7 lessons, and Enter adds lessons until the badge reads goal reached" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/play-terminal.gif" width="455">
 </p>
 
-The reply above is text like this:
+Its text is tags like these:
 
 ```md
 <state minutes={15} />
@@ -119,6 +120,14 @@ page as typed events through a policy of the page's own
 ([Generative Markdown](https://flowdown.localix.ai/docs/widgets)).
 
 ## Beyond React
+
+<p align="center">
+  <img alt="One reply streaming twice, side by side on black: on a page as a card of figures and a chart, callouts, steps, tabs, highlighted code, a table, a diagram and a formula, and in a terminal as the same forms in styled text" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/pair.gif" width="878">
+</p>
+
+<p align="center">
+  <sub>One reply, streamed twice: by <code>&lt;Markdown&gt;</code> on a page and by <code>@localix-ai/flowdown/tui</code> in a terminal.</sub>
+</p>
 
 One package covers every target, each behind its own import path. Only the first one imports
 React.

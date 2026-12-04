@@ -13,17 +13,49 @@ import { encode, POINTER } from './record'
 /** Room under the scene for the line a right answer adds. */
 const ROOM = 48
 
+/** Where a recording goes and how its page looks. */
+export interface Take {
+  /** The animated PNG's path; its MP4 and GIF are written beside it. */
+  path: string
+  /** The page's width, in CSS pixels. */
+  width: number
+  /** Styles over the demo page's: the site's take draws the cards alone, on a panel's black. */
+  css?: string
+}
+
+/** The README's take: the demo page as it is, with the question. */
+export const README_TAKE = (out: string): Take => ({ path: join(out, 'play-dark.png'), width: 760 })
+
+/**
+ * The site's take (`site/content/landing.ts`): the cards alone, at a panel's width inside its
+ * frame (672 pixels), on its black and with its padding, so it lines up with the panels beside it.
+ */
+export const SITE_TAKE = (out: string): Take => ({
+  path: join(out, '..', 'site', 'landing-play.png'),
+  width: 672,
+  css:
+    '.chat{width:672px;padding:20px 21px 6px}.question{display:none}' +
+    '.reply .flowdown > p:first-child{display:none}.reply .fd-ui-card{margin-top:0}',
+})
+
 export async function play(
   page: Page,
   base: string,
-  out: string,
+  take: Take,
   settled: (page: Page) => Promise<void>,
 ) {
-  await page.goto(`${base}?scene=play&theme=dark`)
+  const open = async (stream: boolean) => {
+    await page.goto(
+      `${base}?scene=play&theme=dark${take.css ? '&black' : ''}${stream ? '&stream' : ''}`,
+    )
+    if (take.css) await page.addStyleTag({ content: take.css })
+  }
+  await page.setViewportSize({ width: take.width, height: 900 })
+  await open(false)
   await settled(page)
   const height = await page.locator('[data-scene]').evaluate((node) => node.scrollHeight)
-  await page.setViewportSize({ width: 760, height: height + ROOM })
-  await page.goto(`${base}?scene=play&theme=dark&stream`)
+  await page.setViewportSize({ width: take.width, height: height + ROOM })
+  await open(true)
   await page.waitForFunction(() => window.demo)
   await page.evaluate(POINTER)
   const reply = Array.from(await page.evaluate(() => window.demo.reply))
@@ -31,7 +63,7 @@ export async function play(
   const frames = await mkdtemp(join(tmpdir(), 'fd-play-'))
   try {
     let index = 0
-    let at = { x: 720, y: height }
+    let at = { x: take.width - 40, y: height }
     const shot = () =>
       page.screenshot({ path: join(frames, `${String(index++).padStart(4, '0')}.png`) })
     /** `count` frames, a twentieth of a second apart, so transitions are seen running. */
@@ -80,8 +112,8 @@ export async function play(
         .locator('.fd-ui-choice')
         .filter({ hasText: new RegExp(`^${word}$`) })
         .locator('.fd-ui-mark')
-    await press(choice('του'), 22)
-    await press(choice('τον'), 26)
+    await press(choice('gone'), 22)
+    await press(choice('went'), 26)
 
     // The goal dragged from 5 to 7 lessons: the badge and the bar follow it.
     const rail = (await page.locator('.fd-ui-slider-rail').boundingBox())!
@@ -96,8 +128,16 @@ export async function play(
     const lesson = page.getByRole('button', { name: '+ lesson' })
     for (let count = 0; count < 4; count += 1) await press(lesson, count === 3 ? 30 : 10)
 
-    encode(frames, index, join(out, 'play-dark.png'), 2)
-    console.log(`  play-dark.png (${index} frames)`)
+    // The room left for the line a right answer adds is cut away once it is there.
+    const tall = await page.locator('[data-scene]').evaluate((node) => node.scrollHeight)
+    encode(frames, index, take.path, 2, true, take.css ? tall * 2 : undefined)
+    // The still a page shows where motion is turned down: the reply as the pointer left it.
+    if (take.css)
+      await page.screenshot({
+        path: take.path.replace(/\.png$/, '-still.png'),
+        clip: { x: 0, y: 0, width: take.width, height: tall },
+      })
+    console.log(`  ${take.path} (${index} frames)`)
   } finally {
     await rm(frames, { recursive: true, force: true })
   }

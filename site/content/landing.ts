@@ -3,8 +3,9 @@ import diagram from './diagram.md?raw';
 import dialect from './dialect.md?raw';
 import reply from './reply.md?raw';
 import terminalReply from './terminal.md?raw';
-// Drawn by demo/src/capture.ts (`bun run shots landing`) from demo/scenes/landing.md.
-import widgetsShot from '../../docs/assets/site/landing-widgets.png';
+// Recorded by demo/src/capture.ts (`bun run shots play`) from demo/scenes/play.md.
+import playClip from '../../docs/assets/site/landing-play.mp4';
+import playStill from '../../docs/assets/site/landing-play-still.png';
 
 // The landing's words. Every figure is one of the repository's: bench/results and docs/comparison.md.
 const DOCS = '/docs';
@@ -53,14 +54,15 @@ const CARDS: Card[] = [
   {
     tag: 'Generative Markdown',
     title: 'A reply the reader can use',
-    text: 'A model colours words, lays out cards, figures and charts, and keeps values the reader changes with a slider or a button, all in one stream of text. The page picks the components; what the reader does reaches it as a typed event. Optional: `@localix-ai/flowdown/widgets`.',
+    text: 'A model writes a question, a slider, a progress bar or a chart, and keeps the values the reader changes, all in one stream of text. The page picks the components; what the reader does reaches it as a typed event. Optional: `@localix-ai/flowdown/widgets`.',
     links: [{ href: `${DOCS}/widgets`, label: 'Generative Markdown' }],
     media: {
-      kind: 'image',
-      src: widgetsShot,
-      alt: 'A card a reply drew with Generative Markdown: a slider for the running time, three figures that follow it and a chart of the cost a month',
-      width: 1348,
-      height: 830,
+      kind: 'video',
+      src: playClip,
+      poster: playStill,
+      label: 'A reply worked by the reader: a wrong answer to a grammar question shows Not quite, the right one shows Right, the goal slider is dragged from 5 to 7 lessons, and + lesson is pressed until the badge reads goal reached',
+      width: 1344,
+      height: 1114,
     },
   },
   {

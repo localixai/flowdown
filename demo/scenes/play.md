@@ -6,17 +6,17 @@ A quick check first, then your week. Everything below is the reply's own text: p
 
 <card>
 <title>Which word fits?</title>
-<caption>Εγώ βλέπω ___ αδελφό. I see my brother.</caption>
+<caption>She ___ to school yesterday.</caption>
 <radio-group bind="answer">
-{#each ["ο", "τον", "του"] as a}
+{#each ["go", "went", "gone"] as a}
 <radio value={a}>{a}</radio>
 {/each}
 </radio-group>
-{#if answer === "τον"}
-[Right.]{.green} After βλέπω comes the accusative: [τον]{.blue} αδελφό.
+{#if answer === "went"}
+[Right.]{.green} Yesterday is the past, so the past simple: she [went]{.blue}.
 {:else}
 {#if answer !== ""}
-[Not quite.]{.orange} "{answer}" is not the accusative. Whom do I see?
+[Not quite.]{.orange} "{answer}" does not fit after yesterday. Which form is the past?
 {/if}
 {/if}
 </card>

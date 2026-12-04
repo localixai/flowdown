@@ -98,7 +98,10 @@ export class Session {
       return draw()
     } finally {
       this.controls = this.drawing
-      if (this.focus >= this.controls.length) this.focus = this.controls.length - 1
+      // A frame with no controls yet (a reply still streaming) leaves the focus where it was: on
+      // none it would stay on none once they come, and the keys would reach nothing.
+      if (this.controls.length > 0 && this.focus >= this.controls.length)
+        this.focus = this.controls.length - 1
     }
   }
 
