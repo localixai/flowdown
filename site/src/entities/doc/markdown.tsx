@@ -4,6 +4,8 @@ import { Code, Markdown, childrenToText, defaultUrlTransform, isCodeBlock, type 
 import { highlight } from '@localix-ai/flowdown/highlight';
 import { html as rawHtml } from '@localix-ai/flowdown/html';
 import { extractHeadings, splitBlocks } from '@localix-ai/flowdown/remark';
+import { widgets } from '@localix-ai/flowdown/widgets';
+import { WidgetsProvider, widgetsComponents } from '@localix-ai/flowdown/widgets/react';
 
 /** A heading of a page, for its table of contents. */
 export type Heading = { depth: number; id: string; text: string };
@@ -54,7 +56,11 @@ const LANGUAGES: Record<string, string> = {
   yaml: 'YAML', yml: 'YAML', toml: 'TOML', diff: 'Diff',
 };
 
+/** Generative Markdown in a page: colours and the components, drawn once at build time. */
+const EXTENSIONS = [widgets()];
+
 const COMPONENTS: MarkdownComponents = {
+  ...widgetsComponents,
   h2: section('h2'),
   h3: section('h3'),
   code(props: ComponentProps<typeof Code>) {
@@ -64,23 +70,27 @@ const COMPONENTS: MarkdownComponents = {
 };
 
 /** flowdown at build time: GitHub's markdown and its own forms (callouts, steps, tabs, file
- *  trees), every fenced language highlighted, as static HTML. The page's script only answers a
- *  press (Copy, a tab). */
+ *  trees), Generative Markdown's colours and components, every fenced language highlighted, as
+ *  static HTML. The page's script only answers a press (Copy, a tab): a component is drawn as
+ *  its state starts, and its policy lets nothing reach a host. */
 function draw(markdown: string, rewrite: Rewrite, className = ''): string {
   const page = (
-    <Markdown
-      headingIds
-      highlight={highlight}
-      html={rawHtml}
-      components={COMPONENTS}
-      className={className}
-      urlTransform={(url, key) => {
-        const safe = defaultUrlTransform(url);
-        return safe ? rewrite(safe, key === 'src') : safe;
-      }}
-    >
-      {markdown}
-    </Markdown>
+    <WidgetsProvider reply="docs" policy={{ decide: () => 'deny' }}>
+      <Markdown
+        headingIds
+        extensions={EXTENSIONS}
+        highlight={highlight}
+        html={rawHtml}
+        components={COMPONENTS}
+        className={className}
+        urlTransform={(url, key) => {
+          const safe = defaultUrlTransform(url);
+          return safe ? rewrite(safe, key === 'src') : safe;
+        }}
+      >
+        {markdown}
+      </Markdown>
+    </WidgetsProvider>
   );
   // React hoists a preload for every picture: a docs page loads its pictures as it reaches them.
   // A static page has nothing to download a block with: only Copy stays in a code block's bar.

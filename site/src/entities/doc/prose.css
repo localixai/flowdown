@@ -2,6 +2,8 @@
    colours (shared/styles/flowdown.css), then the page's own measure over it: soft body, white headings and
    code, the landing's hairlines. Code blocks and tables scroll inside their frames, never the page. */
 @import '../../shared/styles/flowdown.css';
+/* Generative Markdown's components, which a page may draw (docs/widgets.md). */
+@import '@localix-ai/flowdown/widgets.css';
 
 .prose {
   color: color-mix(in oklch, var(--white) 84%, var(--black));

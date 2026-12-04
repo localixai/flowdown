@@ -28,6 +28,7 @@ const docs: DocsConfig = {
         'streaming',
         'styling',
         'components',
+        'widgets',
         'math',
         'diagrams',
         'quiz',
