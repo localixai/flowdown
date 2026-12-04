@@ -178,6 +178,8 @@ export async function tour(
       join(out, 'tour.gif'),
       terminal.width * SCALE,
       terminal.height * SCALE,
+      // The same take for the site's first screen (`site/content/landing.ts`).
+      join(out, '..', 'site', 'landing-tour.mp4'),
     )
     console.log(`  tour.gif (${index} frames of the page)`)
   } finally {

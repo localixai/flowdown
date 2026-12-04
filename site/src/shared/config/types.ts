@@ -90,9 +90,9 @@ export type LandingContent = {
     under: string;
     /** A recorded terminal session (asciinema v3) under public/, and what it shows, in words. */
     film?: { src: string; label: string };
-    /** A reply as markdown, streamed into the page as a model sends it and drawn as it grows;
-     *  `label` is what a screen reader is told it shows. Drawn in the film's place. */
-    stream?: { text: string; label: string };
+    /** A recorded clip, drawn in the film's place: `poster` its still, `label` what a screen
+     *  reader is told it shows, `width` and `height` its size, so the page never moves. */
+    clip?: { src: string; poster: string; label: string; width: number; height: number };
   };
   /** The cards, one sliding over another under their heading. `aside` is the short line at the
    *  heading's right. */

@@ -113,6 +113,10 @@ export const POINTER = `
  * A GIF, where the other animations are animated PNGs: both halves scroll, so most frames are new
  * from edge to edge, and that costs a lossless PNG four times the bytes. On black, with a
  * terminal's few colours beside the page's, 96 colours keep the letters' edges smooth.
+ *
+ * With `clip`, the same two halves are also written as an MP4 there, in full colour, for a page
+ * that plays video, and its last frame as a still beside it (`-still.png`): the poster, and what
+ * stands with motion turned down.
  */
 export function sideBySide(
   left: string,
@@ -120,26 +124,59 @@ export function sideBySide(
   path: string,
   width: number,
   height: number,
+  clip?: string,
 ) {
+  const joined =
+    `[1:v]fps=20,pad=${width}:${height}:0:0:black,tpad=stop_mode=clone:stop=-1[r];` +
+    `[0:v][r]hstack=shortest=1,drawbox=x=${width - 1}:y=0:w=2:h=ih:color=0x2e2e2c:t=fill`
+  const run = (args: string[]) => {
+    const ffmpeg = Bun.spawnSync(['ffmpeg', '-y', '-loglevel', 'error', ...args])
+    if (ffmpeg.exitCode !== 0) throw new Error(ffmpeg.stderr.toString())
+  }
   const drawn = `${left}.gif`
-  const ffmpeg = Bun.spawnSync([
-    'ffmpeg',
-    '-y',
-    '-loglevel',
-    'error',
+  run([
     '-i',
     left,
     '-i',
     right,
     '-filter_complex',
-    `[1:v]fps=20,pad=${width}:${height}:0:0:black,tpad=stop_mode=clone:stop=-1[r];` +
-      `[0:v][r]hstack=shortest=1,drawbox=x=${width - 1}:y=0:w=2:h=ih:color=0x2e2e2c:t=fill,` +
-      'split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none',
+    `${joined},split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none`,
     '-loop',
     '0',
     drawn,
   ])
-  if (ffmpeg.exitCode !== 0) throw new Error(ffmpeg.stderr.toString())
   const gifsicle = Bun.spawnSync(['gifsicle', '-O3', drawn, '-o', path])
   if (gifsicle.exitCode !== 0) throw new Error(gifsicle.stderr.toString())
+  if (!clip) return
+  run([
+    '-i',
+    left,
+    '-i',
+    right,
+    '-filter_complex',
+    `${joined},format=yuv420p`,
+    '-c:v',
+    'libx264',
+    '-preset',
+    'slow',
+    '-crf',
+    '24',
+    '-tune',
+    'animation',
+    '-movflags',
+    '+faststart',
+    '-an',
+    clip,
+  ])
+  run([
+    '-sseof',
+    '-0.2',
+    '-i',
+    clip,
+    '-frames:v',
+    '1',
+    '-update',
+    '1',
+    clip.replace(/\.mp4$/, '-still.png'),
+  ])
 }

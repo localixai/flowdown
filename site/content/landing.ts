@@ -1,11 +1,13 @@
 import type { Block, Card, LandingContent, Media, Tone } from '@/shared/config';
 import diagram from './diagram.md?raw';
 import dialect from './dialect.md?raw';
-import reply from './reply.md?raw';
 import terminalReply from './terminal.md?raw';
 // Recorded by demo/src/capture.ts (`bun run shots play`) from demo/scenes/play.md.
 import playClip from '../../docs/assets/site/landing-play.mp4';
 import playStill from '../../docs/assets/site/landing-play-still.png';
+// The README's first picture as a clip, recorded by demo/src/tour.ts (`bun run shots tour`).
+import tourClip from '../../docs/assets/site/landing-tour.mp4';
+import tourStill from '../../docs/assets/site/landing-tour-still.png';
 
 // The landing's words. Every figure is one of the repository's: bench/results and docs/comparison.md.
 const DOCS = '/docs';
@@ -68,7 +70,7 @@ const CARDS: Card[] = [
   {
     tag: 'Speed',
     title: 'A long reply costs what a short one does',
-    text: 'A 100k-character reply streams in 0.14 s of main-thread time; the next fastest of six React renderers takes 2.4 s. No update takes more than 5 ms, so a stream never drops a frame.',
+    text: 'A 100k-character reply streams in 0.15 s of main-thread time; the next fastest of six React renderers takes 2.4 s. No update takes more than 5 ms, so a stream never drops a frame.',
     links: [
       { href: `${DOCS}/comparison`, label: 'The comparison' },
       { href: `${GITHUB}/tree/main/bench`, label: 'The benchmark' },
@@ -169,9 +171,12 @@ const landing: LandingContent = {
     title: { chip: 'Markdown', after: '', rest: 'that draws while the model is still writing' },
     lede: 'flowdown renders an AI reply in React as it streams: GitHub Markdown plus steps, tabs, figures, diagrams, math and components a reader can use. Its own parser, no dependencies, 40 KB.',
     under: 'React 18 and 19 · MIT · [Docs](/docs) · also [outside React](/docs/targets) and [in Rust](/docs/rust)',
-    stream: {
-      text: reply,
-      label: 'A reply streaming into the page, drawn by flowdown as it arrives: a callout, numbered steps with code, headline figures, tabs, a table, pros and cons, and sources',
+    clip: {
+      src: tourClip,
+      poster: tourStill,
+      label: 'One reply streamed twice, side by side: on a page by <Markdown> and in a terminal by @localix-ai/flowdown/tui. Coloured text, figures, a warning, steps with code, tabs, a table, pros and cons, a file tree, math, details and sources, then three cards worked by the pointer and by keys: a slider and a switch, a checklist filling a progress bar, and a quick check answered wrong, then right',
+      width: 1756,
+      height: 1614,
     },
   },
   loop: {

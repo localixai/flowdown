@@ -1,0 +1,10 @@
+/* A clip fills its column at its own proportions, in a frame of the page's black edged by a
+   hairline: the shape of the panels around it. */
+.clip {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
