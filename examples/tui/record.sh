@@ -2,15 +2,15 @@
 # Records the terminal demos of the README into docs/assets/readme:
 #
 #     bun run record          both
-#     bun run record pair     one of them: tui, pair or play
+#     bun run record tour     one of them: tui or tour
 #
 #   tui.gif            this example as it runs: every form of the dialect
-#   pair-terminal.gif  the same run in a narrow window, the terminal half of the README's first picture
-#   play-terminal.gif  play.ts: the demo's `play` reply streamed, then worked from the keyboard
+#   tour-terminal.gif  tour.ts: the demo's `tour` reply streamed and worked by keys, the terminal
+#                      half of the README's first picture
 #
-# That picture, pair.gif, is a page streaming the same reply with pair-terminal.gif beside it: after
-# recording `pair`, run `bun run shots pair` in demo to capture the page to this recording's size,
-# length and pace and join the two.
+# That picture, tour.gif, is a page doing the same with tour-terminal.gif beside it: after recording
+# `tour`, run `bun run shots tour` in demo to capture the page to this recording's size, length and
+# clock and join the two.
 #
 # Needs asciinema 3, agg and gifsicle (`brew install asciinema agg gifsicle`).
 set -eu
@@ -57,25 +57,14 @@ SESSION
   record tui 90x26 4
 fi
 
-if [ "$wanted" = all ] || [ "$wanted" = pair ]; then
-  # The same run with nothing staged, in a window half as wide: fifty columns are the 440 pixels
-  # the page beside it is drawn in. When it ends the cursor comes back; the held frame has none.
-  cat > "$work/pair-terminal.sh" <<SESSION
+if [ "$wanted" = all ] || [ "$wanted" = tour ]; then
+  # The terminal half of the README's first picture: tour.ts in a window half as wide as the
+  # README, fifty columns, the 440 pixels the page beside it is drawn in.
+  cat > "$work/tour-terminal.sh" <<SESSION
 cd "$here"
-bun stream.ts
+bun tour.ts
 printf '\033[?25l'
 sleep 0.1
 SESSION
-  record pair-terminal 50x28 3
-fi
-
-if [ "$wanted" = all ] || [ "$wanted" = play ]; then
-  # The reply worked by keys, in a window the size of its two cards and the key named under them.
-  cat > "$work/play-terminal.sh" <<SESSION
-cd "$here"
-bun play.ts
-printf '\033[?25l'
-sleep 0.1
-SESSION
-  record play-terminal 52x28 3
+  record tour-terminal 50x28 3
 fi

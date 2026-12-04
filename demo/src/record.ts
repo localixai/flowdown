@@ -97,3 +97,42 @@ export const POINTER = `
     pointer.style.transform = 'translate(' + event.clientX + 'px,' + event.clientY + 'px)'
   }, true)
 `
+
+/**
+ * Two animations as one GIF, `left` beside `right` with a line between them, as long as `left`,
+ * which is `width` by `height` pixels. `right` is redrawn at 20 frames a second, padded with black
+ * to that size and held on its last frame.
+ *
+ * A GIF, where the other animations are animated PNGs: both halves scroll, so most frames are new
+ * from edge to edge, and that costs a lossless PNG four times the bytes. On black, with a
+ * terminal's few colours beside the page's, 96 colours keep the letters' edges smooth.
+ */
+export function sideBySide(
+  left: string,
+  right: string,
+  path: string,
+  width: number,
+  height: number,
+) {
+  const drawn = `${left}.gif`
+  const ffmpeg = Bun.spawnSync([
+    'ffmpeg',
+    '-y',
+    '-loglevel',
+    'error',
+    '-i',
+    left,
+    '-i',
+    right,
+    '-filter_complex',
+    `[1:v]fps=20,pad=${width}:${height}:0:0:black,tpad=stop_mode=clone:stop=-1[r];` +
+      `[0:v][r]hstack=shortest=1,drawbox=x=${width - 1}:y=0:w=2:h=ih:color=0x2e2e2c:t=fill,` +
+      'split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none',
+    '-loop',
+    '0',
+    drawn,
+  ])
+  if (ffmpeg.exitCode !== 0) throw new Error(ffmpeg.stderr.toString())
+  const gifsicle = Bun.spawnSync(['gifsicle', '-O3', drawn, '-o', path])
+  if (gifsicle.exitCode !== 0) throw new Error(gifsicle.stderr.toString())
+}

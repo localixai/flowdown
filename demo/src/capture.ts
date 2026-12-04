@@ -4,24 +4,24 @@
  * enlarged, zoomed and panned in its viewer (`viewer-<theme>.png`, animated). Each of those
  * animations also gets an `.mp4` and a `.gif` beside it, for sites that do not play APNG.
  *
- * `pair.gif` is the README's first picture: the reply of `examples/tui` streaming on a black page,
- * and beside it the same reply streaming in a terminal (`pair-terminal.gif`, recorded by that
- * example). The page is captured to the recording's size, length and pace, and the two are joined
- * into one animation, so the halves cannot drift apart.
+ * `tour.gif` is the README's first picture (`src/tour.ts`): one reply streamed and then worked, on
+ * a black page by the pointer and beside it in a terminal by keys (`tour-terminal.gif`, recorded
+ * by `examples/tui`). `play` is the site's card of the same kind (`src/play.ts`).
  *
  * Needs Playwright's Chromium (`bunx playwright-core install chromium-headless-shell`), ffmpeg for
  * the animations and gifsicle for the pair.
  *
  *   bun run shots              everything
- *   bun run shots steps viewer   those pictures only (`stream`, `viewer` and `pair` are the animations)
+ *   bun run shots steps viewer   those pictures only (`stream`, `viewer`, `tour` and `play` are the animations)
  */
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, type Page } from 'playwright-core'
-import { play, README_TAKE, SITE_TAKE } from './play'
+import { play, SITE_TAKE } from './play'
 import { encode, POINTER } from './record'
 import { scenes } from './scenes'
+import { tour } from './tour'
 import { serve } from './serve'
 
 const OUT = join(import.meta.dir, '../../docs/assets/readme')
@@ -32,7 +32,7 @@ const SCALE = 2
 const DARK_ONLY = ['math']
 
 /** The scenes that are animations, each with its own capture, not stills. */
-const ANIMATED = ['hero', 'viewer', 'pair', 'play']
+const ANIMATED = ['hero', 'viewer', 'tour', 'play']
 
 const asked = process.argv.slice(2)
 const wanted = (name: string) => asked.length === 0 || asked.includes(name)
@@ -97,153 +97,6 @@ async function stream(page: Page, base: string, theme: string) {
   } finally {
     await rm(frames, { recursive: true, force: true })
   }
-}
-
-/**
- * The terminal half of the pair, as `examples/tui` recorded it: its size in the page's pixels, how
- * long one loop of it takes, and when its reply starts and ends arriving, in seconds. The recording
- * has a frame for each change of the screen: an empty one, the reply growing, the reply finished.
- */
-function terminalHalf() {
-  const path = join(OUT, 'pair-terminal.gif')
-  const probe = Bun.spawnSync([
-    'ffprobe',
-    '-v',
-    'error',
-    '-select_streams',
-    'v:0',
-    '-show_entries',
-    'stream=width,height:format=duration:frame=pts_time',
-    '-of',
-    'json',
-    path,
-  ])
-  if (probe.exitCode !== 0)
-    throw new Error(
-      `${path} is not there: record it first, with \`bun run record pair\` in examples/tui`,
-    )
-  const read = JSON.parse(probe.stdout.toString()) as {
-    frames: { pts_time: string }[]
-    streams: { width: number; height: number }[]
-    format: { duration: string }
-  }
-  const times = read.frames.map((frame) => Number(frame.pts_time))
-  const { width, height } = read.streams[0]!
-  // Rounded up: the page is never the smaller half, and the recording is padded to it.
-  return {
-    path,
-    width: Math.ceil(width / SCALE),
-    height: Math.ceil(height / SCALE),
-    seconds: Number(read.format.duration),
-    from: times[1]!,
-    to: times.at(-1)!,
-  }
-}
-
-/** The picture the terminal example's reply names, on a site that does not have it. */
-const FIGURE = 'https://example.com/latency.png'
-
-/**
- * The README's first picture: the reply of `examples/tui` streaming on a black page, and beside it
- * the recording of the same reply streaming in a terminal. The page follows the recording: it is
- * the terminal's size, each frame shows as much of the reply as the terminal had by then, and it
- * stays scrolled to its end, as a chat does and as the terminal is.
- */
-async function pair(page: Page, base: string) {
-  const terminal = terminalHalf()
-  await page.setViewportSize({ width: terminal.width, height: terminal.height })
-  await page.route(FIGURE, (route) =>
-    route.fulfill({
-      path: join(import.meta.dir, '../scenes/latency.svg'),
-      contentType: 'image/svg+xml',
-    }),
-  )
-  await page.goto(`${base}?scene=pair&theme=dark&black&stream`)
-  await page.waitForFunction(() => window.demo)
-  const reply = Array.from(await page.evaluate(() => window.demo.reply))
-
-  const show = async (end: number) => {
-    await page.evaluate(([value, live]) => window.demo.show(value, live), [
-      reply.slice(0, end).join(''),
-      end < reply.length,
-    ] as const)
-    await page.evaluate(
-      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-    )
-    // A diagram and a picture are drawn a moment after their text: the frame waits for them.
-    await page
-      .waitForFunction(
-        () =>
-          [...document.querySelectorAll('figure.fd-diagram')].every((node) =>
-            node.querySelector('.fd-diagram-canvas svg'),
-          ) && [...document.images].every((image) => image.complete),
-        undefined,
-        { timeout: 1500 },
-      )
-      .catch(() => {})
-    await page.evaluate(() => {
-      scrollTo(0, document.documentElement.scrollHeight)
-      return new Promise((done) => requestAnimationFrame(done))
-    })
-  }
-  // Drawn whole once, so what a formula, a diagram and code load is there before the first frame.
-  await show(reply.length)
-  await settled(page)
-
-  const frames = await mkdtemp(join(tmpdir(), 'fd-demo-'))
-  try {
-    const count = Math.ceil(terminal.to * 20) + 1
-    for (let index = 0; index < count; index++) {
-      const done = (index / 20 - terminal.from) / (terminal.to - terminal.from)
-      await show(Math.round(Math.min(1, Math.max(0, done)) * reply.length))
-      await page.screenshot({ path: join(frames, `${String(index).padStart(4, '0')}.png`) })
-    }
-    const half = join(frames, 'page.png')
-    encode(frames, count, half, Math.max(0.5, terminal.seconds - count / 20), false)
-    sideBySide(
-      half,
-      terminal.path,
-      join(OUT, 'pair.gif'),
-      terminal.width * SCALE,
-      terminal.height * SCALE,
-    )
-    console.log(`  pair.gif (${count} frames of the page)`)
-  } finally {
-    await rm(frames, { recursive: true, force: true })
-  }
-}
-
-/**
- * Two animations as one GIF, `left` beside `right` with a line between them, as long as `left`,
- * which is `width` by `height` pixels. `right` is redrawn at 20 frames a second, padded with black
- * to that size and held on its last frame.
- *
- * A GIF, where the other animations are animated PNGs: both halves scroll, so most frames are new
- * from edge to edge, and that costs a lossless PNG four times the bytes. On black, with a
- * terminal's few colours beside the page's, 96 colours keep the letters' edges smooth.
- */
-function sideBySide(left: string, right: string, path: string, width: number, height: number) {
-  const drawn = `${left}.gif`
-  const ffmpeg = Bun.spawnSync([
-    'ffmpeg',
-    '-y',
-    '-loglevel',
-    'error',
-    '-i',
-    left,
-    '-i',
-    right,
-    '-filter_complex',
-    `[1:v]fps=20,pad=${width}:${height}:0:0:black,tpad=stop_mode=clone:stop=-1[r];` +
-      `[0:v][r]hstack=shortest=1,drawbox=x=${width - 1}:y=0:w=2:h=ih:color=0x2e2e2c:t=fill,` +
-      'split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=none',
-    '-loop',
-    '0',
-    drawn,
-  ])
-  if (ffmpeg.exitCode !== 0) throw new Error(ffmpeg.stderr.toString())
-  const gifsicle = Bun.spawnSync(['gifsicle', '-O3', drawn, '-o', path])
-  if (gifsicle.exitCode !== 0) throw new Error(gifsicle.stderr.toString())
 }
 
 /**
@@ -333,16 +186,14 @@ try {
       if (wanted(scene) && !(theme === 'light' && DARK_ONLY.includes(scene)))
         await still(page, server.url.href, scene, theme)
     if (wanted('stream')) await stream(page, server.url.href, theme)
-    if (wanted('play') && theme === 'dark') {
-      await play(page, server.url.href, README_TAKE(OUT), settled)
+    if (wanted('play') && theme === 'dark')
       await play(page, server.url.href, SITE_TAKE(OUT), settled)
-    }
     if (wanted('viewer')) await viewer(page, server.url.href, theme)
     await page.close()
   }
-  if (wanted('pair')) {
+  if (wanted('tour')) {
     const page = await browser.newPage({ deviceScaleFactor: SCALE, colorScheme: 'dark' })
-    await pair(page, server.url.href)
+    await tour(page, server.url.href, OUT, settled)
     await page.close()
   }
 } finally {

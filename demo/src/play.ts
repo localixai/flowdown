@@ -1,8 +1,8 @@
 /**
- * The README's picture of a reply a reader works (`play-dark.png`, animated, with its MP4 and GIF):
- * the `play` scene streams in, then the pointer answers its question wrong and then right, drags
- * the goal up, and presses "+ lesson" until the goal is reached. Everything moving in it is the
- * reply's own state, drawn by `@localix-ai/flowdown/widgets/react`.
+ * The site's card for Generative Markdown (`site/content/landing.ts`, `landing-play.mp4` and a
+ * still): the `play` scene streams in, then the pointer answers its question wrong and then right,
+ * drags the goal up, and presses "+ lesson" until the goal is reached. Everything moving in it is
+ * the reply's own state, drawn by `@localix-ai/flowdown/widgets/react`.
  */
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -22,9 +22,6 @@ export interface Take {
   /** Styles over the demo page's: the site's take draws the cards alone, on a panel's black. */
   css?: string
 }
-
-/** The README's take: the demo page as it is, with the question. */
-export const README_TAKE = (out: string): Take => ({ path: join(out, 'play-dark.png'), width: 760 })
 
 /**
  * The site's take (`site/content/landing.ts`): the cards alone, at a panel's width inside its

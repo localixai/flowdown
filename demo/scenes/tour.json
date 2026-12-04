@@ -1,0 +1,14 @@
+{
+  "comment": "The README's first picture (tour.gif): demo/scenes/tour.md streamed on a page and in a terminal at once, then worked by the pointer and by keys at the same moments. Seconds count from the moment the reply is whole.",
+  "characters": 8,
+  "steps": [
+    {
+      "at": 1.6,
+      "slide": 20,
+      "keys": ["right", "right", "right", "right", "right", "right", "right", "right"]
+    },
+    { "at": 3.6, "choose": "npm test", "keys": ["tab", "space"] },
+    { "at": 5.6, "choose": "bun test", "keys": ["tab", "space"] }
+  ],
+  "end": 8.6
+}

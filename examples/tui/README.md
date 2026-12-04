@@ -58,15 +58,17 @@ application that owns the whole screen, with its own scrolling, has no such limi
 black at 20 a second and twice the width the README shows them, and gifsicle fits them to 48
 colours, about half the size. It needs `brew install asciinema agg gifsicle`.
 
-It makes two recordings of the same run, into `docs/assets/readme`; `bun run record tui` or
-`bun run record pair` makes one of them.
+It makes two recordings into `docs/assets/readme`; `bun run record tui` or `bun run record tour`
+makes one of them.
 
 | Recording           | Window   | Where it is shown                                            |
 | :------------------ | :------- | :----------------------------------------------------------- |
 | `tui.gif`           | 90 by 26 | above, and in the README's terminal section                  |
-| `pair-terminal.gif` | 50 by 28 | the right half of the README's first picture; not committed  |
+| `tour-terminal.gif` | 50 by 28 | the right half of the README's first picture; not committed  |
 
-The first picture, `pair.gif`, is one animation of two halves: the reply streaming on a page, and
-`pair-terminal.gif` beside it. After recording `pair`, `bun run shots pair` in [`demo`](../../demo)
-captures the page to the recording's size, length and pace and joins the two, so the halves stay
-in step.
+`tour-terminal.gif` is `tour.ts` running: the demo's `tour` reply (`demo/scenes/tour.md`) streamed
+in, then worked by the keys `demo/scenes/tour.json` names at its moments, each key named under the
+reply. The first picture, `tour.gif`, is one animation of two halves: the same reply streamed and
+worked by the pointer on a page, and `tour-terminal.gif` beside it. After recording `tour`,
+`bun run shots tour` in [`demo`](../../demo) captures the page to the recording's size and on its
+clock and joins the two, so the halves stay in step.

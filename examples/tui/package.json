@@ -6,7 +6,7 @@
     "prestart": "bun run --cwd ../../packages/flowdown build > /dev/null",
     "start": "bun stream.ts",
     "widgets": "bun widgets.ts",
-    "play": "bun play.ts",
+    "tour": "bun tour.ts",
     "prechat": "bun run --cwd ../../packages/flowdown build > /dev/null",
     "chat": "bun chat.ts",
     "chat:build": "bun run prechat && bun build --compile chat.ts --outfile dist/flowdown-chat",

@@ -6,7 +6,7 @@ coverage/
 .turbo/
 bench/.size-*/
 .localix/
-# The terminal half of the README's first picture: recorded by examples/tui, then joined into pair.gif.
-docs/assets/readme/pair-terminal.gif
+# The terminal half of the README's first picture: recorded by examples/tui, then joined into tour.gif.
+docs/assets/readme/tour-terminal.gif
 # The Rust crate's build output (Cargo.toml, crates/flowdown/bench).
 target/

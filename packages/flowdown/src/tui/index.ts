@@ -35,7 +35,7 @@ import { createListReader } from '../document/list'
 import { createQuoteReader } from '../document/quote'
 import { TABLE_ROWS, tableRows, type TableRows } from '../document/table'
 import { parse } from '../engine'
-import type { Extension, References } from '../engine/types'
+import type { Extension, Node, References } from '../engine/types'
 import { codeRows, codeRowsOfHtml, createCodeDrawer, type Highlighter } from './code'
 import {
   createRowMemo,
@@ -331,10 +331,9 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
             // end of the reply, it is its picture.
             const diagram =
               growing && diagrams !== null && lastFence(tree)?.lang === DIAGRAM_FENCE_LANGUAGE
-            // A block with components is drawn from the state, each time.
-            const fromState =
-              components !== null &&
-              tree.children?.some((node) => node.type === 'component' || node.type === 'logic')
+            // A block with components is drawn from the state, each time: one at any depth, as a
+            // card under a tab, in a callout or in a list item draws its controls there too.
+            const fromState = components !== null && holdsState(tree)
             made = { closer, rows, pieced: code.pieced() || diagram, live: fromState === true }
             if (made.live && keep) made.kept = keep()
           }
@@ -374,3 +373,7 @@ export function renderToAnsi(
 ): string {
   return toAnsi(renderToLines(markdown, options), options.color ?? true)
 }
+
+/** Whether a component or a block of logic stands anywhere in `node`. */
+const holdsState = (node: Node): boolean =>
+  node.type === 'component' || node.type === 'logic' || (node.children?.some(holdsState) ?? false)

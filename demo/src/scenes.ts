@@ -1,4 +1,3 @@
-import terminalReply from '../../examples/tui/reply.md' with { type: 'text' }
 import basics from '../review/basics.md' with { type: 'text' }
 import folded from '../review/folded.md' with { type: 'text' }
 import forms from '../review/forms.md' with { type: 'text' }
@@ -7,6 +6,7 @@ import diagram from '../scenes/diagram.md' with { type: 'text' }
 import hero from '../scenes/hero.md' with { type: 'text' }
 import lesson from '../scenes/lesson.md' with { type: 'text' }
 import play from '../scenes/play.md' with { type: 'text' }
+import tour from '../scenes/tour.md' with { type: 'text' }
 import water from '../scenes/water.md' with { type: 'text' }
 import form from '../scenes/form.md' with { type: 'text' }
 import cards from '../scenes/cards.md' with { type: 'text' }
@@ -39,6 +39,8 @@ export const scenes: Record<string, { question: string; reply: string }> = {
   water: scene(water),
   // A reply worked by the pointer: a question answered, a slider dragged, a button pressed.
   play: scene(play),
+  // The README's first picture, streamed and worked on a page and in a terminal at once.
+  tour: scene(tour),
   form: scene(form),
   cards: scene(cards),
   A1: scene(a1),
@@ -47,8 +49,6 @@ export const scenes: Record<string, { question: string; reply: string }> = {
   H1: scene(h1),
   H2: scene(h2),
   H3: scene(h3),
-  // The reply `examples/tui` streams into a terminal, shown beside that recording; no question.
-  pair: { question: '', reply: terminalReply.trim() },
 }
 
 /** Every form at once, for looking at (`bun run review`); not in the README. */

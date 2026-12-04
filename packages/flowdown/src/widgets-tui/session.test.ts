@@ -41,3 +41,27 @@ test('a focus put on none stays on none', () => {
   expect(ui.press({ name: 'space' }, rows)).toBe(false)
   expect(ui.state().answer).toBe('')
 })
+
+test('keys reach the controls of a card under a tab, after the first key', () => {
+  const ui = createWidgetTerminal()
+  const reply = `<state answer="" />
+
+> [!TABS] Pick
+#### One
+<card>
+<radio-group bind="answer">
+<radio value="a">a</radio>
+<radio value="b">b</radio>
+</radio-group>
+</card>
+#### Two
+text
+`
+  const view = createTerminalView({ width: 40, extensions: [widgets()], components: ui.components })
+  let rows = ui.frame(() => view.render(reply))
+  for (const name of ['tab', 'space'] as const) {
+    ui.press({ name }, rows)
+    rows = ui.frame(() => view.render(reply))
+  }
+  expect(ui.state().answer).toBe('b')
+})
