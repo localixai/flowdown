@@ -2,7 +2,8 @@
 title: The Rust crate
 description:
   The same dialect read into a tree by a Rust crate with no dependency — how to take it, what the
-  tree holds, the prompt it teaches, and how it is held to the npm package.
+  tree holds, the prompt it teaches, Generative Markdown in Rust, and how it is held to the npm
+  package.
 ---
 
 # The Rust crate
@@ -18,7 +19,9 @@ The crate is taken from this repository by its tag; it is not on crates.io yet.
 
 ```toml
 [dependencies]
-flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.2.0" }
+flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.0" }
+# Generative Markdown's state, expressions and actions, when a reply's components are worked:
+flowdown-widgets = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.0" }
 ```
 
 It builds on Rust 1.89 and later, and for `wasm32-unknown-unknown`. Its versions are its own,
@@ -59,6 +62,29 @@ read alike.
 `flowdown::prompt()` is the section that teaches a model the forms, for a system prompt: the same
 text as `answerFormatPrompt({ math: true })` of [the prompt entry](prompting.md), written into the
 crate from it. The crate's tests read every example in it into the form it shows.
+
+## Generative Markdown in Rust
+
+A reply can hold [components](widgets.md) too. `parse_widgets` reads them with the tags a host
+names, and leaves every other tag text:
+
+```rust
+use flowdown::{Kind, Widgets, parse_widgets};
+
+let widgets = Widgets { blocks: &["card", "slider"], inlines: &[], colors: false };
+let doc = parse_widgets("<card>\n<slider bind=\"pods\" min=1 max=40 />\n</card>\n", &widgets);
+let card = doc.blocks().next().unwrap();
+assert_eq!((card.kind(), card.name()), (Kind::Component, "card"));
+```
+
+The tree says what was written; the crate `flowdown-widgets`, beside this one in the repository
+and released with it, says what it comes to. Its `Reply` holds a reply's `<state>` and `<let>`
+names, computes each `{value}` and attribute as the npm package does, walks `{#each}` and
+`{#if}`, and turns a press into its effect: `set`, `toggle`, `push` and `seq` applied, `send` and
+`app.*` handed back for the host to act on. Its `Catalog` takes a choice of sections, the same as
+`widgets({ sections })`: the tags to read, and `prompt()`, the system prompt's section that
+teaches exactly those, the forms' lines first. The host draws; a terminal and a page given one
+reply show the same numbers, since the package writes the cases the crate is tested against.
 
 ## One dialect, two parsers
 

@@ -23,6 +23,12 @@ a person: read it before a change to either. This file says where things are and
   workspace at the root (`Cargo.toml`, `rust-toolchain.toml`, `clippy.toml`). Its own README says
   what it reads and how fast; `bench/` there is a crate of its own against `pulldown-cmark` and
   `comrak`. Came from Localix CLI's `packages/markdown` on 2026-11-14, with its history.
+- `crates/flowdown-widgets`: the runtime of Generative Markdown in Rust (state, expressions,
+  actions, the sections' catalog and prompt), what `packages/flowdown/src/widgets` does with no
+  screen. It depends on flowdown alone, follows the crate's rules R1–R7 (3,000 lines in all), and
+  is released with it under the same tag and version. Its `tests/vectors.json` is written by the
+  package (`bun run --cwd packages/flowdown widgets-vectors`); a change to the package's runtime
+  writes it again, and the crate must still pass it.
 - `spec/`: what both parsers are held to, one copy read by both test suites: CommonMark's and
   GitHub's specifications, and `forms/spec.txt`, the dialect's forms with the cases both must
   read alike ([spec/README.md](spec/README.md)).
@@ -115,11 +121,12 @@ fails when it is broken.
 - A tag `v<version>` publishes to npm and makes the GitHub release from the changelog, and a push
   to `main` that changes `site/`, `docs/` or the library publishes the site. Never tag, publish or
   push unasked.
-- The crate has versions of its own: a change to it is written under "Unreleased" in
-  `crates/flowdown/CHANGELOG.md`, and a tag `rust-v<version>` (the version in its `Cargo.toml`)
+- The crates have versions of their own, one for both: a change to either is written under
+  "Unreleased" in `crates/flowdown/CHANGELOG.md`, and a tag `rust-v<version>` (the version in its `Cargo.toml`)
   releases it on GitHub (`rust-release.yml`). Programs take it by that tag:
-  `flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.2.0" }`. Not on
-  crates.io yet. Localix CLI takes it so, and keeps no copy of its own.
+  `flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.0" }`. Not on
+  crates.io yet. Localix CLI takes it so, and keeps no copy of its own; `flowdown-widgets` is
+  taken by the same tag.
 - `@localix-ai/highlight`, `@localix-ai/math` and `@localix-ai/diagram` (`packages/<name>`) have
   versions of their own: write a change under its version in `packages/<name>/CHANGELOG.md`, bump
   `version` in its `package.json`, and run the Package release workflow from main with the package

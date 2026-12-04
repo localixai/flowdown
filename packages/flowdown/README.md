@@ -49,7 +49,7 @@ server and in a terminal, and a Rust crate reads the same dialect.
 | pnpm | `pnpm add @localix-ai/flowdown` |
 | bun | `bun add @localix-ai/flowdown` |
 | yarn | `yarn add @localix-ai/flowdown` |
-| Cargo | `cargo add flowdown --git https://github.com/localixai/flowdown --tag rust-v0.2.0` |
+| Cargo | `cargo add flowdown --git https://github.com/localixai/flowdown --tag rust-v0.3.0` |
 
 ```tsx
 import { Markdown } from '@localix-ai/flowdown'
@@ -141,15 +141,18 @@ prompt.
 
 ```toml
 [dependencies]
-flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.2.0" }
+flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.0" }
 ```
 
 ```rust
 let doc = flowdown::parse("> [!STEPS] Cut a release\n1. **Run the checks**\n2. **Tag it**\n");
 ```
 
-It builds its tree faster than `pulldown-cmark` pulls its events. What it reads, how fast and how
-it is made: [crates/flowdown](https://github.com/localixai/flowdown/blob/main/crates/flowdown/README.md) and
+It builds its tree faster than `pulldown-cmark` pulls its events. Beside it,
+[flowdown-widgets](https://github.com/localixai/flowdown/blob/main/crates/flowdown-widgets/README.md) works a reply's components as the npm
+package does: state, expressions, `{#each}` and `{#if}`, and what a press does, with the prompt
+for the sections a host chooses. What it reads, how fast and how it is made:
+[crates/flowdown](https://github.com/localixai/flowdown/blob/main/crates/flowdown/README.md) and
 [the Rust crate](https://flowdown.localix.ai/docs/rust) page of the docs.
 
 ## Documentation

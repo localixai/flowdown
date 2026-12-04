@@ -63,7 +63,7 @@ later, and for `wasm32-unknown-unknown`.
 
 ```toml
 [dependencies]
-flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.2.0" }
+flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.0" }
 ```
 
 Its versions are its own, apart from the npm package's: [CHANGELOG.md](CHANGELOG.md).

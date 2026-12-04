@@ -1,5 +1,5 @@
-# The Rust crate (crates/flowdown): its checks on every change that can move it: the crate, spec/
-# (its tests read the specifications and the forms' cases), docs/rust.md (its examples are the
+# The Rust crates (crates/flowdown, crates/flowdown-widgets): their checks on every change that
+# can move them: the crates, spec/ (their tests read the specifications and the forms' cases), docs/rust.md (its examples are the
 # crate's doctests) and the Cargo files. Its prompt and tables are written by the npm package;
 # ci.yml, which runs on every change, fails when they are not what the package writes, and
 # writing them again changes crates/, which runs this.
@@ -58,7 +58,7 @@ jobs:
         run: |
           version=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
           rustup toolchain install "$version" --profile minimal
-          cargo +"$version" test --locked --package flowdown
+          cargo +"$version" test --locked --package flowdown --package flowdown-widgets
 
   # The benchmarks are not timed here (a shared runner's times say little): the results committed
   # with the change are held to crates/flowdown/bench/budgets.json.

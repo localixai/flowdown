@@ -1,6 +1,6 @@
 #!/bin/sh
-# The Rust crate's checks from one entry point, the same locally and in CI
-# (.github/workflows/rust.yml): formatting, the lints, the tests (the README's example, the shared
+# The Rust crates' checks (flowdown and flowdown-widgets) from one entry point, the same locally
+# and in CI (.github/workflows/rust.yml): formatting, the lints, the tests (the README's example, the shared
 # specifications in ../../spec and the crate's own rules among them), the documentation with its
 # warnings denied, a build for the browser's WebAssembly, and what a package would carry. The
 # benchmarks are not among them: bench/run.sh, then its check (bench/README.md).
@@ -12,16 +12,18 @@ step() { printf '\n== %s\n' "$*"; "$@"; }
 step cargo fmt --check
 step cargo clippy --locked --all-targets -- -D warnings
 step cargo test --locked
-RUSTDOCFLAGS='-D warnings' step cargo doc --locked --no-deps --package flowdown
-step cargo build --locked --release --package flowdown --target wasm32-unknown-unknown
+RUSTDOCFLAGS='-D warnings' step cargo doc --locked --no-deps --package flowdown --package flowdown-widgets
+step cargo build --locked --release --package flowdown --package flowdown-widgets --target wasm32-unknown-unknown
 step cargo fmt --check --manifest-path crates/flowdown/bench/Cargo.toml
 step cargo clippy --locked --manifest-path crates/flowdown/bench/Cargo.toml --all-targets -- -D warnings
-# A package carries the library and its documents only (Cargo.toml's include).
-printf '\n== cargo package --list\n'
-listed=$(cargo package --list --locked --allow-dirty --package flowdown)
-stray=$(printf '%s\n' "$listed" | grep -Ev '^(src/|data/(entities\.txt|punct\.bin)$|(README|CHANGELOG)\.md$|LICENSE$|Cargo\.(toml|toml\.orig|lock)$|\.cargo_vcs_info\.json$)' || true)
-if [ -n "$stray" ]; then
-    printf 'the package would carry:\n%s\n' "$stray"
-    exit 1
-fi
+# A package carries the library and its documents only (each Cargo.toml's include).
+for package in flowdown flowdown-widgets; do
+    printf '\n== cargo package --list --package %s\n' "$package"
+    listed=$(cargo package --list --locked --allow-dirty --package "$package")
+    stray=$(printf '%s\n' "$listed" | grep -Ev '^(src/|data/(entities\.txt|punct\.bin)$|(README|CHANGELOG)\.md$|LICENSE$|Cargo\.(toml|toml\.orig|lock)$|\.cargo_vcs_info\.json$)' || true)
+    if [ -n "$stray" ]; then
+        printf '%s would carry:\n%s\n' "$package" "$stray"
+        exit 1
+    fi
+done
 printf '\nall checks passed\n'

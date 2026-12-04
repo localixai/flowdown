@@ -95,6 +95,7 @@
     "conformance": "bun scripts/conformance.ts",
     "prompt": "bun scripts/prompt.ts",
     "crate-tables": "bun scripts/crate-tables.ts",
+    "widgets-vectors": "bun scripts/widgets-vectors.ts",
     "readme": "bun scripts/readme.ts"
   },
   "devDependencies": {

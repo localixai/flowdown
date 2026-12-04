@@ -1,0 +1,23 @@
+[package]
+name = "flowdown-widgets"
+version = "0.3.0"
+description = "Generative Markdown in Rust: the state, expressions and actions of the components a reply read by flowdown holds, with no screen. No dependency but flowdown"
+readme = "README.md"
+documentation = "https://flowdown.localix.ai/docs/rust"
+keywords = ["markdown", "llm", "generative-ui", "widgets", "streaming"]
+categories = ["parser-implementations", "text-processing"]
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+# Taken by git tag (`rust-v<version>`), as flowdown is (AGENTS.md, "Releases").
+publish = false
+include = ["/src/**/*.rs", "/README.md", "/CHANGELOG.md", "/LICENSE"]
+
+# flowdown, the reader, and nothing else (AGENTS.md, rule R2).
+[dependencies]
+flowdown = { path = "../flowdown", version = "0.3.0" }
+
+[lints]
+workspace = true

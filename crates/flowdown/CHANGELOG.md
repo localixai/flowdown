@@ -5,6 +5,25 @@ The Rust crate `flowdown`. Its versions are its own, apart from the npm package'
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the crate follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.3.0
+
+### Added
+
+- `flowdown-widgets`, a crate of this workspace released with this one (same tag, same
+  version): the runtime of Generative Markdown, what the npm package's `flowdown/widgets` does
+  with no screen. `Reply` holds a reply's state, `<let>` names and values; it reads each
+  component's attributes and expressions, walks `{#each}` and `{#if}`, and turns an `onpress`
+  into its effect (`set`, `toggle`, `push`, `seq` applied, `send` and `app.*` handed back).
+  Expressions are JavaScript's as the package reads them, counted in UTF-16 units and written
+  as JavaScript writes numbers, with the package's limits on work, text and lists; vectors
+  written by the package hold the two to the same results. `Catalog` and `Sections` choose
+  which parts of the dialect a host reads and teaches, and `Catalog::prompt()` is the package's
+  `widgetPrompt` for that choice.
+
+### Changed
+
+- The version is 0.3.0, to be taken by the tag `rust-v0.3.0` together with `flowdown-widgets`.
+
 ## 0.2.0
 
 ### Added

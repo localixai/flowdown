@@ -1,10 +1,10 @@
-import type { SiteConfig } from '@/shared/config';
+import type { SiteConfig } from '@/shared/config'
 
 // What the site knows about itself.
-const GITHUB = 'https://github.com/localixai/flowdown';
-const CHANGELOG = `${GITHUB}/blob/main/packages/flowdown/CHANGELOG.md`;
+const GITHUB = 'https://github.com/localixai/flowdown'
+const CHANGELOG = `${GITHUB}/blob/main/packages/flowdown/CHANGELOG.md`
 const DESCRIPTION =
-  'Streaming Markdown for React and AI replies: its own parser, no dependencies, and steps, tabs, diagrams and math drawn while the text arrives.';
+  'Streaming Markdown for React and AI replies: its own parser, no dependencies, and steps, tabs, diagrams and math drawn while the text arrives.'
 
 const site: SiteConfig = {
   name: 'flowdown',
@@ -17,9 +17,12 @@ const site: SiteConfig = {
     ['pnpm', 'pnpm add @localix-ai/flowdown'],
     ['bun', 'bun add @localix-ai/flowdown'],
     ['yarn', 'yarn add @localix-ai/flowdown'],
-    ['Cargo', 'cargo add flowdown --git https://github.com/localixai/flowdown --tag rust-v0.2.0'],
+    ['Cargo', 'cargo add flowdown --git https://github.com/localixai/flowdown --tag rust-v0.3.0'],
   ],
-  image: { path: '/og.png', alt: 'flowdown: streaming Markdown for React and AI replies, with one reply drawn on a page and in a terminal' },
+  image: {
+    path: '/og.png',
+    alt: 'flowdown: streaming Markdown for React and AI replies, with one reply drawn on a page and in a terminal',
+  },
   bar: {
     links: [
       { label: 'Docs', href: '/docs' },
@@ -56,6 +59,6 @@ const site: SiteConfig = {
     privacy: 'https://localix.ai/privacy',
   },
   llms: '> flowdown is a Markdown renderer for React and AI replies: GitHub Markdown plus a dialect of steps, tabs, figures, callouts, sources, diagrams and math, drawn while the text streams.',
-};
+}
 
-export default site;
+export default site

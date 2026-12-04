@@ -3,7 +3,7 @@
 # outside this workspace: the parsers it is compared with never reach a build of flowdown.
 [workspace]
 resolver = "3"
-members = ["crates/flowdown"]
+members = ["crates/flowdown", "crates/flowdown-widgets"]
 exclude = ["crates/flowdown/bench"]
 
 [workspace.package]
