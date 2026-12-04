@@ -31,13 +31,17 @@ interface Prepared {
   extensions: Extension[]
   blockTags: ReadonlySet<string>
   inlineTags: ReadonlySet<string>
+  emptyTags: ReadonlySet<string>
+  assignment: ((text: string) => number) | undefined
   logic: boolean
 }
 
 const prepare = (gfm: boolean, extensions: Extension[]): Prepared => {
   const rules: (InlineRule['parse'][] | undefined)[] = []
   let chars = ''
+  let assignment: ((text: string) => number) | undefined
   for (const extension of extensions) {
+    assignment ??= extension.tags?.assignment
     for (const rule of extension.inline ?? []) {
       chars += rule.chars
       for (const char of rule.chars) (rules[char.charCodeAt(0)] ??= []).push(rule.parse)
@@ -51,6 +55,8 @@ const prepare = (gfm: boolean, extensions: Extension[]): Prepared => {
     extensions,
     blockTags: new Set(extensions.flatMap((extension) => extension.tags?.block ?? [])),
     inlineTags: new Set(extensions.flatMap((extension) => extension.tags?.inline ?? [])),
+    emptyTags: new Set(extensions.flatMap((extension) => extension.tags?.empty ?? [])),
+    assignment,
     logic: extensions.some((extension) => extension.logic === true),
   }
 }
@@ -122,6 +128,8 @@ const contextOf = (use: Prepared, refs: Definitions, math: boolean): InlineConte
   special: use.special,
   blockTags: use.blockTags,
   inlineTags: use.inlineTags,
+  emptyTags: use.emptyTags,
+  assignment: use.assignment,
   logic: use.logic,
 })
 

@@ -21,6 +21,13 @@ export interface TagScan {
   last: number
   /** The fence of a code block the component holds, while in it: its tags are code. */
   fence: string
+  /** A component that holds nothing (`<metric … />`): it ends with its tag, `/>` or not. */
+  empty?: boolean | undefined
+  /**
+   * Not 0 for a tag its extension reads as an assignment (`Extension.tags.assignment`): it ends
+   * with its line.
+   */
+  assigned?: boolean | number | undefined
 }
 
 /** The deepest a component holds components of its own name: past it, the tags are text. */
@@ -97,6 +104,16 @@ export function scanLine(scan: TagScan, line: string): number {
     if (code !== 32 && code !== 9) scan.last = code
   }
   return -1
+}
+
+/**
+ * Reads one line of a component as `scanLine` does, and as what the component is: one that holds
+ * nothing, its tag written without `/>`, ends with the line its tag ends on, and a tag read as an
+ * assignment with its line. The splitter reads any tag with `scanLine` alone, and knows neither.
+ */
+export function scanComponent(scan: TagScan, line: string): number {
+  const end = scanLine(scan, line)
+  return end === -1 && (scan.assigned || (scan.empty && scan.inTag === 0)) ? line.length : end
 }
 
 /** The name a line opens a component with, when it starts with a tag of `names`. */

@@ -63,3 +63,64 @@ fn heads_and_bindings_are_read_as_written() {
     assert_eq!(binding(&Value::Text("pods".into())), Some("pods"));
     assert_eq!(binding(&Value::Text("a.b".into())), None);
 }
+
+/// A reply a model wrote with its values as assignments (`<let rate = income > 0 ? … : 0 />`),
+/// not the taught `<let rate={…} />`: read as an open tag, the first `let` took the rest of the
+/// card, which drew only its title and caption. Each is a value now, and the card holds every
+/// control after it.
+const BUDGET: &str = r##"<card>
+<title size=xl>Monthly budget planner</title>
+<caption>Move the sliders.</caption>
+
+<state income=4000 housing=1400 food=600 transport=300 utilities=250 leisure=300 />
+
+<let expenses = housing + food + transport + utilities + leisure />
+<let savings = income - expenses />
+<let rate = income > 0 ? savings / income * 100 : 0 />
+<let cats = [{ name: "Housing", value: housing }, { name: "Food", value: food }] />
+
+<slider bind="income" min=1000 max=12000 step=50 label="Monthly household income" />
+<slider bind="housing" min=0 max=4000 step=25 label="Housing (rent or mortgage)" />
+
+<row>
+<metric label="Total expenses" value={expenses} unit="per month" />
+<metric label="Savings rate" value={rate.toFixed(1)} unit="%" />
+</row>
+
+{#if savings < 0}
+> [!WARNING] Expenses exceed income
+{:else}
+> [!TIP] You are at {rate.toFixed(1)}%.
+{/if}
+
+<chart type=bar x="name" y="value" data={cats} />
+
+<button variant=solid onpress={send("Here is our plan", { income, savings })}>Send me this plan</button>
+</card>
+"##;
+
+#[test]
+fn a_card_of_assigned_values_holds_its_controls_and_computes_them() {
+    let catalog = Catalog::new(Sections::all());
+    let doc = flowdown::parse_widgets(BUDGET, &catalog.widgets());
+    let Some(card) = doc.blocks().next() else {
+        panic!("a card")
+    };
+    let mut reply = Reply::new();
+    let mut held = vec![];
+    for node in card.children() {
+        reply.declare(node, &Locals::default());
+        held.push(node.name());
+    }
+    let expected = [
+        "title", "caption", "state", "let", "let", "let", "let", "slider", "slider", "row", "if",
+        "chart", "button",
+    ];
+    assert_eq!(held, expected);
+    let here = Locals::default();
+    assert_eq!(reply.show("expenses", &here), "2850");
+    assert_eq!(reply.show("rate.toFixed(1)", &here), "28.7");
+    assert_eq!(reply.show("cats[1].value", &here), "600");
+    reply.set("income", Value::Number(2000.0));
+    assert_eq!(reply.show("savings < 0", &here), "true");
+}

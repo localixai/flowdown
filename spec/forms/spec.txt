@@ -472,6 +472,66 @@ component card
     text "Open to the end."
 ````````````````````````````````
 
+## Tags that hold nothing
+
+flowdown's primitives that hold nothing (`state`, `let`, `divider`, `metric`, `progress`,
+`chart`, `slider`, `input`, `textarea`, `switch`) end with their tag: one written without `/>`
+ends with the line its tag ends on, what stands beside it there (its closing tag,
+`<divider></divider>`) a part of it, and the lines after it are read as if it had closed itself.
+One left unclosed never takes the text after it.
+
+`let`, whose value is an expression by nature, is also written as an assignment: any
+`<let name = …` but the taught `<let name={…}` (spaces around the `=` or none, braces or none)
+holds the text after the `=` up to the first `/>` outside quotes on its line, as `name={…}` holds
+it, one pair of braces around the whole taken off. Until that `/>` comes the tag is still being
+written: it draws nothing, and it ends with its line.
+
+```````````````````````````````` example widgets
+<let rate = income > 0 ? savings / income * 100 : 0 />
+<let total=a + b/>
+<let low = {a < b} />
+After.
+.
+component let rate={income > 0 ? savings / income * 100 : 0}
+component let total={a + b}
+component let low={a < b}
+paragraph
+  text "After."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<let cats = [{ name: "Food />", value: food }].filter(c => c.value > 0) />
+.
+component let cats={[{ name: "Food />", value: food }].filter(c => c.value > 0)}
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<card>
+<state n=1>
+<metric label="Rate" value={rate}>
+<divider></divider>
+<slider bind="n" min=0 max=9>
+Text.
+</card>
+.
+component card
+  component state n=1
+  component metric label="Rate" value={rate}
+  component divider
+  component slider bind="n" min=0 max=9
+  paragraph
+    text "Text."
+````````````````````````````````
+
+```````````````````````````````` example widgets
+<let rate = income > 0
+After.
+.
+html ""
+paragraph
+  text "After."
+````````````````````````````````
+
 ## What stays Markdown
 
 Code is code, a tag of another name is HTML, and a line indented four spaces is

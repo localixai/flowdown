@@ -5,6 +5,18 @@ The Rust crate `flowdown`. Its versions are its own, apart from the npm package'
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the crate follows
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- Generative Markdown: flowdown's primitives that hold nothing (`state`, `let`, `divider`,
+  `metric`, `progress`, `chart`, `slider`, `input`, `textarea`, `switch`) end with their tag; one
+  written without `/>` ends with its line, so a malformed tag no longer takes the rest of a
+  reply. `<let name = expression />`, an assignment as a model may write it, reads as
+  `<let name={expression} />`: the expression is the text up to the first `/>` outside quotes on
+  its line, and `flowdown-widgets` computes it. The npm package reads both the same way
+  (`spec/forms/spec.txt`, "Tags that hold nothing").
+
 ## 0.3.0
 
 ### Added

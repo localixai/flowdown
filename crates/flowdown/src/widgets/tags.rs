@@ -2,8 +2,14 @@
 //! own name counted, quotes and expressions skipped, a fenced code block it holds read as code),
 //! where its opening tag ends, and the lines that open, part and close a block of logic.
 
+use crate::scan::is_space;
+
 /// The deepest a component holds components of its own name: past it, the tags are text.
 const DEEPEST: u8 = 32;
+
+/// flowdown's primitives that hold nothing: each ends where its tag ends, `/>` or not, so one a
+/// model leaves unclosed never takes the text after it.
+const EMPTY: &str = "state let divider metric progress chart slider input switch textarea";
 
 /// How far a component has been read, line by line.
 #[derive(Clone, Copy, Default)]
@@ -20,6 +26,8 @@ pub(crate) struct Scan<'n> {
     /// The fence of a code block it holds, while in it, and its length.
     fence: u8,
     fence_len: usize,
+    /// Whether it holds nothing (`EMPTY`): it ends where its tag ends.
+    pub(crate) empty: bool,
 }
 
 /// Whether `text` holds `name` at `at`, a tag's name ending after it.
@@ -35,6 +43,7 @@ impl<'n> Scan<'n> {
     pub(crate) fn new(name: &'n str) -> Self {
         Self {
             name,
+            empty: EMPTY.split(' ').any(|empty| empty == name),
             ..Self::default()
         }
     }
@@ -75,6 +84,11 @@ impl<'n> Scan<'n> {
             at += 1;
             if self.tag == 0 {
                 if byte == b'<' && named(line, at, self.name) {
+                    // `<let name = expression />` ends at its `/>`, or with its line before that.
+                    let assigned = self.empty && self.name == "let";
+                    if let Some((end, _)) = assigned.then(|| assignment(line, at - 1)).flatten() {
+                        return Some(end);
+                    }
                     (self.tag, self.last) = (1, 0);
                     at += self.name.len();
                 } else if byte == b'<'
@@ -114,8 +128,49 @@ impl<'n> Scan<'n> {
                 self.last = byte;
             }
         }
-        None
+        // What holds nothing, its tag written without `/>`, ends with the line its tag ends on.
+        (self.empty && self.tag == 0 && self.depth > 0).then_some(line.len())
     }
+}
+
+/// A tag read as an assignment: where it ends and, once its `/>` came, its name and expression.
+pub(crate) type Assignment<'t> = (usize, Option<(&'t [u8], &'t [u8])>);
+
+/// `<let name = expression />` at `from`: a `let`, whose value is an expression by nature, written
+/// as a model writes an assignment; any `<let name = …` but the taught `<let name={…}`. Its
+/// expression is the text after the `=` up to the first `/>` outside quotes on the tag's line, one
+/// pair of braces around the whole taken off. Where the tag ends (after the `/>`, or the line's end
+/// while that has not come) and, once the `/>` came, the name and the expression.
+pub(crate) fn assignment(text: &[u8], from: usize) -> Option<Assignment<'_>> {
+    let blanks = |at: usize| at + text.iter().skip(at).take_while(|b| is_space(**b)).count();
+    let (tag, first) = (blanks(from), blanks(blanks(from) + 4));
+    let word = |b: &&u8| b.is_ascii_alphanumeric() || b"_$".contains(*b);
+    let last = first + text.get(first..)?.iter().take_while(word).count();
+    let (equals, value) = (blanks(last), blanks(blanks(last) + 1));
+    // A name: after a blank, of word characters, not starting with a digit.
+    let named = last > first && first > tag + 4 && !text.get(first).is_some_and(u8::is_ascii_digit);
+    // Not the taught `name={…}`, read as any tag is.
+    let taught = value == last + 1 && text.get(value) == Some(&b'{');
+    text.get(tag..tag + 4).filter(|word| *word == b"<let")?;
+    text.get(equals).filter(|byte| **byte == b'=')?;
+    (named && !taught).then_some(())?;
+    let line = text.iter().skip(value).position(|b| *b == b'\n');
+    let (stop, mut at) = (line.map_or(text.len(), |n| value + n), value);
+    while let Some(&byte) = text.get(at).filter(|_| at < stop) {
+        if b"\"'`".contains(&byte) {
+            let close = text.get(at + 1..stop)?.iter().position(|b| *b == byte);
+            at = close.map_or(stop, |close| at + close + 1);
+        } else if byte == b'/' && text.get(at + 1) == Some(&b'>') {
+            let expr = text.get(value..at)?.trim_ascii();
+            let braced =
+                expr.first() == Some(&b'{') && closing_brace(expr, 0) == Some(expr.len() - 1);
+            let inner = expr.get(1..expr.len().max(1) - 1).filter(|_| braced);
+            let expr = inner.map_or(expr, <[u8]>::trim_ascii);
+            return Some((at + 2, Some((text.get(first..last)?, expr))));
+        }
+        at += 1;
+    }
+    Some((stop, None))
 }
 
 /// The name a text opens a component of `names` with, when it starts with one's tag.

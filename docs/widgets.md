@@ -103,7 +103,9 @@ primitives are `<card>`, `<row>`, `<col>`, `<grid>` with `<grid-item>`, `<divide
 `<caption>`, `<badge>`; figures `<metric />`, `<progress />`, `<chart />`; input `<slider />`,
 `<input />`, `<textarea />`, `<switch />`, `<button>`, `<pressable>`; a questionnaire `<form>`,
 `<radio-group>` with `<radio>`, `<checkbox>`. Any other tag prints as text, unless the page
-names it in its own catalog.
+names it in its own catalog. A component that holds nothing (the ones written `/>` above,
+`<state />`, `<let />`, and a page's own marked `empty`) ends where its tag ends, so one a model
+leaves without its `/>` never takes the rest of the reply.
 
 ```md
 <card size=sm>
@@ -152,7 +154,9 @@ kept current, and may be a function. Inside a component, `{expression}` shows a 
 are JavaScript expressions only: arithmetic, comparisons, `?:`, `??`, template strings, methods of
 text and lists, `range`, `round`, `min`, `max`, `sum`. There are no statements, no assignment, no
 globals and no way to reach a constructor or a prototype; every expression runs on a fixed budget
-of steps, and a text or a list that grows past its limit stops it.
+of steps, and a text or a list that grows past its limit stops it. `<let doubled = count * 2 />`,
+an assignment as a model may write it, reads as `<let doubled={count * 2} />`: the expression is
+the text up to the `/>` on its line.
 
 ```md
 <state count={0} />

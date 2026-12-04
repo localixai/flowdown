@@ -149,9 +149,18 @@ export interface Extension {
   transform?: (root: Node, source: string) => void
   /**
    * Components written as tags: names a line opens a block with (`<card>…</card>`, which ends at
-   * its closing tag, not a blank line), and names read inside a paragraph (`<badge>`).
+   * its closing tag, not a blank line), names read inside a paragraph (`<badge>`), and the block
+   * names that hold nothing (`<metric … />`), which end with their tag, `/>` or not. `assignment`
+   * reads the opening line of one that holds nothing as the extension writes an assignment
+   * (`<let name = expression />`): where its tag ends (after its `/>`, -1 while it is still being
+   * written), or 0 for a tag of another form. Such a tag ends with its line.
    */
-  tags?: { block?: readonly string[]; inline?: readonly string[] }
+  tags?: {
+    block?: readonly string[]
+    inline?: readonly string[]
+    empty?: readonly string[]
+    assignment?: (text: string) => number
+  }
   /** `{#each list as item}…{/each}` and `{#if test}…{:else}…{/if}` lines open blocks of logic. */
   logic?: boolean
   /**

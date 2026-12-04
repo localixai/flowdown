@@ -465,6 +465,28 @@ export const REPLIES: Reply[] = [
     ],
   },
   {
+    // `<let name = expression />`, as a model writes an assignment: read as `name={expression}`.
+    declare: [
+      '<state income=4000 housing=1400 food=600 />',
+      '<let expenses = housing + food />',
+      '<let rate = income > 0 ? (income - expenses) / income * 100 : 0 />',
+      '<let cats=[{ name: "Housing", value: housing }, { name: "Food />", value: food }]/>',
+      '<let label = {`${rate.toFixed(1)} %`} />',
+      '<let half= v => v / 2 />',
+    ],
+    steps: [
+      { show: 'expenses' },
+      { show: 'rate.toFixed(1)' },
+      { show: 'cats.map(c => c.name)' },
+      { show: 'label' },
+      { show: 'half(income)' },
+      { attribute: '<metric label="Rate" value={rate.toFixed(1)}>' },
+      { press: '<button onpress={set(income, 0)}>' },
+      { show: 'rate' },
+      { show: 'label' },
+    ],
+  },
+  {
     declare: ['<state items={[{name: "a", n: 1}, {name: "b", n: 2}]} pick="" />'],
     steps: [
       { logic: 'each', head: 'items as item, i' },

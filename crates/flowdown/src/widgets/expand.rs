@@ -2,7 +2,7 @@
 //! kept on its node, what it holds read by a parse of its own, components that stand beside it
 //! on its last line made its siblings.
 
-use super::tags::{Scan, dedent, logic_line, logic_open, opener, opening_tag};
+use super::tags::{Scan, assignment, dedent, logic_line, logic_open, opener, opening_tag};
 use super::{Place, Scope, graft, level, put, reads};
 use crate::inline;
 use crate::notes::Notes;
@@ -56,7 +56,8 @@ fn components(
         (Some(end), Some(_)) => text.get(..end).unwrap_or(text),
         _ => text,
     };
-    component(doc, id, whole, base, (name, scan.depth == 0), scope, depth);
+    let read = (name, scan.depth == 0, scan.empty);
+    component(doc, id, whole, base, read, scope, depth);
     if let Some(rest) = rest {
         nested(doc, rest, Place::After(id), scope, depth);
     }
@@ -68,21 +69,25 @@ fn component(
     id: u32,
     text: &str,
     base: usize,
-    (name, closed): (&str, bool),
+    (name, closed, empty): (&str, bool, bool),
     scope: Scope<'_>,
     depth: u8,
 ) {
     let lt = text.find('<').unwrap_or(0);
     let raw = doc.raw_mut(id);
-    // A tag still being written draws nothing until its `>` arrives.
-    let Some((end, alone)) = opening_tag(text.as_bytes()) else {
+    let assigned = assignment(text.as_bytes(), 0).filter(|_| empty && name == "let");
+    let opening = || opening_tag(text.as_bytes());
+    let tag = assigned.map_or_else(opening, |(end, read)| read.map(|_| (end, true)));
+    // A tag still being written draws nothing until its `>` (or a `let`'s `/>`) arrives.
+    let Some((end, alone)) = tag else {
         raw.kind = Kind::HtmlBlock;
         raw.span = Span::new(raw.span.start, raw.span.start);
         return;
     };
     raw.span = Span::new(pos(base + lt), pos(base + end));
     raw.extra = Span::new(pos(base + lt + 1), pos(base + lt + 1 + name.len()));
-    if alone {
+    // A component that holds nothing holds nothing, its tag closed by `/>` or not.
+    if alone || empty {
         return;
     }
     let close = text

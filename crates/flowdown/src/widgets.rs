@@ -45,6 +45,8 @@ pub struct Attributes<'d> {
     rest: &'d str,
     /// The keys given so far: a set, so a tag of many keys is read in time that grows with it.
     seen: BTreeSet<&'d str>,
+    /// `<let name = expression />`: its one name and expression, not read yet.
+    assigned: Option<(&'d str, &'d str)>,
 }
 
 /// The palette a colour's hue is one of; a node keeps its place, from 1.
@@ -163,6 +165,9 @@ impl<'d> Iterator for Attributes<'d> {
     type Item = (&'d str, Attribute<'d>);
 
     fn next(&mut self) -> Option<Self::Item> {
+        if let Some((key, expr)) = self.assigned.take() {
+            return Some((key, Attribute::Expr(expr)));
+        }
         loop {
             let (key, found) = self.read()?;
             if self.seen.insert(key) {
@@ -222,11 +227,17 @@ impl<'d> Attributes<'d> {
 
     /// The attributes of the opening tag `tag`, `<name …>`.
     pub(crate) fn of(tag: &'d str) -> Self {
+        // `<let name = expression />` reads as `<let name={expression} />`, and nothing else.
+        let text = |bytes| std::str::from_utf8(bytes).ok();
+        let read = tags::assignment(tag.as_bytes(), 0).and_then(|(_, read)| read);
+        let assigned = read.and_then(|(name, expr)| text(name).zip(text(expr)));
+        let tag = if assigned.is_some() { "" } else { tag };
         let tag = tag.trim_start().strip_prefix('<').unwrap_or_default();
         let name = tag.find(|c: char| c.is_whitespace() || c == '/' || c == '>');
         Self {
             rest: tag.get(name.unwrap_or(tag.len())..).unwrap_or_default(),
             seen: BTreeSet::new(),
+            assigned,
         }
     }
 }

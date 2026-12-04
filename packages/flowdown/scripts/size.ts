@@ -70,7 +70,11 @@ const BUDGET: Record<string, number> = {
   // piece once (`core/html-open.ts`): reading it from the block's first line for every piece made
   // a long `<card>` cubic to stream. A run of dollars with no closer is text (`$$x$`), and a
   // tag's dollars are not escaped as prices (`core/dollars.ts`), as the Rust crate reads them.
-  '.': 40.6,
+  // 0.2 KB more since a component that holds nothing ends with its tag, `/>` or not, and the
+  // parser asks the extension where a tag it reads as an assignment ends (`engine/blocks.ts`,
+  // `Extension.tags`): one `<metric …>` or `<let rate = a > 0 ? b : 0 />` a model wrote took the
+  // rest of a reply, its card drawn with nothing in it. The splitter (`./stream`) carries none of it.
+  '.': 40.8,
   // The renderer with no framework under it: as HTML text, on a page, as an element of the page's.
   // The code ranges of the sniffers, and on a page the copy of a selection, as for `.`.
   // And the pieces of a long list and a long quote, as for `.`.
@@ -79,12 +83,15 @@ const BUDGET: Record<string, number> = {
   // And a reply compared with the last one once a token, as for `.` (0.6 KB).
   // And components read by the parser and held back while written, as for `.` (1.8 KB).
   // 0.2 KB more for the HTML a block leaves open read once a piece, and dollars, as for `.`.
-  './static': 35.6,
+  // 0.2 KB more for components that hold nothing, as for `.`.
+  './static': 35.8,
   // 0.2 KB more for the HTML read once a piece and dollars, as for `.`, and the component reader
   // a widgets extension hands the view (`Extension.reader`).
-  './dom': 37.7,
+  // 0.2 KB more for components that hold nothing, as for `.`.
+  './dom': 37.9,
   // 0.1 KB more, as for `./dom`.
-  './element': 37.9,
+  // 0.2 KB more for components that hold nothing, as for `.`.
+  './element': 38.1,
   // The renderer for a terminal: the parser, the dialect, and rows wrapped by their columns.
   // 2.4 KB more since a block that grows costs its end: a fence still being written is read
   // without parsing its block and drawn in pieces (`document/fence.ts`, 0.7 KB of it); a table is
@@ -128,14 +135,16 @@ const BUDGET: Record<string, number> = {
   // for a reply compared with the last one once a token, as for `.`. 1.8 KB more for components,
   // as for `.`.
   // 0.2 KB more for the HTML read once a piece and dollars, as for `.`.
-  './document': 25.3,
+  // 0.2 KB more for components that hold nothing, as for `.`.
+  './document': 25.5,
   './engine': 14.8,
   // The plugin and the helpers; `extractHeadings` reads Markdown, so the parser is here too.
   // 0.1 KB more for a fence's code read as code to the cut, as for `.`. 0.2 KB more for the
   // splitter and the healer that take what a caller checked, as for `.`. 1.7 KB more for
   // components, as for `.`.
   // 0.1 KB more for dollars, as for `.`.
-  './remark': 22.8,
+  // 0.2 KB more for components that hold nothing, as for `.`.
+  './remark': 23.0,
   // Past 4.5 KB by twenty bytes: the check that a text continues the last one (`continues.ts`);
   // then 0.4 KB for the cut of a document with link definitions.
   // 0.1 KB more since the repair of an unfinished end reads from the item being written, and holds
@@ -167,7 +176,8 @@ const BUDGET: Record<string, number> = {
   './styles.css': 5.5,
   // Questions in the text: the forms read from a fence, checked, said for a model. It holds the
   // parser to read a fence's body, as `./engine` does, and so grew with it (components, see `.`).
-  './quiz': 15.6,
+  // 0.2 KB more for components that hold nothing, as for `.`.
+  './quiz': 15.7,
   // Drawing them in React: a form's state and steps, its choices, fields and cards.
   './quiz/react': 3.5,
   './quiz.css': 1.5,
@@ -182,7 +192,10 @@ const BUDGET: Record<string, number> = {
   // 1.9 KB more since a long component is read in pieces of 8 of its blocks, each piece once and
   // kept while it stands (`widgets/pieces.ts`), as a long quote is: a token of a card that holds a
   // whole reply reads its last piece, not the card.
-  './widgets': 12.1,
+  // 0.3 KB more for components that hold nothing, as for `.`, and `<let name = expression />` read
+  // as `name={expression}` (`widgets/tag.ts`): the empty components and the reader of an assignment
+  // handed to the parser, and to the reader of a long component.
+  './widgets': 12.4,
   // Its components in React, over the same state: the provider, layout, figures, inputs, forms.
   // It and the terminal's carry the expression language too, so they grew with it by 0.2 KB.
   './widgets/react': 10.5,

@@ -27,6 +27,10 @@ export interface InlineContext {
   /** The names a line opens a component block with (`<card>`), and inline ones (`<badge>`). */
   blockTags: ReadonlySet<string>
   inlineTags: ReadonlySet<string>
+  /** Block components that hold nothing: each ends with its tag, `/>` or not. */
+  emptyTags?: ReadonlySet<string>
+  /** Where a tag the extension reads as an assignment ends (`Extension.tags.assignment`). */
+  assignment?: ((text: string) => number) | undefined
   /** Whether `{#each}` and `{#if}` lines open blocks of logic. */
   logic: boolean
   /** The component (or `#each`, `#if`) the text is inside of, or undefined at the top. */

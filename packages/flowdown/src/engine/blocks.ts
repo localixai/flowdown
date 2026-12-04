@@ -12,7 +12,7 @@ import {
   logicOpen,
   logicLine,
   openingTag,
-  scanLine,
+  scanComponent,
   startScan,
   type TagScan,
 } from './component'
@@ -608,7 +608,9 @@ export const parseBlocks = (
           closeUnmatchedBlocks()
           const component = addChild('html')
           component.htmlType = 8
-          component.scan = startScan(name)
+          const scan = (component.scan = startScan(name))
+          scan.empty = context.emptyTags?.has(name)
+          scan.assigned = scan.empty && context.assignment?.(rest)
           return 2
         }
         // An inline component opening a line starts a paragraph, as text does, not raw HTML.
@@ -826,7 +828,7 @@ export const parseBlocks = (
         type === 'html' &&
         container.htmlType === 8 &&
         !inFence(container.scan!, line.slice(offset)) &&
-        scanLine(container.scan!, line.slice(offset)) !== -1
+        scanComponent(container.scan!, line.slice(offset)) !== -1
       )
         finalize(container, lineNumber)
       else if (type === 'html' && container.htmlType === 9) {
@@ -982,10 +984,12 @@ export const parseBlocks = (
   const components = (from: Block): Node[] => {
     const text = from.text.replace(/\n$/, '')
     const scan = startScan(from.scan!.name)
-    let end = -1
+    scan.empty = from.scan!.empty
+    // A tag read as an assignment ends at its `/>`.
+    let end = from.scan!.assigned ? context.assignment!(text) : -1
     let at = 0
-    for (const row of text.split('\n')) {
-      const close = inFence(scan, row) ? -1 : scanLine(scan, row)
+    for (const row of end === -1 ? text.split('\n') : []) {
+      const close = inFence(scan, row) ? -1 : scanComponent(scan, row)
       if (close !== -1) {
         end = at + close
         break
@@ -998,13 +1002,18 @@ export const parseBlocks = (
 
   const component = (from: Block, whole?: string): Node => {
     const text = whole ?? from.text.replace(/\n$/, '')
-    const name = from.scan!.name
-    const tag = openingTag(text)
-    // A tag still being written draws nothing until its `>` arrives.
+    const { name, empty, assigned } = from.scan!
+    const end = assigned ? context.assignment!(text) : 0
+    // An assignment's tag holds nothing: its component is one that holds nothing.
+    const tag: { end: number; selfClosing?: boolean } | null =
+      end === 0 ? openingTag(text) : end < 0 ? null : { end }
+    // A tag still being written draws nothing until its `>` (an assignment's `/>`) arrives.
     if (tag === null) return { type: 'html', position: place(from), value: '' }
-    const closed = tag.selfClosing || from.scan!.depth === 0
+    // A component that holds nothing holds nothing, its tag closed by `/>` or not.
+    const alone = empty || tag.selfClosing
+    const closed = alone || from.scan!.depth === 0
     let inner = ''
-    if (!tag.selfClosing) {
+    if (!alone) {
       const close = closed ? text.lastIndexOf(`</${name}`) : -1
       inner = text.slice(tag.end, close === -1 ? undefined : close)
     }

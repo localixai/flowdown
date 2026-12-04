@@ -5,6 +5,36 @@
  */
 import { closingBrace } from '../engine/component'
 
+/** Text with its ASCII white space at both ends taken off, as the Rust crate trims it. */
+const blankTrimmed = (text: string) => text.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, '')
+
+/**
+ * `<let name = …`: the name, the blanks around the `=`, the value up to the first `/>` outside
+ * quotes on the line (a quote not closed on it ends the value), and that `/>`.
+ */
+const ASSIGNMENT =
+  /[ \t]*<let[ \t]+([A-Za-z_$][\w$]*)([ \t]*)=([ \t]*)((?:[^"'`\n/]|\/(?!>)|"[^"\n]*"|'[^'\n]*'|`[^`\n]*`)*)(\/>)?/y
+
+/**
+ * `<let name = expression />`: a `let`, whose value is an expression by nature, written as a model
+ * writes an assignment; any `<let name = …` but the taught `<let name={…}`. Its expression is the
+ * text after the `=` up to the first `/>` outside quotes on the tag's line, one pair of braces
+ * around the whole taken off. Where the tag ends (after the `/>`; -1 while it has not come), the
+ * name and the expression; null for a tag of another form.
+ */
+export function assignment(text: string): { end: number; name: string; expr: string } | null {
+  ASSIGNMENT.lastIndex = 0
+  const found = ASSIGNMENT.exec(text)
+  if (found === null || (found[2] === '' && found[3] === '' && found[4]![0] === '{')) return null
+  let expr = blankTrimmed(found[4]!)
+  if (expr[0] === '{' && closingBrace(expr, 0) === expr.length - 1)
+    expr = blankTrimmed(expr.slice(1, -1))
+  return { end: found[5] === undefined ? -1 : ASSIGNMENT.lastIndex, name: found[1]!, expr }
+}
+
+/** Where an assignment's tag ends, 0 for a tag of another form (`Extension.tags.assignment`). */
+export const assignmentEnd = (text: string): number => assignment(text)?.end ?? 0
+
 /** An attribute as written: quoted text, a bare word (`size=lg`, `age=29`), an `{expression}`, or a name alone. */
 export type RawAttribute = { text: string; bare?: true } | { expr: string } | { flag: true }
 
@@ -15,6 +45,12 @@ export type RawAttribute = { text: string; bare?: true } | { expr: string } | { 
  */
 export function tagAttributes(tag: string): Record<string, RawAttribute> {
   const attributes: Record<string, RawAttribute> = {}
+  // `<let name = expression />` reads as `<let name={expression} />`.
+  const assigned = assignment(tag)
+  if (assigned !== null && assigned.end !== -1) {
+    attributes[assigned.name] = { expr: assigned.expr }
+    return attributes
+  }
   const name = /^\s*<[a-z][a-z0-9-]*/.exec(tag)
   let at = name === null ? tag.length : name[0].length
   const put = (key: string, value: RawAttribute) => {

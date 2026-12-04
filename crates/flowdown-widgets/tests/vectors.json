@@ -33046,6 +33046,92 @@
   },
   {
    "declare": [
+    "<state income=4000 housing=1400 food=600 />",
+    "<let expenses = housing + food />",
+    "<let rate = income > 0 ? (income - expenses) / income * 100 : 0 />",
+    "<let cats=[{ name: \"Housing\", value: housing }, { name: \"Food />\", value: food }]/>",
+    "<let label = {`${rate.toFixed(1)} %`} />",
+    "<let half= v => v / 2 />"
+   ],
+   "steps": [
+    {
+     "show": "expenses"
+    },
+    {
+     "show": "rate.toFixed(1)"
+    },
+    {
+     "show": "cats.map(c => c.name)"
+    },
+    {
+     "show": "label"
+    },
+    {
+     "show": "half(income)"
+    },
+    {
+     "attribute": "<metric label=\"Rate\" value={rate.toFixed(1)}>"
+    },
+    {
+     "press": "<button onpress={set(income, 0)}>"
+    },
+    {
+     "show": "rate"
+    },
+    {
+     "show": "label"
+    }
+   ],
+   "outcomes": [
+    {
+     "show": "2000"
+    },
+    {
+     "show": "50.0"
+    },
+    {
+     "show": "Housing, Food />"
+    },
+    {
+     "show": "50.0 %"
+    },
+    {
+     "show": "2000"
+    },
+    {
+     "attributes": [
+      [
+       "label",
+       "Rate"
+      ],
+      [
+       "value",
+       "50.0"
+      ]
+     ]
+    },
+    {
+     "pressed": true,
+     "values": [
+      [
+       "income",
+       {
+        "n": "0"
+       }
+      ]
+     ],
+     "effects": []
+    },
+    {
+     "show": "0"
+    },
+    {
+     "show": "0.0 %"
+    }
+   ]
+  },
+  {
+   "declare": [
     "<state items={[{name: \"a\", n: 1}, {name: \"b\", n: 2}]} pick=\"\" />"
    ],
    "steps": [

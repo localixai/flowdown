@@ -19,7 +19,7 @@ import { checkCatalog, widgetTag, type Catalog, type WidgetSpec } from './catalo
 import { inlineTagRule, spanRule, valueRule } from './inline'
 import { PRIMITIVES } from './primitives'
 import { createComponentReader } from './pieces'
-import { tagAttributes, type RawAttribute } from './tag'
+import { assignmentEnd, tagAttributes, type RawAttribute } from './tag'
 import { widgetPrompt, type WidgetPromptOptions } from './prompt'
 import { chosen, SECTION_PRIMITIVES, type WidgetSection } from './sections'
 
@@ -109,16 +109,20 @@ export function widgets(options: WidgetsOptions = {}): WidgetsExtension {
       .filter(([, spec]) => spec.kind === kind)
       .map(([name]) => name)
   const inline = new Set(names('inline'))
+  // What holds nothing ends where its tag ends: one left unclosed never takes the rest of a reply.
+  const empty = Object.entries(catalog)
+    .filter(([, spec]) => spec.kind === 'block' && spec.empty === true)
+    .map(([name]) => name)
   return {
     name: 'widgets',
     catalog,
     colors,
-    tags: { block: names('block'), inline: [...inline] },
+    tags: { block: names('block'), inline: [...inline], empty, assignment: assignmentEnd },
     sections: [...sections],
     logic: sections.has('logic'),
     inline: [...(colors ? [spanRule] : []), ...(values ? [valueRule] : []), inlineTagRule(inline)],
     transform: (root) => lower(root),
-    reader: createComponentReader,
+    reader: () => createComponentReader(empty),
     prompt: (prompt = {}) => widgetPrompt(own, { ...prompt, sections: [...sections] }),
   }
 }

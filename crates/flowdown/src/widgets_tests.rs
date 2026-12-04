@@ -57,3 +57,32 @@ fn what_a_component_holds_keeps_its_titles_and_alignments() {
     let table = card.first().unwrap().next().unwrap();
     assert_eq!(table.aligns(), [crate::Align::Right]);
 }
+
+#[test]
+fn a_let_written_as_an_assignment_is_read_as_its_expression() {
+    let catalog = Widgets {
+        blocks: &["let", "metric", "card"],
+        ..CATALOG
+    };
+    let text = "<let rate = a > 0 ? \"/>\" : {b} />\n<let x= {c} />\n<metric value={x}>\nAfter.\n";
+    let doc = parse_widgets(text, &catalog);
+    let read: Vec<_> = (doc.blocks())
+        .map(|block| {
+            (
+                block.kind(),
+                block.name(),
+                block.attributes().collect::<Vec<_>>(),
+            )
+        })
+        .collect();
+    let expr = |key, expr| vec![(key, Attribute::Expr(expr))];
+    assert_eq!(
+        read,
+        [
+            (Kind::Component, "let", expr("rate", "a > 0 ? \"/>\" : {b}")),
+            (Kind::Component, "let", expr("x", "c")),
+            (Kind::Component, "metric", expr("value", "x")),
+            (Kind::Paragraph, "", vec![]),
+        ]
+    );
+}

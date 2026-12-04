@@ -83,13 +83,16 @@ interface Piece {
   after: Node[]
 }
 
-/** The reader of one document's growing block, when it is one long component (`BlockReader`). */
-export function createComponentReader(): BlockReader {
+/**
+ * The reader of one document's growing block, when it is one long component (`BlockReader`).
+ * `empty` names the components that hold nothing: one of them is never cut, it is read whole.
+ */
+export function createComponentReader(empty: readonly string[] = []): BlockReader {
   let cut: Cut | null = null
   let pieces: Piece[] = []
   return {
     read(source, closer, parse, scope, grown) {
-      cut = cutOf(source, cut, grown)
+      cut = cutOf(source, cut, grown, empty)
       if (cut === null || cut.whole || cut.starts.length <= COMPONENT_BLOCKS) return null
       // The line still being written may be a definition, which every piece reads.
       if (WHOLE.test(source.slice(cut.read))) return null
@@ -202,12 +205,17 @@ const shifted = (at: Point, offset: number, lines: number): Point => ({
 })
 
 /** The cut of `source` as far as its whole lines go: from the last one when the text grew. */
-function cutOf(source: string, before: Cut | null, grown?: Grown | null): Cut | null {
+function cutOf(
+  source: string,
+  before: Cut | null,
+  grown: Grown | null | undefined,
+  empty: readonly string[],
+): Cut | null {
   const cut =
     before && continues(source, before.text, before.read, checked(grown, before.text))
       ? // The cut before is not read again: it goes on in place.
         Object.assign(before, { text: source })
-      : start(source)
+      : start(source, empty)
   if (cut === null || cut.whole) return cut
   for (let end = source.indexOf('\n', cut.read); end !== -1; end = source.indexOf('\n', cut.read)) {
     if (!step(cut, source.slice(cut.read, end))) return { ...cut, read: end + 1, whole: true }
@@ -221,13 +229,13 @@ function cutOf(source: string, before: Cut | null, grown?: Grown | null): Cut | 
 let cuts = 0
 
 /** A cut at the start of a block: its opening tag read; null while the tag is still being written. */
-function start(source: string): Cut | null {
+function start(source: string, empty: readonly string[]): Cut | null {
   const name = NAME.exec(source)?.[1]
   const tag = name === undefined ? null : openingTag(source)
   // Read whole up to its first line: a block that opens with another line is cut afresh.
   const first = source.indexOf('\n') + 1 || source.length
   const whole = { whole: true, read: first, starts: [] as number[], lines: [] as number[] } as Cut
-  if (name === undefined) return { ...whole, text: source }
+  if (name === undefined || empty.includes(name)) return { ...whole, text: source }
   if (tag === null) return null
   const end = source.indexOf('\n', tag.end)
   if (end === -1) return null
