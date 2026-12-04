@@ -154,6 +154,28 @@ export interface Extension {
   tags?: { block?: readonly string[]; inline?: readonly string[] }
   /** `{#each list as item}…{/each}` and `{#if test}…{:else}…{/if}` lines open blocks of logic. */
   logic?: boolean
+  /**
+   * A reader of the long blocks this syntax makes (a `<card>` holding a reply), a piece at a
+   * time while one grows, as a long list is read: one for each document a page draws.
+   */
+  reader?: () => BlockReader
+}
+
+/** Reads a document's growing block in pieces, or says it is to be read whole. */
+export interface BlockReader {
+  /**
+   * The tree of `source`, a block of a document, read in pieces, each by `parse`; null when the
+   * block is read whole. `closer` is the line that closes the fence the block ends inside;
+   * `scope` is what `parse` reads with besides the text (a piece read with another is read
+   * again); `grown` is what the document checked of `source` against the block of the last update.
+   */
+  read(
+    source: string,
+    closer: string,
+    parse: (text: string) => Node,
+    scope: unknown,
+    grown?: { previous: string; same: number } | null,
+  ): Node | null
 }
 
 /**

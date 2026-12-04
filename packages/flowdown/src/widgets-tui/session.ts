@@ -5,6 +5,8 @@
  *
  * The terminal is the host's: it reads keys and draws the rows. This keeps no screen and no time.
  */
+import type { Node } from '../engine/types'
+import type { Line } from '../tui/style'
 import type { Action, Scope, Value } from '../widgets/expr/evaluate'
 import { press, stateOf, type WidgetHost } from '../widgets/host'
 import { createDeclarations, ItemBudget, scopeOf, type Declarations } from '../widgets/runtime'
@@ -120,18 +122,20 @@ export class Session {
     begin: () => {
       const at = this.where()
       const misses = new Set<string>()
+      // A part kept inside a block kept: what the part missed, the block missed too.
+      const outer = this.misses
       this.misses = misses
       return () => {
-        this.misses = null
+        this.misses = outer
+        if (outer !== null) for (const name of misses) outer.add(name)
         const controls = this.drawing.slice(at.controls)
         const loops = Array.from({ length: this.loops - at.loops }, (_, n) =>
           this.items.given(String(at.loops + n)),
         )
         const forms = this.formCount - at.forms
-        const key = JSON.stringify(at)
         return {
           fresh: () =>
-            JSON.stringify(this.where()) === key &&
+            this.stands(at) &&
             ![...misses].some(
               (name) => this.declared.state.has(name) || this.declared.lets.has(name),
             ),
@@ -143,6 +147,43 @@ export class Session {
         }
       }
     },
+  }
+
+  /** What each part of a component drew, by the part: a component that grows keeps the rest. */
+  private readonly parts = new WeakMap<
+    Node,
+    { key: string; kept: { fresh(): boolean; replay(): void }; rows: Line[] }
+  >()
+
+  /**
+   * `draw`'s rows for a part of a component, or the rows it drew last time while they hold (as
+   * `memo` keeps a block's): a card that grows on every token draws its last part again, and the
+   * parts above it once. A part inside a loop is drawn each time, with each item's names.
+   */
+  part(node: Node, width: number, draw: () => Line[]): Line[] {
+    if (this.locals.length !== 1) return draw()
+    const key = `${width}|${this.depth}|${this.wide}|${this.groups.join(',')}|${this.forms.join(',')}`
+    const was = this.parts.get(node)
+    if (was !== undefined && was.key === key && was.kept.fresh()) {
+      was.kept.replay()
+      return was.rows
+    }
+    const finish = this.memo.begin()
+    const rows = draw()
+    this.parts.set(node, { key, kept: finish(), rows })
+    return rows
+  }
+
+  /** Whether the frame stands where it stood at `at`. */
+  private stands(at: ReturnType<Session['where']>): boolean {
+    return (
+      at.version === this.version &&
+      at.focus === this.focus &&
+      at.controls === this.drawing.length &&
+      at.loops === this.loops &&
+      at.forms === this.formCount &&
+      at.sent === this.sent.size
+    )
   }
 
   /** Where the frame being drawn stands: what a block's rows depend on beside its source. */

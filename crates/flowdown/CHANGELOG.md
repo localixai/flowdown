@@ -18,7 +18,8 @@ The Rust crate `flowdown`. Its versions are its own, apart from the npm package'
   New kinds: `Kind::Component`, `Logic`, `Branch`, `Value` and `Color { mark }`; `Node::name()`
   (a component's name, `each` or `if`, a hue) and `Node::attributes()`, each an `Attribute`
   (`Text`, `Word`, `Expr`, `Flag`) as written. Deep nesting is capped, so any text reads in time
-  that grows with it (R7). `parse` and `parse_as` read as they did.
+  that grows with it (R7). `parse` and `parse_as` read as they did. A key written twice is its
+  first, as the npm package reads it; `Attributes` is no longer `Copy`.
 
 ## 0.1.2
 

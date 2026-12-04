@@ -114,6 +114,9 @@ function grouped(nodes: Node[]): Node[] {
   return out
 }
 
+/** The blank row between two parts: one row, so a frame kept by its rows keeps it too. */
+const AIR: Line = []
+
 /** `nodes` drawn one under another at `width`, with the air between them. */
 export function stacked(
   nodes: Node[],
@@ -123,11 +126,13 @@ export function stacked(
 ): Line[] {
   const out: Line[] = []
   let before: string | null = null
-  for (const node of grouped(resolved(nodes, session.scope()))) {
-    const rows = blocks([node], width)
+  for (const node of grouped(nodes)) {
+    // A part is kept by its node as parsed: the same object while a growing component's piece
+    // is read again (`document/component.ts`); its values are worked out when it is drawn.
+    const rows = session.part(node, width, () => blocks(resolved([node], session.scope()), width))
     if (rows.length === 0) continue
     const kind = kindOf(node)
-    if (before !== null && !tight(before, kind)) out.push([])
+    if (before !== null && !tight(before, kind)) out.push(AIR)
     out.push(...rows)
     before = kind
   }
@@ -160,11 +165,13 @@ function logic(ctx: Ctx): Line[] {
 /** Children side by side: as wide as they are (buttons, `justify`), or in equal columns. */
 function row(ctx: Ctx): Line[] {
   const kids = grouped(resolved(ctx.node.children ?? [], ctx.scope))
-  const cells = kids.map((kid) => ctx.blocks([kid], ctx.width)).filter((rows) => rows.length > 0)
+  const drawn = (width: number) =>
+    kids.map((kid) => ctx.blocks([kid], width)).filter((rows) => rows.length > 0)
   const justify = typeof ctx.attrs.justify === 'string' ? ctx.attrs.justify : undefined
   const natural =
     justify !== undefined || kids.every((kid) => ['button', 'badge'].includes(kindOf(kid)))
   if (natural) {
+    const cells = drawn(ctx.width)
     const widths = cells.map(widest)
     const used = widths.reduce((sum, w) => sum + w, 0)
     const free = ctx.width - used
@@ -182,13 +189,21 @@ function row(ctx: Ctx): Line[] {
       )
     }
   }
-  const widths = columns(cells.length, ctx.width, 3)
+  // Each child is drawn once, at its column's width: drawn first at the whole width to count
+  // them, a row inside a row was drawn twice, and a row nested twelve deep four thousand times.
+  // The columns are the children that draw (a `<state>` draws nothing); one that drew nothing
+  // after all leaves its column to the others.
+  const shown = kids.filter((kid) => !['state', 'let'].includes(componentOf(kid)?.name ?? ''))
+  let widths = columns(shown.length, ctx.width, 3)
   if (widths === null) return stacked(ctx.node.children ?? [], ctx.width, ctx.session, ctx.blocks)
-  return besides(
-    kids.map((kid) => ctx.blocks([kid], widths[0]!)).filter((rows) => rows.length > 0),
-    widths,
-    3,
-  )
+  let cells = drawn(widths[0]!)
+  if (cells.length !== widths.length) {
+    const fewer = columns(cells.length, ctx.width, 3)
+    if (fewer === null) return stacked(ctx.node.children ?? [], ctx.width, ctx.session, ctx.blocks)
+    if (fewer[0] !== widths[0]) cells = drawn(fewer[0]!)
+    widths = fewer
+  }
+  return besides(cells, widths, 3)
 }
 
 /** How many columns a grid item takes (`span`), read from its attributes. */

@@ -203,6 +203,7 @@ const Block = memo(
       memory: createFenceMemory(),
       lists: createListReader(),
       quotes: createQuoteReader(),
+      held: options.extensions?.find((extension) => extension.reader)?.reader?.(),
       scope: { options, refs },
       offset,
       headingKey,
@@ -234,12 +235,15 @@ const Block = memo(
     // Only a block that opens as one is asked.
     const opens = PIECED.test(open) ? open.trimStart()[0] : undefined
     const parsed = (text: string) => parse(text, { extensions: options.extensions, refs })
+    // A long component (`<card>` holding a reply) is read so too; only a page's extensions make one.
     const list =
-      options.ownList || opens === undefined
-        ? null
-        : opens === '>'
-          ? kept.quotes.read(open, closer, parsed, kept.scope, grown)
-          : kept.lists.read(open, closer, parsed, kept.scope, grown)
+      options.ownList && open.startsWith('<')
+        ? (kept.held?.read(open, closer, parsed, kept.scope, grown) ?? null)
+        : options.ownList || opens === undefined
+          ? null
+          : opens === '>'
+            ? kept.quotes.read(open, closer, parsed, kept.scope, grown)
+            : kept.lists.read(open, closer, parsed, kept.scope, grown)
     if (list)
       return (
         <GrowingFence.Provider value={growing}>

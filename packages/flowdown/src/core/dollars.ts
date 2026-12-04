@@ -1,3 +1,4 @@
+import { closingBrace } from '../engine/component'
 import { closesInlineMath, opensInlineMath } from './math-delimiters'
 import { isEscaped, markdownProseWithoutCode } from './prose'
 
@@ -113,7 +114,7 @@ export function literalDollars(prose: string): number[] {
  */
 export function escapeLiteralDollars(markdown: string): string {
   if (!markdown.includes('$')) return markdown
-  const literal = literalDollars(markdownProseWithoutCode(markdown))
+  const literal = literalDollars(withoutTags(markdownProseWithoutCode(markdown)))
   if (literal.length === 0) return markdown
   let escaped = ''
   let copied = 0
@@ -122,4 +123,39 @@ export function escapeLiteralDollars(markdown: string): string {
     copied = index
   }
   return escaped + markdown.slice(copied)
+}
+
+/**
+ * `prose` with its tags blanked, newlines kept: a tag is not prose, so a `$` in it (an attribute
+ * of a component, `<metric value="$5" />`, or of HTML) is left as written and pairs with no `$`
+ * around it. A tag is read as the parser reads one: a `>` in quotes or braces does not end it.
+ * One still being written ends the blanking: what follows it is read as prose.
+ */
+function withoutTags(prose: string): string {
+  if (!prose.includes('<')) return prose
+  let out = ''
+  let kept = 0
+  for (const opener of prose.matchAll(TAG_OPENS)) {
+    const from = opener.index
+    if (from < kept) continue
+    const to = tagEnd(prose, from + opener[0].length)
+    if (to === -1) break
+    out += prose.slice(kept, from) + prose.slice(from, to).replace(/[^\n]/g, ' ')
+    kept = to
+  }
+  return kept === 0 ? prose : out + prose.slice(kept)
+}
+
+const TAG_OPENS = /<[a-z][a-z0-9-]*(?=[\s/>])/g
+
+/** Where a tag whose name ends at `at` ends, after its `>`; -1 when it does not end. */
+function tagEnd(text: string, at: number): number {
+  for (let index = at; index < text.length; index++) {
+    const char = text[index]
+    if (char === '"' || char === "'") index = text.indexOf(char, index + 1)
+    else if (char === '{') index = closingBrace(text, index)
+    else if (char === '>') return index + 1
+    if (index === -1) return -1
+  }
+  return -1
 }

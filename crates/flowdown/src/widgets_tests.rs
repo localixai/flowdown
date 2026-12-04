@@ -26,6 +26,20 @@ fn attributes_are_read_as_written() {
 }
 
 #[test]
+fn a_key_written_twice_is_its_first_and_a_dollar_is_as_written() {
+    let doc = parse_widgets("<card a=1 label=\"a \\$5\" a=2 />\n", &CATALOG);
+    let card = doc.blocks().next().unwrap();
+    let read: Vec<_> = card.attributes().collect();
+    assert_eq!(
+        read,
+        [
+            ("a", Attribute::Word("1")),
+            ("label", Attribute::Text("a \\$5")),
+        ]
+    );
+}
+
+#[test]
 fn what_a_component_holds_keeps_its_titles_and_alignments() {
     let text = "- <card>\n  [l](u \"t\")\n\n  | a |\n  |--:|\n  | b |\n  </card>\n";
     let doc = parse_widgets(text, &CATALOG);

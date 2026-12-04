@@ -93,6 +93,8 @@ dollars are dollar signs by their look, and escapes them before the parser sees 
 | `$a$5`                         | Text: a digit right after the closing dollar.                                         |
 | `$x$`, `$\pi r^2$`, `a $b$, c` | Math.                                                                                 |
 | `$$…$$`                        | Display math, always.                                                                 |
+| `$$x$`                         | Text, the whole run: a run of dollars closes only with a run of its length, as a code span's backticks do. |
+| `<metric value="$5" />`        | As written: a tag is not prose, and its dollars are neither math nor escaped.         |
 | `\$`                           | A dollar sign, always. Inside a formula, `$a + \$b$`, it closes nothing.              |
 
 A formula does not reach across a blank line. Code is left exactly as written: `` `$HOME` `` and

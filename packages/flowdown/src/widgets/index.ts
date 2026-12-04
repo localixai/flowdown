@@ -18,6 +18,7 @@ import type { Extension, Node } from '../engine/types'
 import { checkCatalog, widgetTag, type Catalog, type WidgetSpec } from './catalog'
 import { inlineTagRule, spanRule, valueRule } from './inline'
 import { PRIMITIVES } from './primitives'
+import { createComponentReader } from './pieces'
 import { tagAttributes, type RawAttribute } from './tag'
 import { widgetPrompt, type WidgetPromptOptions } from './prompt'
 import { chosen, SECTION_PRIMITIVES, type WidgetSection } from './sections'
@@ -117,6 +118,7 @@ export function widgets(options: WidgetsOptions = {}): WidgetsExtension {
     logic: sections.has('logic'),
     inline: [...(colors ? [spanRule] : []), ...(values ? [valueRule] : []), inlineTagRule(inline)],
     transform: (root) => lower(root),
+    reader: createComponentReader,
     prompt: (prompt = {}) => widgetPrompt(own, { ...prompt, sections: [...sections] }),
   }
 }

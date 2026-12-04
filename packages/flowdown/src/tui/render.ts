@@ -329,6 +329,22 @@ const WRITTEN = new WeakMap<Node, string | null>()
 /** Rows already merged, kept by a view: they are handed out as they are. */
 const MERGED = new WeakSet<Line>()
 
+/** A row as merged, by the row: one a component kept from the last frame is merged once. */
+const MERGES = new WeakMap<Line, Line>()
+
+/** Each row a component drew, cut to a room, by the row: drawn again, it is cut as it was. */
+const EXACT = new WeakMap<Line, { room: number; rows: Line[] }>()
+
+const mergedOnce = (row: Line): Line => {
+  if (MERGED.has(row)) return row
+  let made = MERGES.get(row)
+  if (made === undefined) {
+    made = merged(row)
+    MERGES.set(row, made)
+  }
+  return made
+}
+
 /** A row's text and styles, as a key: two prefixes that draw alike read alike. */
 const signature = (line: Line | null): string =>
   line === null ? '-' : line.map((run) => `${run.text}\u0002${sgr(run.style)}`).join('\u0003')
@@ -879,7 +895,17 @@ class Renderer {
 
   /** `line` as it is, cut where the row ends: what is aligned by its columns, not by its words. */
   private exact(line: Line): void {
-    for (const row of fit(line, this.room())) {
+    const room = this.room()
+    if ((this.first ?? this.rest).length === 0 && this.rest.length === 0) {
+      // With nothing before it, a row a component kept from the last frame is cut as it was.
+      this.edges()
+      const was = EXACT.get(line)
+      const rows = was !== undefined && was.room === room ? was.rows : fit(line, room)
+      if (was === undefined || was.room !== room) EXACT.set(line, { room, rows })
+      for (const row of rows) this.emit(row)
+      return
+    }
+    for (const row of fit(line, room)) {
       const [first] = this.edges()
       this.emit([...first, ...row])
     }
@@ -920,7 +946,7 @@ const PLAIN_CODE = createCodeDrawer(null)
 export function drawFenceTitle(title: string, columns: number, labels: TerminalLabels): Line[] {
   const renderer = new Renderer(Math.max(MIN_WIDTH, Math.floor(columns)), labels, PLAIN_CODE, null)
   renderer.titled(title)
-  return renderer.rows.map((row) => (MERGED.has(row) ? row : merged(row)))
+  return renderer.rows.map(mergedOnce)
 }
 
 /**
@@ -959,5 +985,5 @@ export function drawBlock(
     components,
   )
   renderer.blocks(children(root))
-  return renderer.rows.map((row) => (MERGED.has(row) ? row : merged(row)))
+  return renderer.rows.map(mergedOnce)
 }

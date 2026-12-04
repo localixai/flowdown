@@ -114,6 +114,15 @@ blank line of the quote is followed by a block at its left edge. A quote with a 
 HTML, a form that takes what follows its marker (`[!STEPS]`, `[!TABS]`) or an attribution
 (`— Name`) is read whole. So is every list and quote on a page that passes its own extensions.
 
+A long component (a `<card>` with a whole reply in it, [Generative Markdown](widgets.md)) is one
+block as well, up to its closing tag, and is read the same way, in pieces of 8 of the blocks it
+holds. It is cut where a blank line is followed by a line at its left edge, and nothing reaches
+across: no fence or `$$` formula, no nested component, `{#each}` or `{#if}` and no HTML tag left
+open, no item of a list. A component whose first line is indented, or that holds a link
+definition, a footnote or a form (`[!NOTE]`), is read whole. In a terminal, the parts of a
+component that did not change keep their rows until a key, an action or a new declaration changes
+what they show, so a card that grows on every token draws its last part.
+
 In a terminal, a paragraph that grows is wrapped again from its last rows: the rows above the word
 being written are the rows it had.
 

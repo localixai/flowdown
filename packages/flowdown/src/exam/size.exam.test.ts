@@ -40,8 +40,17 @@ const BEFORE: Record<string, number> = {
   './quiz.css': 1.5,
 }
 
-/** What each may grow by: reading components and healing their tags costs every entry a little. */
-const GROWTH: Record<string, number> = { './prompt': 1, './styles.css': 0.3, './quiz.css': 0 }
+/**
+ * What each may grow by: reading components and healing their tags costs every entry a little.
+ * The terminal 0.3 KB more (owner, 2026-12-04): a long component streamed in pieces keeps each
+ * finished row's fitting and merging, which a smaller entry would have given up.
+ */
+const GROWTH: Record<string, number> = {
+  './prompt': 1,
+  './styles.css': 0.3,
+  './quiz.css': 0,
+  './tui': 2.8,
+}
 
 describe('size', () => {
   test('size: every entry of the package has a budget', () => {

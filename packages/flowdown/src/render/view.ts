@@ -367,6 +367,7 @@ export function createView(options: ViewOptions = {}): View {
   // A long list is read a piece of items at a time, as `<Markdown>` reads it.
   const lists = createListReader()
   const quotes = createQuoteReader()
+  const held = options.extensions?.find((extension) => extension.reader)?.reader?.()
   /** What the pieces were read with: another object when the passes or the definitions changed. */
   let scope: { stages: string; refs: References | undefined } = { stages: '', refs: undefined }
   const scopeNow = () =>
@@ -509,8 +510,9 @@ export function createView(options: ViewOptions = {}): View {
       ])
     }
     const parsed = (text: string) => parse(text, { extensions, refs })
+    // A long component (`<card>` holding a reply) is read so too; only a page's extensions make one.
     const list = ownList
-      ? null
+      ? (held?.read(open, closer, parsed, scopeNow()) ?? null)
       : (lists.read(open, closer, parsed, scopeNow()) ??
         quotes.read(open, closer, parsed, scopeNow()))
     if (list) {

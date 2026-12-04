@@ -26,7 +26,7 @@
  * the same markup, at every prefix.
  */
 import { parseContainerMarker, type ContainerKind } from '../dialect'
-import { scanLine, startScan } from '../engine/component'
+import { isOpen, openHtml, readHtml } from './html-open'
 import type { References } from '../engine/types'
 import { checked, continues, type Grown } from './continues'
 
@@ -76,8 +76,6 @@ const LONG_HTML: ReadonlyArray<readonly [RegExp, RegExp]> = [
   [/^ {0,3}<![A-Za-z]/, />/],
 ]
 const HTML_START = /^ {0,3}<[A-Za-z/!?]/
-const HTML_LINE = /^ {0,3}<[A-Za-z]/m
-const HTML_LINES = /^ {0,3}<([A-Za-z][\w:-]*)(?=[\s>/])/gm
 const FOOTNOTE_DEFINITION = /\[\^[^\]\s]{1,200}\]:/
 const LINK_DEFINITION = /^ {0,3}\[[^\]]+\]:/
 /** A line of a quote that may be a link definition written in it. */
@@ -91,7 +89,6 @@ const DEFINITION_OPENS = /^(?:[ \t]*\n)* {0,3}\[(?:[^\]\\]|\\[^])*\]:/
 /** An image alone, written out or as a definition may complete it: `![alt][label]`, `![alt]`. */
 const IMAGE_ONLY = /^!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])?$/
 const DOUBLE_DOLLAR = /(?<!\\)\$\$/g
-const VOID_TAGS = new Set(['area', 'br', 'col', 'embed', 'hr', 'img', 'input', 'source', 'wbr'])
 
 const whole = (markdown: string): MarkdownBlock[] => [{ source: markdown, offset: 0, line: 1 }]
 
@@ -367,41 +364,6 @@ function lineAt(text: string, at: number): string {
   return text.slice(at, end === -1 ? text.length : end)
 }
 
-/** Whether `raw` has a line that opens an HTML tag still open at its end. */
-function htmlOpen(raw: string): boolean {
-  // A comment left open takes whatever follows it.
-  if (raw.includes('<!--') && raw.split('<!--').length > raw.split('-->').length) return true
-  if (!HTML_LINE.test(raw)) return false
-  const tried = new Set<string>()
-  for (const opener of raw.matchAll(HTML_LINES)) {
-    const tag = opener[1]!.toLowerCase()
-    if (tried.has(tag) || VOID_TAGS.has(tag)) continue
-    tried.add(tag)
-    if (tagLeftOpen(raw.slice(opener.index), opener[1]!)) return true
-  }
-  return false
-}
-
-/**
- * Whether `name`, opened at the start of `raw`, is open at its end. In order: a closing tag with
- * nothing open is dropped, as the HTML parser drops it, and does not close the tag opened after it
- * (`<p>a</p></p><p>` leaves one open). A tag is read as the parser reads a component's: a `>` in
- * quotes or braces (`value={a > b}`, `onpress={(k) => …}`) does not end it.
- */
-function tagLeftOpen(raw: string, name: string): boolean {
-  const opens = new RegExp(`<${name}(?=[\\s>/])`)
-  let rest = raw
-  for (;;) {
-    const scan = startScan(name)
-    const end = scanLine(scan, rest)
-    if (end === -1) return scan.depth > 0 || scan.inTag === 1
-    rest = rest.slice(end)
-    const next = rest.search(opens)
-    if (next === -1) return false
-    rest = rest.slice(next)
-  }
-}
-
 /**
  * The pieces the scan cut (`starts`, offsets into `text`) joined into the blocks that must render
  * together: the offsets where a block starts. Read by the same grammar as the remark pass.
@@ -458,12 +420,6 @@ function group(
     while (++at < lines.length)
       if (closesFence(lines[at]!, run)) return lines.slice(at + 1).join('\n')
     return ''
-  }
-  /** The text of the pieces `from` up to `to` as HTML can be in it. */
-  const markup = (from: number, to: number): string => {
-    let out = ''
-    for (let piece = from; piece < to; piece += 1) out += markupOf(piece)
-    return out
   }
   const kindOf = (line: string): ContainerKind | null => {
     const quoted = QUOTE.exec(line)
@@ -575,6 +531,13 @@ function group(
   while (piece < count) {
     const from = piece
     piece += 1
+    // The block's pieces as HTML, each read once however far the block reaches.
+    const html = openHtml()
+    let read = from
+    const htmlOpenTo = (to: number): boolean => {
+      for (; read < to; read += 1) readHtml(html, markupOf(read))
+      return isOpen(html)
+    }
     // Whether the block has anything one parse leaves: definitions alone would be a block of
     // nothing, and a place between two blocks where one parse has none.
     let solid = !refs
@@ -589,7 +552,7 @@ function group(
       // before them, they open the first one.
       if (vanishes(piece) || (!solid && piece < count)) piece += 1
       // An HTML block whose tag closes further down.
-      else if (piece < count && htmlOpen(markup(from, piece))) piece += 1
+      else if (piece < count && htmlOpenTo(piece)) piece += 1
       else break
     }
 

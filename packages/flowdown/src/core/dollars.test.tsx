@@ -105,4 +105,23 @@ describe('single dollars pair by the pandoc rule', () => {
     // A formula does not reach across a blank line.
     expect(escapeLiteralDollars('$a\n\nb$')).toBe('\\$a\n\nb\\$')
   })
+
+  test('a tag is not prose: its dollars are left as written and pair with none outside it', () => {
+    expect(escapeLiteralDollars('Costs $5 <metric value="$5" label="a $x" />')).toBe(
+      'Costs \\$5 <metric value="$5" label="a $x" />',
+    )
+    expect(escapeLiteralDollars('<a title="$5">x</a> and $y')).toBe('<a title="$5">x</a> and \\$y')
+    // A `>` in braces does not end the tag.
+    expect(escapeLiteralDollars('<metric value={a > 1 ? "$1" : "$2"} />')).toBe(
+      '<metric value={a > 1 ? "$1" : "$2"} />',
+    )
+    // A tag still being written ends nothing: what follows it is prose.
+    expect(escapeLiteralDollars('<metric value="$5')).toBe('<metric value="\\$5')
+  })
+
+  test('a run of dollars with no closer is text, all of it, as a code span is', () => {
+    const html = render('a $$x$ b', { math })
+    expect(html).not.toContain('fd-math')
+    expect(html).toContain('a $$x$ b')
+  })
 })

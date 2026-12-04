@@ -66,7 +66,11 @@ const BUDGET: Record<string, number> = {
   // reads a tag's end as the parser does, so `onpress={(k) => …}` does not keep the rest of a
   // reply one block; and the healer holds a tag, a value or a colour back until it is whole
   // (`core/heal.ts`). Every entry that parses carries it; the attributes are read by `./widgets`.
-  '.': 40.4,
+  // 0.2 KB more since the splitter reads the HTML a block leaves open a piece at a time, each
+  // piece once (`core/html-open.ts`): reading it from the block's first line for every piece made
+  // a long `<card>` cubic to stream. A run of dollars with no closer is text (`$$x$`), and a
+  // tag's dollars are not escaped as prices (`core/dollars.ts`), as the Rust crate reads them.
+  '.': 40.6,
   // The renderer with no framework under it: as HTML text, on a page, as an element of the page's.
   // The code ranges of the sniffers, and on a page the copy of a selection, as for `.`.
   // And the pieces of a long list and a long quote, as for `.`.
@@ -74,9 +78,13 @@ const BUDGET: Record<string, number> = {
   // And a growing fence coloured a line at a time, as for `.`.
   // And a reply compared with the last one once a token, as for `.` (0.6 KB).
   // And components read by the parser and held back while written, as for `.` (1.8 KB).
-  './static': 35.4,
-  './dom': 37.5,
-  './element': 37.8,
+  // 0.2 KB more for the HTML a block leaves open read once a piece, and dollars, as for `.`.
+  './static': 35.6,
+  // 0.2 KB more for the HTML read once a piece and dollars, as for `.`, and the component reader
+  // a widgets extension hands the view (`Extension.reader`).
+  './dom': 37.7,
+  // 0.1 KB more, as for `./dom`.
+  './element': 37.9,
   // The renderer for a terminal: the parser, the dialect, and rows wrapped by their columns.
   // 2.4 KB more since a block that grows costs its end: a fence still being written is read
   // without parsing its block and drawn in pieces (`document/fence.ts`, 0.7 KB of it); a table is
@@ -97,7 +105,11 @@ const BUDGET: Record<string, number> = {
   // 2.4 KB more for components, as for `.`, drawn by a drawer the host passes (`components`,
   // `./widgets/tui`), whose rows a view keeps while nothing they were drawn from changed, and
   // coloured words in the hues every terminal has (`tui/render.ts`).
-  './tui': 49.8,
+  // 0.3 KB more for the HTML read once a piece and dollars, as for `.`, and for a long component
+  // streamed in pieces: the view takes the component reader of `./widgets` and keeps each
+  // finished row's fitting and merging by the row (`tui/render.ts`), so a token of a long card
+  // redraws its last part (2.2 s to 0.3 s for a 32 KB card), not the card.
+  './tui': 50.1,
   // Mermaid flowcharts and sequence diagrams drawn in a terminal, parsed, laid out and routed with
   // no dependency (`tui/diagram/`). An entry of its own, as `./highlight` is: a terminal that does
   // not draw diagrams does not load them. 31 KB more since it draws every kind Mermaid has that
@@ -115,13 +127,15 @@ const BUDGET: Record<string, number> = {
   // fence's code read as code to the cut and what the healer holds back, as for `.`. 0.6 KB more
   // for a reply compared with the last one once a token, as for `.`. 1.8 KB more for components,
   // as for `.`.
-  './document': 25.1,
+  // 0.2 KB more for the HTML read once a piece and dollars, as for `.`.
+  './document': 25.3,
   './engine': 14.8,
   // The plugin and the helpers; `extractHeadings` reads Markdown, so the parser is here too.
   // 0.1 KB more for a fence's code read as code to the cut, as for `.`. 0.2 KB more for the
   // splitter and the healer that take what a caller checked, as for `.`. 1.7 KB more for
   // components, as for `.`.
-  './remark': 22.7,
+  // 0.1 KB more for dollars, as for `.`.
+  './remark': 22.8,
   // Past 4.5 KB by twenty bytes: the check that a text continues the last one (`continues.ts`);
   // then 0.4 KB for the cut of a document with link definitions.
   // 0.1 KB more since the repair of an unfinished end reads from the item being written, and holds
@@ -165,13 +179,19 @@ const BUDGET: Record<string, number> = {
   // by sections, the expression language and the state a reply keeps, with no framework. 0.2 KB
   // of it shows a value a piece at a time and makes a builtin pay fuel for the list or text it
   // walks, so no value can build a text past the limit and no expression can run for seconds.
-  './widgets': 10.2,
+  // 1.9 KB more since a long component is read in pieces of 8 of its blocks, each piece once and
+  // kept while it stands (`widgets/pieces.ts`), as a long quote is: a token of a card that holds a
+  // whole reply reads its last piece, not the card.
+  './widgets': 12.1,
   // Its components in React, over the same state: the provider, layout, figures, inputs, forms.
   // It and the terminal's carry the expression language too, so they grew with it by 0.2 KB.
   './widgets/react': 10.5,
   // In a terminal: the drawer, the controls worked from the keyboard, the places the arrows
   // move between.
-  './widgets/tui': 15.7,
+  // 0.3 KB more since the parts of a stack keep their rows while nothing they were drawn from
+  // changed, and a row of columns draws each column once (`widgets-tui/draw.ts`): a `<row>` nested
+  // 5,000 deep drew each level twice, 2.3 s, now 32 ms.
+  './widgets/tui': 16.0,
   './widgets.css': 3,
 }
 

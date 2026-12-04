@@ -252,6 +252,8 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
 
   const lists = createListReader()
   const quotes = createQuoteReader()
+  /** A long component (`<card>` holding a reply) is read a piece at a time, by its extension. */
+  const held = options.extensions?.find((extension) => extension.reader)?.reader?.()
   /** The page's extensions may read a list whole: a long list is then parsed whole. */
   const ownList = (options.extensions?.length ?? 0) > 0
 
@@ -308,9 +310,10 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
             const parsed = (piece: string) => parse(piece, { extensions, refs: block.refs })
             // A long list is read a piece of items at a time: a token reads the last piece.
             const scope = scopeOf(block.refs)
+            // A long component is read so by its extension, which reads a list its own way.
             const tree =
               (ownList
-                ? null
+                ? held?.read(block.source, closer, parsed, scope, grown)
                 : (lists.read(block.source, closer, parsed, scope, grown) ??
                   quotes.read(block.source, closer, parsed, scope, grown))) ?? parsed(source)
             const keep = components?.memo?.begin()

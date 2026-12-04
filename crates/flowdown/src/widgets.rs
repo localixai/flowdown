@@ -7,6 +7,8 @@
 mod expand;
 pub(crate) mod tags;
 
+use std::collections::BTreeSet;
+
 use crate::inline::{self, Reads};
 use crate::tree::{Document, Kind, NONE, Span, pos};
 use crate::{blocks, cut};
@@ -36,10 +38,13 @@ pub enum Attribute<'d> {
     Flag,
 }
 
-/// A component's attributes in the order they are written, each its key and its value.
-#[derive(Clone, Copy, Debug)]
+/// A component's attributes in the order they are written, each its key and its value. A key
+/// written twice is the first one, as the npm package reads it.
+#[derive(Clone, Debug)]
 pub struct Attributes<'d> {
     rest: &'d str,
+    /// The keys given so far: a set, so a tag of many keys is read in time that grows with it.
+    seen: BTreeSet<&'d str>,
 }
 
 /// The palette a colour's hue is one of; a node keeps its place, from 1.
@@ -158,6 +163,18 @@ impl<'d> Iterator for Attributes<'d> {
     type Item = (&'d str, Attribute<'d>);
 
     fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            let (key, found) = self.read()?;
+            if self.seen.insert(key) {
+                return Some((key, found));
+            }
+        }
+    }
+}
+
+impl<'d> Attributes<'d> {
+    /// The next attribute as written, a key given before included.
+    fn read(&mut self) -> Option<(&'d str, Attribute<'d>)> {
         let text = self.rest.trim_start();
         self.rest = "";
         let key = text
@@ -202,15 +219,14 @@ impl<'d> Iterator for Attributes<'d> {
         self.rest = rest;
         Some((key, found))
     }
-}
 
-impl<'d> Attributes<'d> {
     /// The attributes of the opening tag `tag`, `<name …>`.
     pub(crate) fn of(tag: &'d str) -> Self {
         let tag = tag.trim_start().strip_prefix('<').unwrap_or_default();
         let name = tag.find(|c: char| c.is_whitespace() || c == '/' || c == '>');
         Self {
             rest: tag.get(name.unwrap_or(tag.len())..).unwrap_or_default(),
+            seen: BTreeSet::new(),
         }
     }
 }

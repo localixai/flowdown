@@ -40,15 +40,27 @@ export function framed(rows: Line[], width: number, edge: Style = DIM, centre = 
   const inner = Math.max(1, width - 4)
   const line = '─'.repeat(inner + 2)
   const out: Line[] = [[span(`╭${line}╮`, edge)]]
-  for (const row of rows)
-    out.push([
+  for (const row of rows) {
+    // A row kept from the last frame (a part of a card that grows) is framed as it was.
+    const was = FRAMED.get(row)
+    if (was !== undefined && was.inner === inner && was.edge === edge && was.centre === centre) {
+      out.push(was.row)
+      continue
+    }
+    const made = [
       span('│ ', edge),
       ...(centre ? centred(row, inner) : padded(row, inner)),
       span(' │', edge),
-    ])
+    ]
+    FRAMED.set(row, { inner, edge, centre, row: made })
+    out.push(made)
+  }
   out.push([span(`╰${line}╯`, edge)])
   return out
 }
+
+/** Each row framed last, by the row inside the frame. */
+const FRAMED = new WeakMap<Line, { inner: number; edge: Style; centre: boolean; row: Line }>()
 
 /**
  * Cells side by side, each `widths[i]` wide, `gap` columns apart; a cell shorter than the others

@@ -34,7 +34,12 @@ function inlineMath(state: InlineState): boolean {
     }
     at = end
   }
-  return false
+  if (size === 1) return false
+  // A run with no closer is text, all of it, as a code span's backticks are: `$$x$` is not a
+  // dollar sign before `$x$`.
+  state.push({ type: 'text', value: text.slice(pos, open) })
+  state.pos = open
+  return true
 }
 
 /** The inline rule of a formula. */

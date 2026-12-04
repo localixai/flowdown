@@ -563,9 +563,9 @@
       "react": "725b6b36mw",
       "stream": "25770fa5sb",
       "remark": "becb1315h5",
-      "tui": "c5606eec288",
-      "rich": "5c86a498mx",
-      "tui-rich": "a0e7ab0c13b"
+      "tui": "b635711a286",
+      "rich": "725b6b36mw",
+      "tui-rich": "6bc23f0213a"
     },
     "demo/review/basics.md": {
       "tree": "3c88d2e67r8",
