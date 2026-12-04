@@ -25,6 +25,7 @@ Every entry point and export of flowdown, and every prop of `<Markdown>`.
 | `@localix-ai/flowdown/stream`      | Completing a partial reply, without React.                                |                          |
 | `@localix-ai/flowdown/prompt`      | The instructions that teach a model the dialect. Plain text.              |                          |
 | `@localix-ai/flowdown/html`        | The raw HTML stage (reader and sanitizer).                                |                          |
+| `@localix-ai/flowdown/pictures`    | ` ```svg ` fences drawn as pictures, their SVG kept to what draws.        |                          |
 | `@localix-ai/flowdown/math`        | The math stage.                                                           | none                     |
 | `@localix-ai/flowdown/highlight`   | A highlighter for fenced code, built in.                                  |                          |
 | `@localix-ai/flowdown/mermaid`     | The diagram renderer, for a page that draws ` ```mermaid ` fences itself. | `mermaid`, loaded by you |
@@ -62,6 +63,7 @@ import '@localix-ai/flowdown/styles.css'
 | `html`         | `boolean \| StageOption<Extension>`     | `true`             | Raw HTML. `true` loads the reader the first time a document holds HTML and leaves the tags out until then; `html` from `@localix-ai/flowdown/html` reads it in the first render; `false` drops raw HTML. See [Security](security.md). |
 | `math`         | `StageOption<Extension>`                | `null`             | Typeset `$…$`, `$$…$$` and ` ```math `: `@localix-ai/flowdown/math`, or a loader for it. See [Math](math.md). |
 | `mermaid`      | `boolean \| MermaidLoader \| null`      | `null`             | Draw ` ```mermaid ` fences: `true` with the built-in diagrams, or a loader such as `() => import('mermaid')`. See [Diagrams](diagrams.md). |
+| `pictures`     | `boolean \| StageOption<Pictures>`      | `false`            | Draw ` ```svg ` fences as pictures, kept to what draws and shown as an image. `true` fetches `@localix-ai/flowdown/pictures` with the first one; `pictures` from it draws them in the first render. See [Diagrams](diagrams.md#pictures). |
 | `highlight`    | `Highlighter \| null`                   | `null`             | Highlight fenced code. See [Highlighting](highlighting.md). |
 | `labels`       | `LabelOverrides`                        | `DEFAULT_LABELS`   | The words the renderer adds, for another language. See [Components](components.md#labels). |
 | `urlTransform` | `UrlTransform \| null`                  | `defaultUrlTransform` | Rewrite or refuse a link or image URL. See [Security](security.md#links-and-images). |
@@ -139,9 +141,10 @@ See [Other targets](targets.md).
 | `drawDiagram(source, columns)`           | `/tui/diagram`. A Mermaid diagram as rows, or null: `diagrams`.                                           |
 
 The options of `/static`, `/dom` and `/element` are the props of `<Markdown>` that are not React's:
-`extensions`, `headingIds`, `html`, `math`, `highlight`, `labels`, `urlTransform`, `className`,
-`unstyled`, `caret`, and `components`, `diagram` and `tree` for drawing of your own. `html` and
-`math` take the extension itself (`import { html } from '@localix-ai/flowdown/html'`), not a loader.
+`extensions`, `headingIds`, `html`, `math`, `pictures`, `highlight`, `labels`, `urlTransform`,
+`className`, `unstyled`, `caret`, and `components`, `diagram` and `tree` for drawing of your own. `html`,
+`math` and `pictures` take the entry's export itself (`import { html } from '@localix-ai/flowdown/html'`),
+not a loader.
 
 ## `@localix-ai/flowdown/document`, `/engine`
 
@@ -205,12 +208,13 @@ See [Prompting](prompting.md).
 
 | Export                                   | What it is                                                              |
 | ---------------------------------------- | ----------------------------------------------------------------------- |
-| `answerFormatPrompt(options?)`           | The section that teaches the dialect. Options: `header`, `math`, `diagrams`. |
+| `answerFormatPrompt(options?)`           | The section that teaches the dialect. Options: `header`, `math`, `diagrams`, `pictures`. |
 | `answerFormsPrinciple(header?)`          | Its first line alone, for a system prompt's leading rules.              |
 | `ANSWER_FORMAT_HEADER`                   | `'# Answer formatting'`.                                                |
 | `ANSWER_FORM_EXAMPLES`                   | The examples, as arrays of lines.                                       |
 | `CALLOUT_KINDS`, `DIAGRAM_KINDS`         | The callout kinds and the Mermaid diagram kinds, for a prompt of your own. |
 | `DIAGRAM_FENCE_LANGUAGE`, `TREE_FENCE_LANGUAGE` | `'mermaid'` and `'tree'`.                                         |
+| `PICTURE_FENCE_LANGUAGE`                 | `'svg'`.                                                                |
 | `AnswerFormatOptions`                    | The options' type.                                                      |
 | `composePrompt(...parts)`                 | Sections joined into one system prompt: empty parts skipped, a line an earlier part said once not said again. |
 
@@ -223,6 +227,17 @@ See [Prompting](prompting.md).
 It is its own entry, fetched only when a document holds HTML, and it brings every HTML5 character
 reference with it (`&nrarr;`); the main entry knows the 253 of HTML 4 and fetches the rest when a
 document uses one.
+
+## `@localix-ai/flowdown/pictures`
+
+| Export                     | What it is                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `pictures`                 | What draws a ` ```svg ` fence, for `<Markdown pictures>` and the other web targets. |
+| `readPicture(source)`      | A fence's text as a picture: `{ done: true, svg, title, width, height }`, `{ done: false, width, height }` while it is being written, or `null` (code). |
+| `PICTURE_MAX_SOURCE`       | 16 KB: a longer fence is code.                                                   |
+
+Types: `Pictures`, `Picture`, `PartialPicture`, `PictureReading`. See [Diagrams](diagrams.md#pictures)
+and [Security](security.md#pictures).
 
 ## `@localix-ai/flowdown/math`
 

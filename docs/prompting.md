@@ -100,11 +100,12 @@ answerFormatPrompt({
   header: '## Formatting', // the section's heading line; '# Answer formatting' by default
   math: true, // mention $…$ math
   diagrams: true, // teach ```mermaid diagrams and the kinds that draw well
+  pictures: true, // teach a small ```svg schematic, for a page with <Markdown pictures>
 })
 ```
 
 > [!IMPORTANT] Turn features on in both places
-> `math` and `diagrams` are off in the prompt for the same reason they are off in `<Markdown>`. A
+> `math`, `diagrams` and `pictures` are off in the prompt for the same reason they are off in `<Markdown>`. A
 > model told about diagrams the page does not draw shows the reader Mermaid source; a page that
 > draws diagrams the model was not told about never receives one. Pass the same choice to both:
 >

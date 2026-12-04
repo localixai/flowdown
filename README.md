@@ -129,7 +129,7 @@ React.
 Each target's options are in [other targets](https://flowdown.localix.ai/docs/targets). Further entries
 give you the pieces for a renderer of your own: the parser (`/engine`), a growing reply as blocks
 (`/document`), a remark plugin (`/remark`), the prompt (`/prompt`), code, math and diagrams
-(`/highlight`, `/math`, `/mermaid`), and questions and flash cards a reader answers (`/quiz`,
+(`/highlight`, `/math`, `/mermaid`), a model's own small schematics (`/pictures`), and questions and flash cards a reader answers (`/quiz`,
 `/quiz/react`). [The API](https://flowdown.localix.ai/docs/api) lists them all.
 
 ## In Rust

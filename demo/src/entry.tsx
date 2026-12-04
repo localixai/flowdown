@@ -50,6 +50,7 @@ function Scene() {
               math={math}
               html={html}
               mermaid
+              pictures
               highlight={highlight}
               {...(lesson ? { extensions: lessonExtensions, components: lessonComponents } : {})}
             >

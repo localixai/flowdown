@@ -74,7 +74,10 @@ const BUDGET: Record<string, number> = {
   // parser asks the extension where a tag it reads as an assignment ends (`engine/blocks.ts`,
   // `Extension.tags`): one `<metric …>` or `<let rate = a > 0 ? b : 0 />` a model wrote took the
   // rest of a reply, its card drawn with nothing in it. The splitter (`./stream`) carries none of it.
-  '.': 40.8,
+  // 0.1 KB more since `<Markdown pictures>` draws a ```svg fence: the check that a document holds
+  // one, which fetches `./pictures` (`react/pictures.ts`), and the fence kept from code meanwhile.
+  // The reader itself is that entry's, fetched on demand.
+  '.': 40.9,
   // The renderer with no framework under it: as HTML text, on a page, as an element of the page's.
   // The code ranges of the sniffers, and on a page the copy of a selection, as for `.`.
   // And the pieces of a long list and a long quote, as for `.`.
@@ -157,9 +160,15 @@ const BUDGET: Record<string, number> = {
   // as the parser does (see `.`).
   './stream': 6.4,
   // 0.1 KB more for `composePrompt`, which joins this prompt with the widgets' and a host's own.
-  './prompt': 2.1,
+  // 0.3 KB more for `pictures: true`, the two lines that teach a ```svg picture: what to draw,
+  // and how to draw it so it is recognised (a real outline, landmarks, the true side, a label
+  // that fits), which real models' drawings needed.
+  './prompt': 2.4,
   // The HTML reader and sanitizer, and every HTML5 character reference (11.7 KB of it).
   './html': 16.5,
+  // A ```svg fence as a picture: its SVG read and kept to what draws, and the figure it is shown
+  // in. `<Markdown pictures>` fetches it with a document's first picture.
+  './pictures': 2.4,
   // Formulas as MathML, `@localix-ai/math`, built in: the parser, the symbols, the writer. It was
   // a 1.5 KB setup of KaTeX, an optional peer that added 75 KB and its stylesheet on demand; the
   // math font is `math.css`'s (80 KB, and 37.5 KB of letters only when `\mathbb` shows).
@@ -173,7 +182,9 @@ const BUDGET: Record<string, number> = {
   // diagram and draws its SVG, which is counted on demand, not here.
   './mermaid': 3.2,
   // Past 5 KB since a drawn diagram has a toolbar and an enlarged viewer (`diagram.css`).
-  './styles.css': 5.5,
+  // 0.2 KB more for pictures beside the text, their box while written and their caption
+  // (`picture.css`).
+  './styles.css': 5.8,
   // Questions in the text: the forms read from a fence, checked, said for a model. It holds the
   // parser to read a fence's body, as `./engine` does, and so grew with it (components, see `.`).
   // 0.2 KB more for components that hold nothing, as for `.`.

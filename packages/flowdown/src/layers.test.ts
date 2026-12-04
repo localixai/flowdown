@@ -28,6 +28,8 @@ const MAY_IMPORT: Record<string, string[]> = {
   render: ['engine', 'core', 'document', 'dialect.ts'],
   // Extensions a page passes in: they know the tree, never a target.
   html: ['engine'],
+  // A ```svg fence as a picture: its SVG read and drawn with any target's factory.
+  pictures: ['engine', 'render'],
   math: ['engine', 'core'],
   highlight: [],
   // Questions in the text: the forms and their answers, then their drawing in React.
@@ -43,7 +45,17 @@ const MAY_IMPORT: Record<string, string[]> = {
   browser: [],
   dom: ['engine', 'render', 'browser'],
   element: ['dom'],
-  react: ['engine', 'core', 'document', 'render', 'browser', 'dialect.ts', 'html', 'mermaid'],
+  react: [
+    'engine',
+    'core',
+    'document',
+    'render',
+    'browser',
+    'dialect.ts',
+    'html',
+    'mermaid',
+    'pictures',
+  ],
   mermaid: ['core', 'render', 'browser', 'react'],
   // Entries.
   'index.ts': ['engine', 'core', 'react', 'mermaid'],
@@ -72,6 +84,7 @@ const NO_PAGE = [
   'document',
   'render',
   'html',
+  'pictures',
   'math',
   'highlight',
   'quiz',

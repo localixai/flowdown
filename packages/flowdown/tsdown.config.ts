@@ -19,6 +19,7 @@ export default defineConfig({
     stream: 'src/stream.ts',
     'prompt/index': 'src/prompt/index.ts',
     'html/index': 'src/html/index.ts',
+    'pictures/index': 'src/pictures/index.ts',
     'math/index': 'src/math/index.ts',
     'highlight/index': 'src/highlight/index.ts',
     'mermaid/index': 'src/mermaid/index.ts',

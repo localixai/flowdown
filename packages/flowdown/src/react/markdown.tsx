@@ -10,7 +10,7 @@ import { grownOf } from '../document/grown'
 import type { KeptNode } from '../render/tree'
 import { parse } from '../engine'
 import { flowdownDialect } from '../core/remark-answer-blocks'
-import { DIAGRAM_FENCE_LANGUAGE } from '../dialect'
+import { DIAGRAM_FENCE_LANGUAGE, PICTURE_FENCE_LANGUAGE } from '../dialect'
 import { addEntities, hasAllEntities } from '../engine/entities'
 import type { Extension, Node, References } from '../engine/types'
 import type { Grown } from '../core/continues'
@@ -30,7 +30,9 @@ import { FileTree } from './file-tree'
 import { LabelsContext, mergeLabels, type LabelOverrides } from './labels'
 import { defaultUrlTransform, type UrlTransform } from '../engine/url'
 import { draw, drawTree, type BlockOptions } from './draw'
-import type { Components, RenderOptions } from './render'
+import type { Pictures } from '../render/view'
+import { react, type Components, type RenderOptions } from './render'
+import { loadPictures, usesPictures } from './pictures'
 import { useStage, type StageOption } from './use-stage'
 import { Table } from './table'
 import { TableRows, tableRows } from './table-rows'
@@ -82,6 +84,15 @@ export interface MarkdownProps {
    * that engine instead. Off by default: they show as code.
    */
   mermaid?: boolean | MermaidLoader | null
+  /**
+   * Draw ```svg fences as pictures: a small schematic a model wrote by hand, kept to what draws
+   * (no script, no link, nothing loaded) and shown as an image, a small one beside the text after
+   * it. `true` fetches `@localix-ai/flowdown/pictures` the first time a document holds one, and
+   * draws nothing in its place until then; pass `pictures` from it to have them in the first
+   * render (a server). Off by default: they show as code. Teach it with
+   * `answerFormatPrompt({ pictures: true })`.
+   */
+  pictures?: boolean | StageOption<Pictures>
   /** Highlight fenced code: `@localix-ai/flowdown/highlight`, or your own. Off by default. */
   highlight?: Highlighter | null
   /** The words the renderer adds (callout names, button labels), for a page in another language. */
@@ -152,10 +163,14 @@ function OwnDiagram({
 
 /**
  * The elements a document is drawn with: the dialect's (callouts, tabs, code blocks), then the
- * page's. The two fences that are not code (```mermaid, ```tree) are drawn by `special`, outside
- * both `pre` and `code`, so a page's own code block never receives a diagram.
+ * page's. The fences that are not code (```mermaid, ```tree, and ```svg with `pictures`) are drawn
+ * by `special`, outside both `pre` and `code`, so a page's own code block never receives a diagram.
  */
-export function buildComponents(overrides: MarkdownComponents | undefined): {
+export function buildComponents(
+  overrides: MarkdownComponents | undefined,
+  /** What draws a ```svg fence: null draws it as code, `'loading'` nothing until it is here. */
+  pictures: Pictures | 'loading' | null = null,
+): {
   components: Components
   special: RenderOptions['special']
 } {
@@ -171,7 +186,11 @@ export function buildComponents(overrides: MarkdownComponents | undefined): {
       ...elements,
     } as Components,
     special: (language, source) =>
-      language === DIAGRAM_FENCE_LANGUAGE ? (
+      language === PICTURE_FENCE_LANGUAGE ? (
+        pictures === null ? undefined : pictures === 'loading' ? null : (
+          pictures.draw(react, source)
+        )
+      ) : language === DIAGRAM_FENCE_LANGUAGE ? (
         PageDiagram ? (
           <OwnDiagram as={PageDiagram} source={source} />
         ) : (
@@ -221,6 +240,8 @@ const Block = memo(
       fence.language !== 'tree' &&
       // A `math` fence is a formula where the page typesets math, and code where it does not.
       !(fence.language === 'math' && options.extensions?.some((stage) => stage.name === 'math')) &&
+      // A picture is read from its text as it grows: a box of its size until it is whole.
+      !(fence.language === PICTURE_FENCE_LANGUAGE && options.pictures) &&
       // A fence an extension draws its own way is drawn so while it is written, told by
       // `GrowingFence` that it is not finished: a quiz shows its questions, inert, not its source.
       !(fence.language !== undefined && claimed(options.extensions, fence.language))
@@ -384,6 +405,7 @@ export function Markdown({
   html = true,
   math: mathOption = null,
   mermaid = null,
+  pictures = false,
   highlight = null,
   labels,
   urlTransform,
@@ -421,9 +443,17 @@ export function Markdown({
   // A name outside the common ones shows as written until the whole table is there.
   const entities = useStage(loadEntities, !hasAllEntities() && usesRareEntity(blocks))
   const labelValue = useMemo(() => mergeLabels(labels), [labels])
+  // What draws pictures, fetched with the first ```svg fence; until then the fence draws nothing.
+  const pictureStage = useStage(
+    pictures === true ? loadPictures : pictures === false ? null : pictures,
+    pictures !== false && pictures !== null && usesPictures(blocks),
+  )
+  const drawsPictures = Boolean(pictures)
+  const pictureState = drawsPictures ? (pictureStage ?? 'loading') : null
   const options = useMemo<BlockOptions>(
     () => ({
-      ...buildComponents(components),
+      ...buildComponents(components, pictureState),
+      pictures: drawsPictures,
       labels: labelValue,
       // Raw HTML is made into elements last, so every pass before it sees the text as written.
       extensions: [
@@ -441,7 +471,7 @@ export function Markdown({
     }),
     // `entities` is here so that blocks are read again once every name can be decoded.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [htmlStage, math, urlTransform, components, extensions, entities, labelValue],
+    [htmlStage, math, urlTransform, components, extensions, entities, labelValue, pictureState],
   )
   const context = useMemo<RenderContext>(() => {
     if (mermaid) setMermaidLoader(mermaid === true ? builtInDiagrams : mermaid)

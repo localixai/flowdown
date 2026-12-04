@@ -531,6 +531,24 @@
       "rich": "5e952a2a3qm",
       "tui-rich": "13db4d1bs3"
     },
+    "demo/scenes/picture.md": {
+      "tree": "65bd56c67ey",
+      "react": "c23b35084m5",
+      "stream": "d6d84156aen",
+      "remark": "e2c412e038c",
+      "tui": "b863b82067z",
+      "rich": "40dc16bb84m",
+      "tui-rich": "8550b99338v"
+    },
+    "demo/scenes/play.md": {
+      "tree": "2bb83d601h3",
+      "react": "c76f0d33lk",
+      "stream": "ea92b4871a9",
+      "remark": "14dce34e6s",
+      "tui": "a7a9bbeb1s1",
+      "rich": "c76f0d33lk",
+      "tui-rich": "5085605dvs"
+    },
     "demo/scenes/sources.md": {
       "tree": "4a7b4c843sj",
       "react": "f30d371820p",
@@ -548,6 +566,15 @@
       "tui": "504085c0y8",
       "rich": "1cb28fdb1x0",
       "tui-rich": "601b47b1g2"
+    },
+    "demo/scenes/tour.md": {
+      "tree": "73e991fabkj",
+      "react": "ad1c309b8iu",
+      "stream": "e0f0933dhb3",
+      "remark": "3341ce6c2hu",
+      "tui": "74e4a3bf5c9",
+      "rich": "d2c4786c8w0",
+      "tui-rich": "e844daf72kd"
     },
     "demo/scenes/viewer.md": {
       "tree": "91668a47uj",
@@ -674,24 +701,6 @@
       "tui": "5bd9f30a2683",
       "rich": "f0a545a1yle",
       "tui-rich": "6215023fq3n"
-    },
-    "demo/scenes/play.md": {
-      "tree": "2bb83d601h3",
-      "react": "c76f0d33lk",
-      "stream": "ea92b4871a9",
-      "remark": "14dce34e6s",
-      "tui": "a7a9bbeb1s1",
-      "rich": "c76f0d33lk",
-      "tui-rich": "5085605dvs"
-    },
-    "demo/scenes/tour.md": {
-      "tree": "73e991fabkj",
-      "react": "ad1c309b8iu",
-      "stream": "e0f0933dhb3",
-      "remark": "3341ce6c2hu",
-      "tui": "74e4a3bf5c9",
-      "rich": "d2c4786c8w0",
-      "tui-rich": "e844daf72kd"
     }
   },
   "seeded": {

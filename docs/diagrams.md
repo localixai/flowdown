@@ -176,6 +176,51 @@ const components: MarkdownComponents = {
 }
 ```
 
+## Pictures
+
+A small schematic explains some answers better than words: where a muscle is, which port on a
+device, how a room is laid out. A model draws one as hand-written SVG in a ` ```svg ` fence. Pass
+`pictures` to draw it, and teach it with `answerFormatPrompt({ pictures: true })`; without it the
+fence is code, as it is on GitHub.
+
+```tsx
+<Markdown pictures>{text}</Markdown>
+```
+
+Pictures are drawn by `@localix-ai/flowdown/pictures`, fetched the first time a document
+holds one; until it is there the fence draws nothing. On a server, and for `renderToHtml`, `mount`
+and `defineMarkdownElement`, pass the entry itself, as `html` takes `@localix-ai/flowdown/html`:
+
+```ts
+import { pictures } from '@localix-ai/flowdown/pictures'
+
+renderToHtml(reply, { pictures }) // or <Markdown pictures={pictures}> on a server
+```
+
+````markdown
+```svg
+<svg viewBox="0 0 170 210" width="116">
+  <path d="M85 49 L59 64 L62 108 L85 91Z" fill="#dc5353" fill-opacity=".85"/>
+  <text x="85" y="200" font-size="10" text-anchor="middle" fill="currentColor">Back view</text>
+</svg>
+```
+````
+
+The SVG is read by flowdown's own code and kept to what draws: shapes, text, gradients and clip
+paths, with their geometry and paint (see [Security](security.md#pictures)). It is shown as an
+`<img>`, `figure.fd-picture`, with its `<title>` as the caption when it has one. Text in
+`currentColor` takes the reply's text colour, light or dark.
+
+| Situation                          | Shown                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| No `pictures`                      | The source, as code.                                                      |
+| The fence is still being written   | A quiet box of the picture's size, never the half-written SVG.            |
+| 240 px wide or less                | Beside the text after it, at the start of the line; above it on a phone.  |
+| Wider                              | A block of its own, centred, scaled down to the column.                   |
+| Not one well-formed SVG, or over 16 KB | The source, as code.                                                  |
+
+Code, tables, rules, diagrams and the next picture start below a picture beside the text.
+
 ## Trees are not diagrams
 
 A ` ```tree ` fence draws a directory layout without Mermaid; see [Syntax](syntax.md). It needs no

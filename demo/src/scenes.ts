@@ -20,6 +20,7 @@ import mathScene from '../scenes/math.md' with { type: 'text' }
 import sources from '../scenes/sources.md' with { type: 'text' }
 import steps from '../scenes/steps.md' with { type: 'text' }
 import viewer from '../scenes/viewer.md' with { type: 'text' }
+import picture from '../scenes/picture.md' with { type: 'text' }
 
 /** A scene file is the question, a line `---`, then the reply. */
 function scene(source: string) {
@@ -35,6 +36,8 @@ export const scenes: Record<string, { question: string; reply: string }> = {
   sources: scene(sources),
   viewer: scene(viewer),
   math: scene(mathScene),
+  // A real model's answer with a schematic it drew itself in a ```svg fence.
+  picture: scene(picture),
   lesson: scene(lesson),
   water: scene(water),
   // A reply worked by the pointer: a question answered, a slider dragged, a button pressed.

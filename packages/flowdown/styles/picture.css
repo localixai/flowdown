@@ -1,0 +1,58 @@
+/* ─── Pictures (```svg, drawn with `pictures`: `pictures/figure.ts`) ───
+   A small schematic stands at the start of the text after it, which flows beside it as beside a
+   figure in a book; a wide one is a block, centred as a diagram is. What must keep the whole width
+   (code, a table, a rule, a diagram, the next picture) starts below a picture beside it. */
+.flowdown .fd-picture {
+  margin: 0.8rem 0;
+}
+.flowdown .fd-picture-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.flowdown .fd-picture[data-place='side'] {
+  float: inline-start;
+  max-width: 40%;
+  margin-block: 0.35rem 0.75rem;
+  margin-inline: 0 1.25rem;
+}
+.flowdown .fd-picture[data-place='side'] .fd-picture-image {
+  margin-inline: 0;
+}
+/* While its fence is written: a quiet box of the picture's size, so nothing moves when it lands. */
+.flowdown .fd-picture[data-state='drawing'] .fd-picture-image {
+  border-radius: var(--fd-radius-small);
+  background: var(--fd-veil);
+}
+.flowdown .fd-picture-caption {
+  margin-top: 0.35rem;
+  text-align: center;
+  font-size: 0.85em;
+  color: var(--fd-fg-faint);
+}
+/* Lists and plain quotes beside a picture keep their markers and rule clear of it. At no
+   specificity, so a form's own `display` (steps, a callout's grid) still wins. */
+:where(.flowdown > .fd-picture[data-place='side'] ~ :is(ul, ol, blockquote)) {
+  display: flow-root;
+}
+.flowdown
+  > .fd-picture[data-place='side']
+  ~ :is(pre, table, hr, .fd-code, .fd-table, .fd-diagram, .fd-tabs, .fd-tree, .fd-picture) {
+  clear: both;
+}
+/* The reply holds a picture taller than the text beside it, rather than letting it hang into
+   what follows the reply on the page. */
+.flowdown:has(> .fd-picture[data-place='side'])::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+/* A column too narrow to share: the picture stands above the text. */
+@media (max-width: 30rem) {
+  .flowdown .fd-picture[data-place='side'] {
+    float: none;
+    max-width: 100%;
+    margin: 0.8rem 0;
+  }
+}

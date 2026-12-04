@@ -20,6 +20,8 @@ export interface BlockOptions {
   ownList: boolean
   /** The names of a task list's boxes. */
   labels?: RenderOptions['labels']
+  /** ```svg fences are pictures (`<Markdown pictures>`): one still being written is not code. */
+  pictures?: boolean
 }
 
 /** A tree drawn, read already: a long list read in pieces (`document/list.ts`). */

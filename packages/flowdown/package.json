@@ -72,6 +72,7 @@
     "./stream": "./dist/stream.js",
     "./prompt": "./dist/prompt/index.js",
     "./html": "./dist/html/index.js",
+    "./pictures": "./dist/pictures/index.js",
     "./math": "./dist/math/index.js",
     "./highlight": "./dist/highlight/index.js",
     "./mermaid": "./dist/mermaid/index.js",

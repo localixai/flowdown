@@ -1,8 +1,8 @@
 ---
 title: Security
 description:
-  What flowdown does with untrusted text by default — raw HTML, links, images, code, formulas
-  and diagrams — and where to tighten it.
+  What flowdown does with untrusted text by default — raw HTML, links, images, code, formulas,
+  diagrams and pictures — and where to tighten it.
 ---
 
 # Security
@@ -105,6 +105,28 @@ characters escaped, and the SVG holds no script, no event handler, no link, no `
 markup and handlers in labels and check none comes out. Mermaid itself, when you pass its loader
 instead, runs with `securityLevel: 'strict'`: HTML in labels is encoded as text, and `click`
 handlers are off.
+
+## Pictures
+
+With `pictures`, a ` ```svg ` fence is a picture a model wrote by hand. Its SVG never reaches the
+page as markup. flowdown reads it with its own parser and writes it out again, keeping only:
+
+- **Elements:** `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`,
+  `text`, `tspan`, `title`, `desc`, `defs`, `linearGradient`, `radialGradient`, `stop`,
+  `clipPath`, `mask`, and `use` when it points inside the picture. Any other element (`script`,
+  `foreignObject`, `style`, `a`, `image`, `animate`, `set`) is dropped with all it holds.
+- **Attributes:** geometry and paint (`d`, `x`, `fill`, `stroke-width`, `transform`, `viewBox`,
+  `font-size`, `stop-color`, `id` and the like). Every `on…` handler, `style`, `class` and any
+  attribute not on the list is dropped.
+- **References:** an `href` only to `#an-id` of the picture; a `url()` only as `url(#an-id)`; a
+  value with a backslash, which CSS could read as an escaped `url(`, is dropped.
+
+A DOCTYPE, an entity declaration, a CDATA section, markup that is not well-formed and a fence over
+16 KB are not pictures: they show as code. Only XML's own references are read (`&amp;`, `&#176;`);
+any other name stays text. The result is drawn as an `<img>` from a `data:` URL,
+which runs no script and loads nothing from outside even if something were left. That image is
+written by flowdown, not by the reply: `urlTransform` still refuses `data:` in a reply's own
+images. `src/pictures/svg.test.ts` holds each of these.
 
 ## What it does not replace
 

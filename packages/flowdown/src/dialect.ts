@@ -170,6 +170,12 @@ export function parseContainerMarker(text: string): ContainerMarker | null {
  */
 export const TREE_FENCE_LANGUAGE = 'tree'
 
+/**
+ * Fence language whose body is a small hand-written SVG, drawn as a picture where the page asked
+ * for pictures and shown as code elsewhere (GitHub, a terminal).
+ */
+export const PICTURE_FENCE_LANGUAGE = 'svg'
+
 const FENCE_TITLE = /(?:^|\s)(?:title|filename|file)=(?:"([^"]*)"|'([^']*)'|(\S+))/
 const FENCE_PATH = /^[\w@.\-/\\[\]()]*[\w)\]]\.[A-Za-z0-9]+$/
 

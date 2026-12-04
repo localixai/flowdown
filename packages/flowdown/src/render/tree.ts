@@ -2,7 +2,7 @@
  * A Markdown tree as elements, for any target that has elements: the one place that says which
  * tag a node becomes, what a task list or a footnote is made of, and which URL is let through.
  */
-import { DIAGRAM_FENCE_LANGUAGE, TREE_FENCE_LANGUAGE } from '../dialect'
+import { DIAGRAM_FENCE_LANGUAGE, PICTURE_FENCE_LANGUAGE, TREE_FENCE_LANGUAGE } from '../dialect'
 import { normalizeUri } from '../engine/entities'
 import type { Node } from '../engine/types'
 import type { UrlTransform } from '../engine/url'
@@ -19,7 +19,10 @@ export interface RenderOptions<E, C> {
   offset: number
   /** Ids for the headings, by where each starts in the document. */
   headingIds: ReadonlyMap<number, string> | null
-  /** A ```mermaid or ```tree fence, drawn by the page that asked for one. */
+  /**
+   * A ```mermaid, ```tree or ```svg fence, drawn by the page that asked for one; undefined draws
+   * it as code.
+   */
   special: (language: string, source: string) => E | undefined
   /** The names of a task list's boxes; the English ones when left out. */
   labels?: Pick<MarkdownLabels, 'taskDone' | 'taskOpen'> | undefined
@@ -309,7 +312,11 @@ export const createRenderer =
           return
         case 'code': {
           const language = node.lang
-          if (language === DIAGRAM_FENCE_LANGUAGE || language === TREE_FENCE_LANGUAGE) {
+          if (
+            language === DIAGRAM_FENCE_LANGUAGE ||
+            language === TREE_FENCE_LANGUAGE ||
+            language === PICTURE_FENCE_LANGUAGE
+          ) {
             const drawn = options.special(language, (node.value ?? '').replace(/\n$/, ''))
             if (drawn !== undefined) {
               out.push(drawn)

@@ -5,7 +5,7 @@
  */
 import { parseFileTree, type TreeRow } from '../core/file-tree-parse'
 import { flowdownDialect } from '../core/remark-answer-blocks'
-import { DIAGRAM_FENCE_LANGUAGE } from '../dialect'
+import { DIAGRAM_FENCE_LANGUAGE, PICTURE_FENCE_LANGUAGE } from '../dialect'
 import { createDocument, usesHtml, usesMath, type MarkdownBlock } from '../document'
 import {
   createCutter,
@@ -19,7 +19,7 @@ import { TABLE_ROWS, tableRows } from '../document/table'
 import { parse } from '../engine'
 import type { Extension, Node, References } from '../engine/types'
 import { defaultUrlTransform, type UrlTransform } from '../engine/url'
-import type { Props } from './factory'
+import type { Factory, Props } from './factory'
 import { mergeLabels, type LabelOverrides, type MarkdownLabels } from './labels'
 import { type KeptNode, createRenderer } from './tree'
 import * as views from './views'
@@ -34,6 +34,11 @@ export interface ViewOptions {
   diagram?: (source: string, growing: boolean) => VNode
   /** Your own drawing of a ```tree fence. */
   tree?: (source: string) => VNode
+  /**
+   * Draw ```svg fences as pictures: `pictures` from `@localix-ai/flowdown/pictures`. Without it
+   * they show as code.
+   */
+  pictures?: Pictures | null
   /** Your own syntax, after the dialect's (`Extension`). */
   extensions?: Extension[]
   /** Give headings ids (`setup`, `setup-1`) to link to. */
@@ -60,6 +65,15 @@ export interface ViewOptions {
   idPrefix?: string
   /** The page the view is drawn on: with one, its tabs, trees and buttons answer the reader. */
   host?: ViewHost
+}
+
+/**
+ * What draws a ```svg fence as a picture, for any target: `pictures` from
+ * `@localix-ai/flowdown/pictures`, an entry of its own so a page that draws none does not carry it.
+ */
+export interface Pictures {
+  /** The figure for a fence's text, or undefined when the text is no picture: it stays code. */
+  draw<E, C>(f: Factory<E, C>, source: string): E | undefined
 }
 
 /**
@@ -325,14 +339,16 @@ export function createView(options: ViewOptions = {}): View {
     ...own,
   }
 
-  const special = (language: string, source: string): VNode =>
-    language === DIAGRAM_FENCE_LANGUAGE
-      ? pageDiagram
-        ? pageDiagram(source, growing)
-        : views.diagramSource(vnode, source, null, false)
-      : pageTree
-        ? pageTree(source)
-        : treeOf(source)
+  const special = (language: string, source: string): VNode | undefined =>
+    language === PICTURE_FENCE_LANGUAGE
+      ? options.pictures?.draw(vnode, source)
+      : language === DIAGRAM_FENCE_LANGUAGE
+        ? pageDiagram
+          ? pageDiagram(source, growing)
+          : views.diagramSource(vnode, source, null, false)
+        : pageTree
+          ? pageTree(source)
+          : treeOf(source)
 
   const treeOf = (source: string): VNode => {
     const rows = parseFileTree(source)
@@ -488,7 +504,9 @@ export function createView(options: ViewOptions = {}): View {
       fence.language !== DIAGRAM_FENCE_LANGUAGE &&
       fence.language !== 'tree' &&
       // A `math` fence is a formula where the page typesets math, and code where it does not.
-      !(fence.language === 'math' && math)
+      !(fence.language === 'math' && math) &&
+      // A picture is read from its text as it grows: a box of its size until it is whole.
+      !(fence.language === PICTURE_FENCE_LANGUAGE && options.pictures)
     )
       return growingCode(fence.language, fence.title, fence.body)
     const source = closer ? open + closer : open

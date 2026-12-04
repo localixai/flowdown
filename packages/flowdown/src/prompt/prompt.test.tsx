@@ -37,6 +37,17 @@ describe('the prompt teaches only what the page renders', () => {
     expect(full).toContain('```mermaid')
     expect(full).toContain('$…$')
   })
+
+  test('pictures are taught only when the page draws them, as <Markdown pictures> does', () => {
+    expect(answerFormatPrompt()).not.toContain('```svg')
+    const taught = answerFormatPrompt({ pictures: true })
+    expect(taught).toContain('```svg fence')
+    expect(taught).toContain('currentColor')
+    // The lines are added, never changed: the section without them is the same text.
+    expect(taught.split('\n').filter((line) => !/svg|picture/i.test(line))).toEqual(
+      answerFormatPrompt().split('\n'),
+    )
+  })
 })
 
 describe('the Rust crate teaches the same text', () => {

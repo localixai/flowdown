@@ -16,6 +16,7 @@ import {
   CALLOUT_KINDS,
   DIAGRAM_FENCE_LANGUAGE,
   DIAGRAM_KINDS,
+  PICTURE_FENCE_LANGUAGE,
   TREE_FENCE_LANGUAGE,
 } from '../dialect'
 
@@ -25,6 +26,7 @@ export {
   CALLOUT_KINDS,
   DIAGRAM_FENCE_LANGUAGE,
   DIAGRAM_KINDS,
+  PICTURE_FENCE_LANGUAGE,
   TREE_FENCE_LANGUAGE,
   type CalloutKind,
 } from '../dialect'
@@ -36,6 +38,8 @@ export interface AnswerFormatOptions {
   math?: boolean
   /** Teach ```mermaid diagrams. Off by default, like `<Markdown mermaid>`: turn both on together. */
   diagrams?: boolean
+  /** Teach ```svg pictures. Off by default, like `<Markdown pictures>`: turn both on together. */
+  pictures?: boolean
 }
 
 export const ANSWER_FORMAT_HEADER = '# Answer formatting'
@@ -58,6 +62,7 @@ export function answerFormatPrompt({
   header = ANSWER_FORMAT_HEADER,
   math = false,
   diagrams = false,
+  pictures = false,
 }: AnswerFormatOptions = {}): string {
   const markers = CALLOUT_KINDS.map((kind) => `[!${kind.toUpperCase()}]`).join(' ')
   const { comparison, verdict, steps, stats, details, sources } = ANSWER_FORM_EXAMPLES
@@ -86,6 +91,12 @@ export function answerFormatPrompt({
     lines.push(
       `- Draw what a picture explains better in a \`\`\`${DIAGRAM_FENCE_LANGUAGE} fence (${DIAGRAM_KINDS.join(', ')}); quote labels with punctuation.`,
       '- Draw proactively for branching flows, structure and data; prefer one useful picture over ASCII art. Use supplied data; label illustrative data. Never claim an unsupported chart type.',
+    )
+  }
+  if (pictures) {
+    lines.push(
+      `- Where something is or what shape it has (an organ or muscle, a part of a device, a layout): a small schematic in a \`\`\`${PICTURE_FENCE_LANGUAGE} fence right before the text about it: hand-written SVG under 2 KB, a viewBox, under 160px wide. The thing's real outline in curves (shoulders and waist, not a box), a few landmarks in thin muted strokes, the part in question in one accent colour at its true place and side (seen from behind, the person's left is on the left), text in currentColor, a label of at most three words below, inside the viewBox.`,
+      '- Never a picture for decoration, a photo, or a chart another form draws.',
     )
   }
   lines.push('- Quote attribution: `> — Author`. Image caption: `![alt](url "Caption")`.')

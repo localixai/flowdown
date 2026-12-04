@@ -1,11 +1,11 @@
 {
   "flowdown": {
-    "atOnce": 40.2,
-    "onDemand": 75.4
+    "atOnce": 40.4,
+    "onDemand": 77.6
   },
   "flowdown + highlight": {
-    "atOnce": 51.5,
-    "onDemand": 75.4
+    "atOnce": 51.7,
+    "onDemand": 77.6
   },
   "@localix-ai/flowdown/stream": {
     "atOnce": 6.5,
