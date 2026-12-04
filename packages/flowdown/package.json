@@ -1,6 +1,6 @@
 {
   "name": "@localix-ai/flowdown",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "description": "Ultrafast, lightweight streaming Markdown for React and AI replies. Its own parser, zero dependencies, 40 KB gzipped. GitHub Markdown plus steps, tabs, callouts, diagrams and math with no extra dependency, and Generative Markdown: components a reader can use. Also as HTML text, on a page with no framework, as a custom element and in a terminal.",
   "keywords": [
     "ai",
