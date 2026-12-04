@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img alt="One reply streaming twice, side by side on black: on a page as callouts, steps, tabs, highlighted code, headline figures, a table, a diagram and a formula, and in a terminal as the same forms in styled text" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/pair.gif" width="878">
+  <img alt="One reply streaming twice, side by side on black: on a page as a card of figures and a chart, callouts, steps, tabs, highlighted code, a table, a diagram and a formula, and in a terminal as the same forms in styled text" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/pair.gif" width="878">
 </p>
 
 <p align="center">

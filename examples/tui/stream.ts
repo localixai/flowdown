@@ -11,6 +11,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { highlight } from '@localix-ai/flowdown/highlight'
 import { createTerminalView, toAnsi, type Line } from '@localix-ai/flowdown/tui'
+import { widgets } from '@localix-ai/flowdown/widgets'
+import { createWidgetTerminal } from '@localix-ai/flowdown/widgets/tui'
 
 const reply = readFileSync(process.argv[2] ?? join(import.meta.dirname, 'reply.md'), 'utf8')
 const out = process.stdout
@@ -18,7 +20,16 @@ const color = !process.env.NO_COLOR
 const delay = Number(process.env.DELAY ?? 12)
 /** A line of prose reads best under a hundred columns, however wide the window. */
 const columns = () => Math.min(out.columns || 80, 100)
-const view = createTerminalView({ width: columns(), highlight })
+// Generative Markdown's cards and figures, drawn as the page draws them.
+const ui = createWidgetTerminal()
+const view = createTerminalView({
+  width: columns(),
+  highlight,
+  extensions: [widgets()],
+  components: ui.components,
+})
+const render = (text: string, streaming = false): Line[] =>
+  ui.frame(() => view.render(text, { streaming, width: columns() }))
 
 /** The rows on the screen, as they were written. */
 let shown: string[] = []
@@ -64,10 +75,10 @@ if (out.isTTY) {
   let text = ''
   for (const token of tokens(reply)) {
     text += token
-    draw(view.render(text, { streaming: true, width: columns() }))
+    draw(render(text, true))
     if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay))
   }
-  draw(view.render(text, { width: columns() }))
+  draw(render(text))
 } else {
-  out.write(`${toAnsi(view.render(reply), false)}\n`)
+  out.write(`${toAnsi(render(reply), false)}\n`)
 }

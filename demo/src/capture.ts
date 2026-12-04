@@ -43,7 +43,7 @@ async function settled(page: Page) {
     // The reply's source, not its text: a drawn diagram's own styles are text too. A `${` is a
     // component's template, not a formula.
     const mathDone = !/\$(?!\{)/.test(window.demo?.reply ?? '') || reply.querySelector('.fd-math')
-    const diagrams = reply.querySelectorAll('.fd-diagram')
+    const diagrams = reply.querySelectorAll('figure.fd-diagram')
     const drawn = [...diagrams].every((node) => node.querySelector('.fd-diagram-canvas svg'))
     return mathDone && drawn
   })
@@ -193,7 +193,7 @@ async function pair(page: Page, base: string) {
     await page
       .waitForFunction(
         () =>
-          [...document.querySelectorAll('.fd-diagram')].every((node) =>
+          [...document.querySelectorAll('figure.fd-diagram')].every((node) =>
             node.querySelector('.fd-diagram-canvas svg'),
           ) && [...document.images].every((image) => image.complete),
         undefined,

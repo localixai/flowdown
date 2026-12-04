@@ -27,12 +27,13 @@ theme=000000,e6e6e6,2b2b2b,ff6b6b,7ee787,e3b341,6cb6ff,d2a8ff,56d4dd,d1d7e0,7d85
 
 # record <name> <columns>x<rows> <seconds the last frame is held>: runs $work/<name>.sh in a
 # terminal of that size. A font of 28 draws a column 17 pixels wide, twice the size the README
-# shows it at, sharp on a dense screen. A terminal has few colours: 48 keep the edges of the
+# shows it at, sharp on a dense screen; rows 1.2 high, so a card's frame joins from row to row
+# as a terminal draws it. A terminal has few colours: 48 keep the edges of the
 # letters smooth at about half the size.
 record() {
   asciinema rec --headless --window-size "$2" --quiet --overwrite \
     --command "sh $work/$1.sh" "$work/$1.cast"
-  agg --quiet --theme "$theme" --font-size 28 --fps-cap 20 --last-frame-duration "$3" \
+  agg --quiet --theme "$theme" --font-size 28 --line-height 1.2 --fps-cap 20 --last-frame-duration "$3" \
     "$work/$1.cast" "$work/$1.gif"
   gifsicle -O3 --colors 48 "$work/$1.gif" -o "$assets/$1.gif"
   ls -l "$assets/$1.gif" | awk '{ printf "%s  %.2f MB\n", $NF, $5 / 1048576 }'

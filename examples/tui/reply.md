@@ -1,8 +1,17 @@
 # Moving the API to Bun
 
-The service starts in **80 ms** instead of *1.4 s*, and the ~~webpack~~ build step is gone. The
+The service starts in [**80 ms**]{.green} instead of *1.4 s*, and the ~~webpack~~ build step is gone. The
 entry is `src/main.ts`; the plan is in [the migration guide](https://bun.sh/guides) and the
 tracker is https://example.com/issues/42. Ctrl + C stops the server.
+
+<card>
+<title>Cold start</title>
+<grid columns=2>
+<grid-item><metric label="Node 22" value="1.4" unit="s" /></grid-item>
+<grid-item><metric label="Bun 1.4" value="80" unit="ms" color=green /></grid-item>
+</grid>
+<chart type=bar x="runtime" y="ms" unit="ms" data={[{runtime: "Node", ms: 1400}, {runtime: "Bun", ms: 80}]} />
+</card>
 
 ## 1. What changes
 

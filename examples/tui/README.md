@@ -2,10 +2,11 @@
 
 `reply.md` holds every form `flowdown` knows: headings, lists, tasks, callouts, steps, tabs, a
 file tree, code, a diff, stats, a table, the case for and against, a diagram, math, a figure, a
-folded section, sources and a footnote. `stream.ts` feeds it to
+folded section, sources and a footnote, and a card of figures and a chart in
+[Generative Markdown](../../docs/widgets.md). `stream.ts` feeds it to
 [`@localix-ai/flowdown/tui`](../../docs/targets.md) a few characters at a time, the way a model sends it,
 and redraws the terminal as the text grows. Code is coloured by `@localix-ai/flowdown/highlight`,
-and formulas are written in Unicode.
+formulas are written in Unicode, and the card is drawn by `@localix-ai/flowdown/widgets/tui`.
 
 <p align="center">
   <img alt="bun stream.ts streaming reply.md into a terminal, token by token" src="../../docs/assets/readme/tui.gif" width="760">
