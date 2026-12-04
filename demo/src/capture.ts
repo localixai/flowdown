@@ -30,7 +30,7 @@ const SCALE = 2
 const DARK_ONLY = ['math']
 
 /** The scenes that are animations, each with its own capture, not stills. */
-const ANIMATED = ['hero', 'viewer', 'pair']
+const ANIMATED = ['hero', 'viewer', 'pair', 'landing']
 
 const asked = process.argv.slice(2)
 const wanted = (name: string) => asked.length === 0 || asked.includes(name)
@@ -40,8 +40,9 @@ async function settled(page: Page) {
   await page.waitForSelector('.flowdown')
   await page.waitForFunction(() => {
     const reply = document.querySelector('.reply')!
-    // The reply's source, not its text: a drawn diagram's own styles are text too.
-    const mathDone = !window.demo?.reply.includes('$') || reply.querySelector('.fd-math')
+    // The reply's source, not its text: a drawn diagram's own styles are text too. A `${` is a
+    // component's template, not a formula.
+    const mathDone = !/\$(?!\{)/.test(window.demo?.reply ?? '') || reply.querySelector('.fd-math')
     const diagrams = reply.querySelectorAll('.fd-diagram')
     const drawn = [...diagrams].every((node) => node.querySelector('.fd-diagram-canvas svg'))
     return mathDone && drawn
@@ -61,6 +62,27 @@ async function still(page: Page, base: string, scene: string, theme: string) {
   const path = join(OUT, `${scene}-${theme}.png`)
   await page.locator('[data-scene]').screenshot({ path, animations: 'disabled' })
   console.log(`  ${scene}-${theme}.png`)
+}
+
+/**
+ * The site's card for Generative Markdown (`site/content/landing.ts`): the `landing` scene's
+ * component alone, on the terminal panels' black and at their width, with its own frame left to
+ * the site, so the picture keeps the panels' geometry: 674 px wide, the same padding inside.
+ */
+async function site(page: Page, base: string) {
+  await page.goto(`${base}?scene=landing&theme=dark&black`)
+  await settled(page)
+  await page.addStyleTag({
+    content:
+      '.flowdown .fd-ui-card{width:674px;box-sizing:border-box;margin:0;border-color:#000;background:#000}',
+  })
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 250))),
+  )
+  const path = join(OUT, '..', 'site', 'landing-widgets.png')
+  await mkdir(join(OUT, '..', 'site'), { recursive: true })
+  await page.locator('.fd-ui-card').first().screenshot({ path, animations: 'disabled' })
+  console.log('  site/landing-widgets.png')
 }
 
 /** The hero reply typed in 5-character steps at 20 frames a second, as a model streams it, then held finished. */
@@ -416,6 +438,7 @@ try {
       if (wanted(scene) && !(theme === 'light' && DARK_ONLY.includes(scene)))
         await still(page, server.url.href, scene, theme)
     if (wanted('stream')) await stream(page, server.url.href, theme)
+    if (wanted('landing') && theme === 'dark') await site(page, server.url.href)
     if (wanted('viewer')) await viewer(page, server.url.href, theme)
     await page.close()
   }

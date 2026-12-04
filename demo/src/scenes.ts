@@ -6,6 +6,7 @@ import code from '../scenes/code.md' with { type: 'text' }
 import diagram from '../scenes/diagram.md' with { type: 'text' }
 import hero from '../scenes/hero.md' with { type: 'text' }
 import lesson from '../scenes/lesson.md' with { type: 'text' }
+import landing from '../scenes/landing.md' with { type: 'text' }
 import water from '../scenes/water.md' with { type: 'text' }
 import form from '../scenes/form.md' with { type: 'text' }
 import cards from '../scenes/cards.md' with { type: 'text' }
@@ -36,6 +37,8 @@ export const scenes: Record<string, { question: string; reply: string }> = {
   math: scene(mathScene),
   lesson: scene(lesson),
   water: scene(water),
+  // The site's card for Generative Markdown, drawn alone (`site-landing-dark.png`).
+  landing: scene(landing),
   form: scene(form),
   cards: scene(cards),
   A1: scene(a1),

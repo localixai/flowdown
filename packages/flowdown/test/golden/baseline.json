@@ -674,6 +674,15 @@
       "tui": "5bd9f30a2683",
       "rich": "f0a545a1yle",
       "tui-rich": "6215023fq3n"
+    },
+    "demo/scenes/landing.md": {
+      "tree": "011c28b4uh",
+      "react": "4e35f41a6y",
+      "stream": "e2d3bb8ecv",
+      "remark": "f0c2a8cd44",
+      "tui": "cac88291106",
+      "rich": "4e35f41a6y",
+      "tui-rich": "5fc2ab0dhu"
     }
   },
   "seeded": {

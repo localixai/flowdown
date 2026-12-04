@@ -100,11 +100,7 @@ export function Slider({ node }: UiProps) {
         <span className="fd-ui-slider-track">
           <span className="fd-ui-slider-fill" />
         </span>
-        <span className="fd-ui-slider-grip">
-          <i />
-          <i />
-          <i />
-        </span>
+        <span className="fd-ui-slider-grip" />
       </div>
     </div>
   )

@@ -3,6 +3,8 @@ import diagram from './diagram.md?raw';
 import dialect from './dialect.md?raw';
 import reply from './reply.md?raw';
 import terminalReply from './terminal.md?raw';
+// Drawn by demo/src/capture.ts (`bun run shots landing`) from demo/scenes/landing.md.
+import widgetsShot from '../../docs/assets/site/landing-widgets.png';
 
 // The landing's words. Every figure is one of the repository's: bench/results and docs/comparison.md.
 const DOCS = '/docs';
@@ -51,22 +53,15 @@ const CARDS: Card[] = [
   {
     tag: 'Generative Markdown',
     title: 'A reply the reader can use',
-    text: 'With `@localix-ai/flowdown/widgets` a model can colour words, lay out cards, metrics and charts, keep a value and change it when the reader drags a slider or presses a button, all in one stream of text. The page chooses the components and the parts of the prompt; what the reader does reaches it as a typed event, through a policy that allows, denies or asks. A page that does not import it loads none of it.',
+    text: 'A model colours words, lays out cards, figures and charts, and keeps values the reader changes with a slider or a button, all in one stream of text. The page picks the components; what the reader does reaches it as a typed event. Optional: `@localix-ai/flowdown/widgets`.',
     links: [{ href: `${DOCS}/widgets`, label: 'Generative Markdown' }],
-    media: terminal(
-      [
-        out('the model writes', 'dim'),
-        out('<state minutes={15} />'),
-        out('<card>'),
-        out('<slider bind="minutes" min=1 max=30 label="Running time" unit="min" />'),
-        out('<metric label="Cost a month" value={`€${(minutes * 0.6).toFixed(2)}`} />'),
-        out('</card>'),
-        out('the reader gets', 'dim'),
-        out('a card with a slider; the figure follows it', 'ok'),
-        out('in React, on a page, and in a terminal', 'ok'),
-      ],
-      'Generative Markdown: the tags a model writes for a card with a slider and a figure that follows it',
-    ),
+    media: {
+      kind: 'image',
+      src: widgetsShot,
+      alt: 'A card a reply drew with Generative Markdown: a slider for the running time, three figures that follow it and a chart of the cost a month',
+      width: 1348,
+      height: 830,
+    },
   },
   {
     tag: 'Speed',

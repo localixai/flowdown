@@ -69,14 +69,16 @@
   align-self: center;
   min-width: 0;
 }
-/* A picture or a clip: whole, at the card's width, in the terminal's frame. */
+/* A picture or a clip: whole, at the card's width, in the terminal's frame: the panel's line,
+   radius and black, so a picture drawn at a panel's width lines up with the panels beside it. */
 .loop-shot {
   display: block;
   overflow: hidden;
   width: 100%;
   height: auto;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
+  background: var(--panel);
 }
 .loop-shot img {
   display: block;

@@ -232,13 +232,14 @@
   font-weight: 600;
   font-size: 1.05em;
 }
-/* The slider: a rail with an ink fill and a white grip. A press glides the grip with a little
-   overshoot; while held it follows the pointer at once and swells. */
+/* The slider: a thin rail with an ink fill and a small round grip. A press glides the grip with
+   a little overshoot; while held it follows the pointer at once and swells. The rail is as tall as
+   a target a finger can take; what it draws is fine. */
 .flowdown .fd-ui-slider-rail {
-  --fd-grip: 44px;
+  --fd-grip: 1.125rem;
   position: relative;
   height: 2.25rem;
-  margin-top: 0.2rem;
+  margin-top: 0.1rem;
   cursor: pointer;
   touch-action: none;
   user-select: none;
@@ -249,7 +250,7 @@
   position: absolute;
   inset-inline: 0;
   top: 50%;
-  height: 0.5rem;
+  height: 0.25rem;
   translate: 0 -50%;
   border-radius: 999px;
   background: var(--fd-veil-strong);
@@ -261,7 +262,7 @@
   left: 0;
   width: calc(var(--fd-grip) / 2 + var(--fd-share) * (100% - var(--fd-grip)));
   border-radius: inherit;
-  background: var(--fd-fg-soft);
+  background: var(--fd-fg-faint);
   transition: width 420ms cubic-bezier(0.22, 1.25, 0.36, 1);
 }
 .flowdown .fd-ui-slider-grip {
@@ -269,36 +270,21 @@
   top: 50%;
   left: calc(var(--fd-share) * (100% - var(--fd-grip)));
   width: var(--fd-grip);
-  height: 1.75rem;
+  height: var(--fd-grip);
   translate: 0 -50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
   border-radius: 999px;
   background: light-dark(#fff, #e9e9e6);
   box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.14),
-    0 6px 16px -6px rgb(0 0 0 / 0.35),
-    0 0 0 1px rgb(0 0 0 / 0.05);
+    0 1px 2px rgb(0 0 0 / 0.18),
+    0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.25));
   transition:
     left 420ms cubic-bezier(0.22, 1.25, 0.36, 1),
     scale 220ms cubic-bezier(0.22, 1.4, 0.36, 1),
     box-shadow 160ms ease-out;
 }
-.flowdown .fd-ui-slider-grip i {
-  width: 1px;
-  height: 0.7rem;
-  border-radius: 1px;
-  background: rgb(0 0 0 / 0.28);
-  transition: height 220ms cubic-bezier(0.22, 1.4, 0.36, 1);
-}
 .flowdown .fd-ui-slider-rail[data-held] .fd-ui-slider-grip {
-  scale: 1.1;
+  scale: 1.2;
   transition: scale 220ms cubic-bezier(0.22, 1.4, 0.36, 1);
-}
-.flowdown .fd-ui-slider-rail[data-held] .fd-ui-slider-grip i {
-  height: 0.9rem;
 }
 .flowdown .fd-ui-slider-rail[data-held] .fd-ui-slider-fill {
   transition: none;
