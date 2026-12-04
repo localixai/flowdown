@@ -1,5 +1,11 @@
 # @localix-ai/flowdown
 
+## 0.11.4
+
+### Patch Changes
+
+- eb27ee4: A `<switch>` draws as a track with a sliding knob, in the ink of a checked box, instead of the browser's own checkbox.
+
 ## 0.11.3
 
 ### Patch Changes
