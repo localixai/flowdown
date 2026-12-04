@@ -1,7 +1,7 @@
 {
   "name": "@localix-ai/flowdown",
-  "version": "0.10.0",
-  "description": "Ultrafast, lightweight streaming Markdown for React and AI replies. Its own parser, zero dependencies, 32 KB gzipped. GitHub Markdown plus steps, tabs, callouts, diagrams and math with no extra dependency. Also as HTML text, on a page with no framework, as a custom element and in a terminal.",
+  "version": "0.11.0",
+  "description": "Ultrafast, lightweight streaming Markdown for React and AI replies. Its own parser, zero dependencies, 40 KB gzipped. GitHub Markdown plus steps, tabs, callouts, diagrams and math with no extra dependency, and Generative Markdown: components a reader can use. Also as HTML text, on a page with no framework, as a custom element and in a terminal.",
   "keywords": [
     "ai",
     "ai-chat",
@@ -12,6 +12,7 @@
     "commonmark",
     "custom-element",
     "fast",
+    "generative-ui",
     "gfm",
     "katex",
     "lightweight",
@@ -34,6 +35,7 @@
     "terminal",
     "tui",
     "web-components",
+    "widgets",
     "zero-dependency"
   ],
   "homepage": "https://flowdown.localix.ai",

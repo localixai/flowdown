@@ -49,6 +49,26 @@ const CARDS: Card[] = [
     },
   },
   {
+    tag: 'Generative Markdown',
+    title: 'A reply the reader can use',
+    text: 'With `@localix-ai/flowdown/widgets` a model can colour words, lay out cards, metrics and charts, keep a value and change it when the reader drags a slider or presses a button, all in one stream of text. The page chooses the components and the parts of the prompt; what the reader does reaches it as a typed event, through a policy that allows, denies or asks. A page that does not import it loads none of it.',
+    links: [{ href: `${DOCS}/widgets`, label: 'Generative Markdown' }],
+    media: terminal(
+      [
+        out('the model writes', 'dim'),
+        out('<state minutes={15} />'),
+        out('<card>'),
+        out('<slider bind="minutes" min=1 max=30 label="Running time" unit="min" />'),
+        out('<metric label="Cost a month" value={`€${(minutes * 0.6).toFixed(2)}`} />'),
+        out('</card>'),
+        out('the reader gets', 'dim'),
+        out('a card with a slider; the figure follows it', 'ok'),
+        out('in React, on a page, and in a terminal', 'ok'),
+      ],
+      'Generative Markdown: the tags a model writes for a card with a slider and a figure that follows it',
+    ),
+  },
+  {
     tag: 'Speed',
     title: 'A long reply costs what a short one does',
     text: 'A 100k-character reply streams in 0.14 s of main-thread time; the next fastest of six React renderers takes 2.4 s. No update takes more than 5 ms, so a stream never drops a frame.',
@@ -70,7 +90,7 @@ const CARDS: Card[] = [
             [['hi', 'react-markdown'], ['', '213'], ['', '3,808'], ['bad', 'stopped']],
           ],
         },
-        out('33 KB gzipped, one package, no dependencies', 'dim'),
+        out('40 KB gzipped, one package, no dependencies', 'dim'),
       ],
       'Main-thread time to stream a reply, in milliseconds, for six React renderers',
     ),
@@ -150,7 +170,7 @@ const CARDS: Card[] = [
 const landing: LandingContent = {
   hero: {
     title: { chip: 'Markdown', after: '', rest: 'that draws while the model is still writing' },
-    lede: 'flowdown renders an AI reply in React as it streams: GitHub Markdown plus steps, tabs, figures, diagrams and math. Its own parser, no dependencies, 33 KB.',
+    lede: 'flowdown renders an AI reply in React as it streams: GitHub Markdown plus steps, tabs, figures, diagrams, math and components a reader can use. Its own parser, no dependencies, 40 KB.',
     under: 'React 18 and 19 · MIT · [Docs](/docs) · also [outside React](/docs/targets) and [in Rust](/docs/rust)',
     stream: {
       text: reply,

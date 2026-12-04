@@ -89,17 +89,22 @@ describe('docs', () => {
     expect(/docs\/widgets\.md|\/docs\/widgets/.test(readme), 'links the page').toBe(true)
   })
 
+  // A changeset before the release; once `changeset version` has taken it, the changelog's
+  // minor or major version that it became (owner, 2026-12-04).
   test('docs: a changeset announces Generative Markdown', () => {
     const folder = join(repo, '.changeset')
     const notes = readdirSync(folder)
       .filter((name) => name.endsWith('.md') && name !== 'README.md')
       .map((name) => readFileSync(join(folder, name), 'utf8'))
-    expect(
-      notes.some(
-        (note) =>
-          /['"]@localix-ai\/flowdown['"]\s*:\s*(minor|major)/.test(note) &&
-          /Generative Markdown|widgets/i.test(note),
-      ),
-    ).toBe(true)
+    const pending = notes.some(
+      (note) =>
+        /['"]@localix-ai\/flowdown['"]\s*:\s*(minor|major)/.test(note) &&
+        /Generative Markdown|widgets/i.test(note),
+    )
+    const changelog = read(join(repo, 'packages', 'flowdown', 'CHANGELOG.md'))
+    const released = changelog
+      .split(/^## /m)
+      .some((part) => /^\d+\.\d+\.0\n[\s\S]*### Minor Changes[\s\S]*Generative Markdown/.test(part))
+    expect(pending || released).toBe(true)
   })
 })
