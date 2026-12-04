@@ -1,14 +1,32 @@
 {
-  "comment": "The README's first picture (tour.gif): demo/scenes/tour.md streamed on a page and in a terminal at once, then worked by the pointer and by keys at the same moments. Seconds count from the moment the reply is whole.",
-  "characters": 8,
+  "comment": "The clock of the README's first picture (tour.gif): demo/scenes/tour.md streamed on a page and in a terminal at once, then worked by the pointer and by keys at the same moments. `characters` is how many a frame (a twentieth of a second) brings; each step's `at` counts seconds from the moment the reply is whole, its last key pressed then and the ones before it `gap` apart; `end` is when the picture starts again.",
+  "characters": 9,
   "steps": [
     {
-      "at": 1.6,
-      "slide": 20,
-      "keys": ["right", "right", "right", "right", "right", "right", "right", "right"]
+      "at": 2.4,
+      "slide": 24,
+      "gap": 0.09,
+      "keys": [
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right"
+      ]
     },
-    { "at": 3.6, "choose": "npm test", "keys": ["tab", "space"] },
-    { "at": 5.6, "choose": "bun test", "keys": ["tab", "space"] }
+    { "at": 3.9, "press": "Per year", "keys": ["tab", "space"] },
+    { "at": 5.2, "press": "Lockfile backed up", "keys": ["tab", "space"] },
+    { "at": 6.2, "press": "Tests pass on Bun", "keys": ["tab", "space"] },
+    { "at": 7.2, "press": "CI image switched", "keys": ["tab", "space"] },
+    { "at": 8.9, "press": "npm test", "keys": ["tab", "space"] },
+    { "at": 10.6, "press": "bun test", "keys": ["tab", "space"] }
   ],
-  "end": 8.6
+  "end": 12.8
 }

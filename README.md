@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img alt="One reply streamed twice, side by side on black, on a page and in a terminal: a heading with a green figure, a warning, numbered steps with code, tabs, a table and a checklist, then two cards. A slider is moved from 12 to 20 pods and both runtimes' figures follow it, and a quick check is answered wrong, then right: by the pointer on the page and by keys in the terminal" src="docs/assets/readme/tour.gif" width="878">
+  <img alt="One reply streamed twice, side by side on black, on a page and in a terminal: a heading with colored, italic, struck-through and code text, figures, a warning, numbered steps with code, tabs, a table, pros and cons, a file tree, math, details and sources, then three cards worked by the pointer on the page and by keys in the terminal. A slider moves from 12 to 24 pods and a switch turns the figures into hours a year; three boxes are ticked, a progress bar fills and a badge reads ready; a quick check is answered wrong, then right" src="docs/assets/readme/tour.gif" width="878">
 </p>
 
 <p align="center">

@@ -321,6 +321,8 @@
   .flowdown .fd-roll-column,
   .flowdown .fd-ui-slider-fill,
   .flowdown .fd-ui-slider-grip,
+  .flowdown .fd-ui-switch input,
+  .flowdown .fd-ui-switch input::after,
   .flowdown .fd-ui-progress-fill {
     transition: none;
   }
@@ -349,13 +351,56 @@
   border-color: var(--fd-fg-soft);
   background: var(--fd-veil);
 }
+/* The switch: a short track with a round knob that slides across, in the ink of a checked box;
+   the knob is the slider's grip, so the two read as one set. */
 .flowdown .fd-ui-switch {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.7rem;
+  padding-block: 0.4rem;
+  cursor: pointer;
 }
 .flowdown .fd-ui-switch input {
-  accent-color: var(--fd-fg);
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 2rem;
+  height: 1.15rem;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--fd-veil-strong);
+  box-shadow: inset 0 0 0 1.5px var(--fd-border-strong);
+  cursor: pointer;
+  outline: none;
+  transition:
+    background 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+.flowdown .fd-ui-switch input::after {
+  content: '';
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 999px;
+  background: light-dark(#fff, #e9e9e6);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: translate 260ms cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+.flowdown .fd-ui-switch input:checked {
+  background: var(--fd-fg-soft);
+  box-shadow: inset 0 0 0 1.5px var(--fd-fg-soft);
+}
+.flowdown .fd-ui-switch input:checked::after {
+  translate: 0.85rem 0;
+  background: var(--fd-bg);
+}
+.flowdown .fd-ui-switch input:focus-visible {
+  box-shadow:
+    inset 0 0 0 1.5px var(--fd-border-strong),
+    0 0 0 2px var(--fd-bg),
+    0 0 0 4px var(--fd-fg-faint);
 }
 .flowdown .fd-ui-button {
   font: inherit;

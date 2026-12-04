@@ -83,17 +83,24 @@ function shareable(apng: string) {
   }
 }
 
-/** A pointer drawn on the page (a headless browser has none), in whatever layer is on top. */
+/**
+ * A pointer drawn on the page (a headless browser has none), in whatever layer is on top. It is
+ * not there until the pointer first moves, and then fades in rather than blinking on.
+ */
 export const POINTER = `
   const pointer = document.createElement('div')
   pointer.style.cssText =
     'position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;width:22px;height:22px;' +
-    'margin:-3px 0 0 -5px;filter:drop-shadow(0 1px 2px rgb(0 0 0 / .45))'
+    'margin:-3px 0 0 -5px;filter:drop-shadow(0 1px 2px rgb(0 0 0 / .45));opacity:0;' +
+    'transition:opacity .25s ease-out'
   pointer.innerHTML =
     '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 3l14 8.5-6.2 1.3 3.6 6.7-2.6 1.4-3.6-6.8L5 18.5z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>'
   addEventListener('pointermove', (event) => {
     const layer = document.querySelector('dialog[open]') ?? document.body
-    if (pointer.parentNode !== layer) layer.append(pointer)
+    if (pointer.parentNode !== layer) {
+      layer.append(pointer)
+      requestAnimationFrame(() => { pointer.style.opacity = '1' })
+    }
     pointer.style.transform = 'translate(' + event.clientX + 'px,' + event.clientY + 'px)'
   }, true)
 `

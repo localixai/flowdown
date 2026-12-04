@@ -59,12 +59,13 @@ fi
 
 if [ "$wanted" = all ] || [ "$wanted" = tour ]; then
   # The terminal half of the README's first picture: tour.ts in a window half as wide as the
-  # README, fifty columns, the 440 pixels the page beside it is drawn in.
+  # README, fifty columns, the 440 pixels the page beside it is drawn in, and tall enough for the
+# reply's three cards. Its clock ends the picture, so the last frame is held only a moment.
   cat > "$work/tour-terminal.sh" <<SESSION
 cd "$here"
 bun tour.ts
 printf '\033[?25l'
 sleep 0.1
 SESSION
-  record tour-terminal 50x28 3
+  record tour-terminal 50x47 0.2
 fi

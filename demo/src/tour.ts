@@ -15,15 +15,20 @@ import { encode, POINTER, sideBySide } from './record'
 const SCALE = 2
 /** Frames a second: the terminal's frame is 50 ms (`examples/tui/tour.ts`). */
 const RATE = 20
-/** The time between two keys of one step, as the terminal presses them. */
-const KEY_GAP = 0.12
+/** The time between two keys of one step, as the terminal presses them, unless the step names it. */
+const KEY_GAP = 0.3
 /** How long the pointer takes to come to what it presses. */
-const REACH = 0.6
+const REACH = 0.55
+/** The room below the reply's end, in CSS pixels: the terminal's blank line and key line. */
+const ROOM = 18
 
 interface Step {
   at: number
+  /** Drag the slider to this value. */
   slide?: number
-  choose?: string
+  /** Press the switch, box or choice with these words. */
+  press?: string
+  gap?: number
   keys: string[]
 }
 
@@ -86,14 +91,17 @@ export async function tour(
   const frames = await mkdtemp(join(tmpdir(), 'fd-tour-'))
   try {
     let index = 0
-    let at = { x: terminal.width - 30, y: terminal.height - 40 }
+    // Where the pointer first shows: by the right edge, level with the first card's slider.
+    let at = { x: 0, y: 0 }
     /** The page's time: zero when the terminal first drew the reply. */
     const now = () => index / RATE - terminal.from
     const shot = async () => {
-      await page.evaluate(() => {
-        scrollTo(0, document.documentElement.scrollHeight)
+      await page.evaluate((room) => {
+        // The reply's end stays this far above the window's bottom as it grows.
+        const end = document.querySelector('.reply')!.getBoundingClientRect().bottom + scrollY
+        scrollTo(0, Math.max(0, end + room - innerHeight))
         return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
-      })
+      }, ROOM)
       await page.screenshot({ path: join(frames, `${String(index++).padStart(4, '0')}.png`) })
     }
     const until = async (time: number) => {
@@ -115,8 +123,8 @@ export async function tour(
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
     }
 
-    // Nothing until the terminal's first characters, then the same characters a frame.
-    await page.mouse.move(at.x, at.y)
+    // Nothing until the terminal's first characters, then the same characters a frame. The pointer
+    // is not drawn yet: it shows only when the reader starts working the reply.
     await until(0)
     for (let frame = 1; frame <= count; frame += 1) {
       const text = reply.slice(0, frame * plan.characters).join('')
@@ -128,30 +136,35 @@ export async function tour(
       await shot()
     }
 
+    const rail = page.locator('.fd-ui-slider-rail').first()
+    const start = (await rail.boundingBox())!
+    at = { x: start.x + start.width - 24, y: start.y + start.height + 34 }
+    await page.mouse.move(at.x, at.y)
+
     for (const step of plan.steps) {
       const moment = whole + step.at
-      const keys = (step.keys.length - 1) * KEY_GAP
+      const keys = (step.keys.length - 1) * (step.gap ?? KEY_GAP)
       if (step.slide !== undefined) {
         // Pressed as the first key goes, dragged while the keys go, let go with the last.
         await until(moment - keys - REACH)
         const grip = page.locator('.fd-ui-slider-grip').first()
         await glide(await middle(grip), REACH)
         await page.mouse.down()
-        const rail = (await page.locator('.fd-ui-slider-rail').first().boundingBox())!
+        const box = (await rail.boundingBox())!
         const size = (await grip.boundingBox())!.width
-        const input = page.locator('.fd-ui-slider-rail').first()
-        const low = Number((await input.getAttribute('aria-valuemin')) ?? 0)
-        const high = Number((await input.getAttribute('aria-valuemax')) ?? 100)
+        const low = Number((await rail.getAttribute('aria-valuemin')) ?? 0)
+        const high = Number((await rail.getAttribute('aria-valuemax')) ?? 100)
         const share = (step.slide - low) / (high - low)
-        await glide({ x: rail.x + size / 2 + share * (rail.width - size), y: at.y }, keys)
+        await glide({ x: box.x + size / 2 + share * (box.width - size), y: at.y }, keys)
         await page.mouse.up()
-      } else if (step.choose !== undefined) {
+      } else if (step.press !== undefined) {
+        // Comes as the keys move the focus there, presses with the last key.
         await until(moment - REACH)
-        const choice = page
-          .locator('.fd-ui-choice')
-          .filter({ hasText: new RegExp(`^${step.choose}$`) })
-          .locator('.fd-ui-mark')
-        await glide(await middle(choice), REACH)
+        const label = page
+          .locator('.fd-ui-choice, .fd-ui-switch')
+          .filter({ hasText: new RegExp(`^${step.press}$`) })
+        const mark = label.locator('.fd-ui-mark, input')
+        await glide(await middle(mark.first()), REACH)
         await page.mouse.click(at.x, at.y)
       }
     }

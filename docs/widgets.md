@@ -14,7 +14,7 @@ few lines of logic. Nothing in it runs as code. The page (or a terminal) draws w
 describes, keeps its state, and hands the reader's actions to the host as typed events, through a
 policy the host sets.
 
-![One reply streamed and then worked twice, on a page by the pointer and in a terminal by keys: a slider moved from 12 to 20 pods with the figures following it, and a quick check answered wrong, then right](assets/readme/tour.gif)
+![One reply streamed and then worked twice, on a page by the pointer and in a terminal by keys: a slider moved from 12 to 24 pods, a switch to hours a year, a checklist ticked until its bar is full and its badge reads ready, and a quick check answered wrong, then right](assets/readme/tour.gif)
 
 ```md
 Water at **€2 per 1,000 litres**: move the slider and the cost follows.
