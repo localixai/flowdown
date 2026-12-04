@@ -7,6 +7,8 @@ The Rust crate `flowdown`. Its versions are its own, apart from the npm package'
 
 ## Unreleased
 
+## 0.3.1
+
 ### Fixed
 
 - Generative Markdown: flowdown's primitives that hold nothing (`state`, `let`, `divider`,
