@@ -10,7 +10,7 @@ const site: SiteConfig = {
   name: 'flowdown',
   title: 'flowdown: streaming Markdown for React and AI replies',
   description: DESCRIPTION,
-  url: 'https://flowdown.localix.ai',
+  url: 'https://localix.ai/flowdown',
   github: GITHUB,
   install: [
     ['npm', 'npm install @localix-ai/flowdown'],
@@ -24,6 +24,7 @@ const site: SiteConfig = {
     alt: 'flowdown: streaming Markdown for React and AI replies, with one reply drawn on a page and in a terminal',
   },
   bar: {
+    brand: { parent: { label: 'Localix', href: 'https://localix.ai' }, label: 'flowdown' },
     links: [
       { label: 'Docs', href: '/docs' },
       { label: 'Syntax', href: '/docs/syntax' },
@@ -42,16 +43,33 @@ const site: SiteConfig = {
       { label: 'GitHub', href: GITHUB },
       { label: 'Changelog', href: CHANGELOG },
     ],
+    ecosystem: {
+      label: 'Localix Lab',
+      links: [
+        { label: 'All projects', href: 'https://localix.ai' },
+        { label: 'Code', href: 'https://localix.ai/code' },
+        { label: 'CLI', href: 'https://localix.ai/cli' },
+        { label: 'Twin', href: 'https://localix.ai/twin' },
+        { label: 'Plugins', href: 'https://localix.ai/plugins' },
+        { label: 'flowdown', href: 'https://localix.ai/flowdown' },
+        { label: 'flowschema', href: 'https://localix.ai/flowschema' },
+        { label: 'flowapi', href: 'https://localix.ai/flowapi' },
+        { label: 'Grammar', href: 'https://localix.ai/grammar' },
+        { label: 'Privacy', href: 'https://localix.ai/privacy' },
+        { label: 'X', href: 'https://x.com/localixai' },
+      ],
+    },
   },
   jsonLd: {
-    '@context': 'https://schema.org',
     '@type': 'SoftwareSourceCode',
     name: 'flowdown',
     description: DESCRIPTION,
     codeRepository: GITHUB,
-    programmingLanguage: 'TypeScript',
-    license: 'https://opensource.org/license/mit',
+    programmingLanguage: ['TypeScript', 'Rust'],
+    license: 'https://opensource.org/licenses/MIT',
+    author: { '@type': 'Organization', name: 'Localix Lab', url: 'https://localix.ai' },
   },
+  indexnow: '11254c49281269eef603b4537b75fb4c',
   // Usage statistics: Google Analytics 4, only after a visitor's yes (the lab's one property).
   analytics: {
     ga4: 'G-Q8WCW7ZLDD',

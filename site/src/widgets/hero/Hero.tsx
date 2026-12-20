@@ -1,7 +1,7 @@
 import { Clip } from '@/features/clip';
 import { Film } from '@/features/film';
 import { InstallCommand } from '@/features/install-command';
-import { LANDING, SITE } from '@/shared/config';
+import { LANDING, SITE, onSite } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
 import './Hero.css';
 
@@ -28,12 +28,12 @@ export function Hero() {
       </div>
       {clip ? (
         <figure className="hero-demo">
-          <Clip src={clip.src} poster={clip.poster} label={clip.label} width={clip.width} height={clip.height} />
+          <Clip src={onSite(clip.src)} poster={onSite(clip.poster)} label={clip.label} width={clip.width} height={clip.height} />
         </figure>
       ) : (
         film && (
           <figure className="hero-demo">
-            <Film src={film.src} label={film.label} />
+            <Film src={onSite(film.src)} label={film.label} />
           </figure>
         )
       )}

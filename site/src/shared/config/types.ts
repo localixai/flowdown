@@ -21,12 +21,13 @@ export type SiteConfig = {
   /** The install command, one tab per way in (a tab row shows only with several). */
   install: (readonly [label: string, command: string])[];
   /** The 1200×630 card every link preview shows, under public/. */
-  image: { path: string; alt: string };
-  /** The bar over every page: its links, on the right, and the one action after them, a filled
-   *  pill. On a phone only the first link and the action show. */
-  bar: { links: NavLink[]; action?: NavLink };
-  /** Under every page: one line, and links. */
-  footer: { note: string; links: NavLink[] };
+  image: { path: string; alt: string; width?: number; height?: number };
+  /** The bar over every page: optional parent / product breadcrumb, links on the right, and action. */
+  bar: { brand?: { parent?: NavLink; label: string }; links: NavLink[]; action?: NavLink };
+  /** Under every page: one line, links, and an optional ecosystem strip. */
+  footer: { note: string; links: NavLink[]; ecosystem?: { label?: string; links: NavLink[] } };
+  sitemaps?: string[];
+  indexnow?: string;
   /** Who makes the product, and the page of everything they make: signed first in the footer,
    *  before its line, and the way there from every page. */
   maker?: NavLink;
@@ -101,7 +102,10 @@ export type LandingContent = {
   docs?: { title: string };
   /** The latest releases, read from CHANGELOG.md; `more` is the link at the heading's right. */
   releases?: { title: string; more?: NavLink };
+  related?: { title: string; aside?: string; items: RelatedItem[] };
   /** The page's end: how to start, in numbered steps, and where to go; the first link is the
    *  filled action. Its address on the page is `#start`. */
   closing: { title: string; aside?: string; steps: { title: string; text: string }[]; links: NavLink[] };
 };
+
+export type RelatedItem = { name: string; text: string; href: string; label?: string };

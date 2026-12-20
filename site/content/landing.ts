@@ -186,6 +186,15 @@ const landing: LandingContent = {
   },
   docs: { title: 'Documentation' },
   releases: { title: 'Releases', more: { label: 'Full changelog', href: `${GITHUB}/blob/main/packages/flowdown/CHANGELOG.md` } },
+  related: {
+    title: 'Part of Localix Lab',
+    aside: 'Sibling libraries and tools built on flowdown',
+    items: [
+      { name: 'flowschema', text: 'Validate tool calls and structured output against JSON Schema as models stream.', href: 'https://localix.ai/flowschema' },
+      { name: 'flowapi', text: 'Generate TypeScript and Rust types and SDKs from OpenAPI and JSON Schema.', href: 'https://localix.ai/flowapi' },
+      { name: 'Localix Code', text: 'Uses flowdown to render streaming AI replies across desktop, web and mobile.', href: 'https://localix.ai/code' },
+    ],
+  },
   closing: {
     title: 'Start in three steps',
     aside: 'Free · MIT license',

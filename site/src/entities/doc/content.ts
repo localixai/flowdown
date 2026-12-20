@@ -1,4 +1,4 @@
-import { DOCS, DOCS_NAV, SITE } from '@/shared/config';
+import { DOCS, DOCS_NAV, SITE, onSite } from '@/shared/config';
 import { classify } from './hrefs';
 import { read, render, type Heading } from './markdown';
 
@@ -141,7 +141,7 @@ export const PAGES: DocPage[] = drafts.map((draft) => {
   const html = render(draft.body, (href, image) => {
     const to = site(draft, href, image);
     links.set(href, to);
-    return to;
+    return onSite(to);
   });
   const { body: _body, text: _text, ...page } = draft;
   return { ...page, html, markdown: absolute(draft, links) };

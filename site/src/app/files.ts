@@ -1,19 +1,40 @@
-import { GROUPS, PAGES } from '@/entities/doc';
-import { DOCS, DOCS_NAV, SITE as CONFIG } from '@/shared/config';
+import { GROUPS, PAGES, SOLO_PAGES } from '@/entities/doc';
+import { DOCS, DOCS_NAV, SITE as CONFIG, onSite } from '@/shared/config';
 
 const SITE = CONFIG.url;
 const INDEX = DOCS_NAV.index;
 
-/** sitemap.xml: the landing, the docs' index and every page. */
+/** sitemap.xml: the landing, the docs' index and every page when the site has docs, and the pages
+ *  of content/pages. A sitemap lists only addresses that answer 200: a site without docs has no
+ *  /docs. */
 export function sitemap(): string {
-  const urls = ['/', DOCS, ...PAGES.map((page) => page.route)]
+  const docs = PAGES.length > 0 ? [DOCS, ...PAGES.map((page) => page.route)] : [];
+  const urls = ['/', ...docs, ...SOLO_PAGES.map((page) => page.route)]
     .map((route) => `  <url>\n    <loc>${SITE}${route === '/' ? '/' : route}</loc>\n    <changefreq>weekly</changefreq>\n  </url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
+/** sitemap.xml as a sitemap index when a hub site lists child sitemaps: references this site's own
+ *  sitemap-root.xml beside every product sitemap under it. */
+export function sitemapIndex(): string | undefined {
+  if (!CONFIG.sitemaps || CONFIG.sitemaps.length === 0) return undefined;
+  const entries = [`${SITE}/sitemap-root.xml`, ...CONFIG.sitemaps]
+    .map((loc) => `  <sitemap>\n    <loc>${loc}</loc>\n  </sitemap>`)
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</sitemapindex>\n`;
+}
+
+/** Back-link to the hub's llms.txt when the site belongs to a maker. */
+export function llmsMaker(): string {
+  if (!CONFIG.maker) return '';
+  const root = CONFIG.maker.href.replace(/\/+$/, '');
+  return `Part of [${CONFIG.maker.label}](${CONFIG.maker.href}) — full catalog: ${root}/llms.txt\n`;
+}
+
 /** The docs' part of llms.txt: each page with what it covers, by group, and the whole in one file. */
 export function llmsDocs(): string {
+  if (PAGES.length === 0) return '';
   const groups = GROUPS.map(
     (group) =>
       `### ${group.title}\n\n${group.pages.map((page) => `- [${page.title}](${SITE}${page.route}.md): ${page.description}`).join('\n')}`,
@@ -54,8 +75,17 @@ export function searchIndex(): string {
     page.html.split(/(?=<h[23] id=")/).map((part) => {
       const head = /^<h[23] id="([^"]+)">([\s\S]*?)<\/h[23]>/.exec(part);
       const body = head ? part.slice(head[0].length) : part;
-      return { u: head ? `${page.route}#${head[1]}` : page.route, p: page.title, g: page.group, h: head ? plain(head[2] ?? '') : '', x: plain(body) };
+      return { u: onSite(head ? `${page.route}#${head[1]}` : page.route), p: page.title, g: page.group, h: head ? plain(head[2] ?? '') : '', x: plain(body) };
     }),
   );
   return JSON.stringify(rows);
+}
+
+/** IndexNow's key file, served at /<key>.txt: it proves to Bing, Yandex and the others that a
+ *  ping naming this site's pages comes from its owner. */
+export function indexNowKey(): { file: string; text: string } | undefined {
+  const key = CONFIG.indexnow;
+  if (!key) return undefined;
+  if (!/^[A-Za-z0-9-]{8,128}$/.test(key)) throw new Error(`indexnow in content/site.ts is not an IndexNow key: "${key}"`);
+  return { file: `${key}.txt`, text: key };
 }

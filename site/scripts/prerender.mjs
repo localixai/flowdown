@@ -10,7 +10,6 @@ import { fileURLToPath } from 'node:url';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const server = fileURLToPath(new URL('../dist-ssr/', import.meta.url));
-// The site is a folder of the product's repository: the docs' links and pictures are that repository's.
 const repo = fileURLToPath(new URL('../../', import.meta.url));
 
 // Importing the bundle reads the docs' markdown, and fails on a link to a page or a heading that
@@ -25,9 +24,12 @@ for (const mark of [mount, head]) {
 }
 // The landing's few kilobytes of style go into the page itself: one round trip less before its
 // first paint. The docs keep their stylesheets as files, cached from one page to the next.
-const sheet = /<link rel="stylesheet" crossorigin href="(\/assets\/[^"]+\.css)">/g;
+// A page names a file by its address, under the site's path (ssr.BASE, '' at a domain's root);
+// dist/ holds it without that path.
+const base = ssr.BASE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const sheet = new RegExp(`<link rel="stylesheet" crossorigin href="(${base}/assets/[^"]+\\.css)">`, 'g');
 const styles = new Map();
-for (const [, href] of html.matchAll(sheet)) styles.set(href, await readFile(`${dist}${href.slice(1)}`, 'utf8'));
+for (const [, href] of html.matchAll(sheet)) styles.set(href, await readFile(`${dist}${href.slice(ssr.BASE.length + 1)}`, 'utf8'));
 if (styles.size === 0) throw new Error('dist/index.html links no stylesheet to inline');
 await writeFile(
   page,
@@ -42,7 +44,7 @@ if (missing.length > 0) {
   throw new Error(`The docs link to files the repository does not have:\n  ${missing.join('\n  ')}`);
 }
 const template = await readFile(`${dist}docs.html`, 'utf8');
-for (const route of ssr.DOCS_ROUTES) {
+for (const route of [...ssr.DOCS_ROUTES, ...ssr.SOLO_ROUTES]) {
   const file = `${dist}${route.slice(1)}.html`;
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, ssr.renderDocsPage(route, template));
@@ -54,13 +56,24 @@ for (const image of ssr.IMAGES) {
   await cp(repo + image, dist + image);
 }
 await writeFile(`${dist}kit.html`, ssr.renderKit(await readFile(`${dist}kit.html`, 'utf8')));
-await writeFile(`${dist}sitemap.xml`, ssr.sitemap());
+const indexXml = ssr.sitemapIndex();
+if (indexXml) {
+  await writeFile(`${dist}sitemap-root.xml`, ssr.sitemap());
+  await writeFile(`${dist}sitemap.xml`, indexXml);
+} else {
+  await writeFile(`${dist}sitemap.xml`, ssr.sitemap());
+}
+const indexNow = ssr.indexNowKey();
+if (indexNow) await writeFile(dist + indexNow.file, indexNow.text);
 // Any URL the site does not have: Pages serves 404.html with a 404 status, where it would
 // otherwise answer every unknown path with the landing and a 200.
 await writeFile(`${dist}404.html`, ssr.renderNotFound(template));
 // The build's assets are named by their content's hash, so a browser keeps them for good; the
 // fonts and the favicon keep their names, so they are kept a week. Everything else Pages
 // revalidates on each visit, its default. A site's own rules (public/_headers) stay first.
+// Its paths, like public/_redirects', are dist/'s own, without the site's path: the host serves
+// dist/ at its root, and a site under a path is reached through a proxy that strips it
+// (content/docs/deploy.md, "Under a path").
 const headers = [
   '/assets/*',
   '  Cache-Control: public, max-age=31536000, immutable',
@@ -77,10 +90,11 @@ const headers = [
 const own = existsSync(`${dist}_headers`) ? `${(await readFile(`${dist}_headers`, 'utf8')).trimEnd()}\n` : '';
 await writeFile(`${dist}_headers`, `${own}${headers.join('\n')}\n`);
 await writeFile(`${dist}llms-full.txt`, ssr.llmsFull());
-// public/llms.txt is the site's own words; the docs' list follows them.
+// public/llms.txt is the site's own words; the docs' list and hub link follow them.
 if (!existsSync(`${dist}llms.txt`)) throw new Error('public/llms.txt is missing');
 const llms = await readFile(`${dist}llms.txt`, 'utf8');
-await writeFile(`${dist}llms.txt`, `${llms.trimEnd()}\n\n${ssr.llmsDocs()}`);
+const parts = [llms.trimEnd(), ssr.llmsDocs().trimEnd(), ssr.llmsMaker().trimEnd()].filter(Boolean);
+await writeFile(`${dist}llms.txt`, `${parts.join('\n\n')}\n`);
 
 await rm(server, { recursive: true, force: true });
-console.log(`prerendered dist/index.html and ${ssr.DOCS_ROUTES.length} docs pages`);
+console.log(`prerendered dist/index.html, ${ssr.DOCS_ROUTES.length} docs pages and ${ssr.SOLO_ROUTES.length} pages of their own`);
