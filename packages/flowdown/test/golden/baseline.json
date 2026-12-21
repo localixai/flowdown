@@ -567,6 +567,15 @@
       "rich": "1cb28fdb1x0",
       "tui-rich": "601b47b1g2"
     },
+    "demo/scenes/tiles.md": {
+      "tree": "b9c3149b7nx",
+      "react": "995220896b3",
+      "stream": "6d16ce0a7q9",
+      "remark": "5d9549b21zj",
+      "tui": "2c2265293r9",
+      "rich": "7d56bb817l6",
+      "tui-rich": "cda0b69b1xi"
+    },
     "demo/scenes/tour.md": {
       "tree": "73e991fabkj",
       "react": "ad1c309b8iu",

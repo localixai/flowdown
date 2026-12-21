@@ -21,6 +21,7 @@ import mathScene from '../scenes/math.md' with { type: 'text' }
 import sources from '../scenes/sources.md' with { type: 'text' }
 import steps from '../scenes/steps.md' with { type: 'text' }
 import viewer from '../scenes/viewer.md' with { type: 'text' }
+import tileScenes from '../scenes/tiles.md' with { type: 'text' }
 import picture from '../scenes/picture.md' with { type: 'text' }
 
 /** A scene file is the question, a line `---`, then the reply. */
@@ -54,6 +55,17 @@ export const scenes: Record<string, { question: string; reply: string }> = {
   H2: scene(h2),
   H3: scene(h3),
 }
+
+/** The README's gallery (`src/tiles.ts`): a reply each, with no question, under `=== name`. */
+export const tiles = Object.fromEntries(
+  tileScenes
+    .split(/^=== /m)
+    .slice(1)
+    .map((part) => {
+      const at = part.indexOf('\n')
+      return [part.slice(0, at), { question: '', reply: part.slice(at + 1).trim() }]
+    }),
+)
 
 /** Every form at once, for looking at (`bun run review`); not in the README. */
 export const reviewScenes: Record<string, { question: string; reply: string }> = {

@@ -1,7 +1,8 @@
 /**
  * One scene of the demo: `?scene=hero&theme=dark`. With `&stream`, the reply starts empty and
  * `window.demo.show(text, streaming)` sets it, so the capture script can stream it frame by frame.
- * With `&black`, the page is black, as a terminal beside it is. `?chat` is the demo chat instead.
+ * With `&black`, the page is black, as a terminal beside it is. `?chat` is the demo chat instead, `?tile=steps`
+ * a tile of the README's gallery and `?midstream` replies stopped mid-syntax.
  */
 import '@localix-ai/flowdown/math.css'
 import '@localix-ai/flowdown/styles.css'
@@ -14,8 +15,9 @@ import { createRoot } from 'react-dom/client'
 import { lessonComponents, lessonExtensions } from './lesson'
 import { QuizProvider } from '@localix-ai/flowdown/quiz/react'
 import { WidgetsProvider } from '@localix-ai/flowdown/widgets/react'
-import { reviewScenes, scenes } from './scenes'
+import { reviewScenes, scenes, tiles } from './scenes'
 import { Chat } from './chat'
+import { Midstream } from './midstream'
 
 declare global {
   interface Window {
@@ -25,9 +27,13 @@ declare global {
 
 const params = new URLSearchParams(location.search)
 const scene =
-  reviewScenes[params.get('review') ?? ''] ?? scenes[params.get('scene') ?? 'hero'] ?? scenes.hero!
+  tiles[params.get('tile') ?? ''] ??
+  reviewScenes[params.get('review') ?? ''] ??
+  scenes[params.get('scene') ?? 'hero'] ??
+  scenes.hero!
 document.documentElement.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 if (params.has('black')) document.documentElement.dataset.backdrop = 'black'
+if (params.has('tile')) document.documentElement.dataset.tile = ''
 const streamed = params.has('stream')
 const lesson = true
 
@@ -63,4 +69,6 @@ function Scene() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(params.has('chat') ? <Chat /> : <Scene />)
+createRoot(document.getElementById('root')!).render(
+  params.has('chat') ? <Chat /> : params.has('midstream') ? <Midstream /> : <Scene />,
+)

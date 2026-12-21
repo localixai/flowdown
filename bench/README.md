@@ -309,9 +309,10 @@ Options: `--quick` (one short run, writes nothing), `--runs=5`, `--runtimes=bun`
   which keeps the markup behind every mark ([src/features.tsx](src/features.tsx)).
 - `bun run deps`: how many packages each renderer installs, its licence and its styles, from the
   lockfile, into [results/install.json](results/install.json) ([src/install.ts](src/install.ts)).
-- `bun run charts`: the README's comparison chart, drawn from results/latest.json,
-  results/size.json and results/install.json into
-  [results/charts/compare.png](results/charts/compare.png) ([src/charts.ts](src/charts.ts)). One
-  light image for every theme, rasterized by Playwright's Chromium
+- `bun run charts`: both charts, drawn from results/latest.json, results/size.json and
+  results/install.json ([src/charts.ts](src/charts.ts)): the README's,
+  [results/charts/speed.svg](results/charts/speed.svg), and every measurement on one image,
+  [results/charts/compare.png](results/charts/compare.png). Both are dark for every theme; the
+  second is rasterized by Playwright's Chromium
   (`bunx playwright-core install chromium-headless-shell`).
 

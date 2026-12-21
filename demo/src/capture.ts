@@ -1,38 +1,29 @@
 /**
- * The README's pictures, into docs/assets/readme: the scenes in light and dark
- * (`<scene>-<theme>.png`; `math` in dark alone), the hero reply streaming (`stream-<theme>.png`, animated) and a diagram
- * enlarged, zoomed and panned in its viewer (`viewer-<theme>.png`, animated). Each of those
- * animations also gets an `.mp4` and a `.gif` beside it, for sites that do not play APNG.
+ * The documentation's pictures, into docs/assets/readme. Dark alone, each of them: one file is the
+ * same picture on a light page and a dark one (the owner's rule).
  *
- * `tour.gif` is the README's first picture (`src/tour.ts`): one reply streamed and then worked, on
- * a black page by the pointer and beside it in a terminal by keys (`tour-terminal.gif`, recorded
- * by `examples/tui`). `play` is the site's card of the same kind (`src/play.ts`).
+ * `tiles` are the README's gallery and its picture of a reply mid-stream (`src/tiles.ts`). `tour`
+ * is the README's first picture (`src/tour.ts`): one reply streamed and then worked, on a black
+ * page by the pointer and beside it in a terminal by keys (`tour-terminal.gif`, recorded by
+ * `examples/tui`). `play` is the site's card of the same kind (`src/play.ts`), and `math` the
+ * picture in docs/math.md.
  *
  * Needs Playwright's Chromium (`bunx playwright-core install chromium-headless-shell`), ffmpeg for
  * the animations and gifsicle for the pair.
  *
  *   bun run shots              everything
- *   bun run shots steps viewer   those pictures only (`stream`, `viewer`, `tour` and `play` are the animations)
+ *   bun run shots tiles math   those pictures only
  */
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { chromium, type Page } from 'playwright-core'
 import { play, SITE_TAKE } from './play'
-import { encode, POINTER } from './record'
-import { scenes } from './scenes'
+import { gallery } from './tiles'
 import { tour } from './tour'
 import { serve } from './serve'
 
 const OUT = join(import.meta.dir, '../../docs/assets/readme')
-const THEMES = ['light', 'dark'] as const
 const SCALE = 2
-
-/** Scenes drawn in dark alone: every picture added since 2026-11-22 is (the owner's rule). */
-const DARK_ONLY = ['math']
-
-/** The scenes that are animations, each with its own capture, not stills. */
-const ANIMATED = ['hero', 'viewer', 'tour', 'play']
 
 const asked = process.argv.slice(2)
 const wanted = (name: string) => asked.length === 0 || asked.includes(name)
@@ -55,140 +46,34 @@ async function settled(page: Page) {
   )
 }
 
-async function still(page: Page, base: string, scene: string, theme: string) {
-  await page.goto(`${base}?scene=${scene}&theme=${theme}`)
+async function still(page: Page, base: string, scene: string) {
+  await page.goto(`${base}?scene=${scene}&theme=dark`)
   await settled(page)
   // A diagram's toolbar shows under the pointer: the picture has it.
   const diagram = page.locator('.fd-diagram').first()
   if ((await diagram.count()) > 0) await diagram.hover()
-  const path = join(OUT, `${scene}-${theme}.png`)
+  const path = join(OUT, `${scene}-dark.png`)
   await page.locator('[data-scene]').screenshot({ path, animations: 'disabled' })
-  console.log(`  ${scene}-${theme}.png`)
-}
-
-/** The hero reply typed in 5-character steps at 20 frames a second, as a model streams it, then held finished. */
-async function stream(page: Page, base: string, theme: string) {
-  await page.goto(`${base}?scene=hero&theme=${theme}`)
-  await settled(page)
-  const height = await page.locator('[data-scene]').evaluate((node) => node.scrollHeight)
-  await page.setViewportSize({ width: 760, height })
-  await page.goto(`${base}?scene=hero&theme=${theme}&stream`)
-  await page.waitForFunction(() => window.demo)
-  const reply = await page.evaluate(() => window.demo.reply)
-
-  const frames = await mkdtemp(join(tmpdir(), 'fd-demo-'))
-  try {
-    let index = 0
-    const shoot = async (text: string, streaming: boolean) => {
-      await page.evaluate(([value, live]) => window.demo.show(value, live), [
-        text,
-        streaming,
-      ] as const)
-      await page.evaluate(
-        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-      )
-      await page.screenshot({ path: join(frames, `${String(index++).padStart(4, '0')}.png`) })
-    }
-    await shoot('', true)
-    for (let end = 5; end < reply.length; end += 5) await shoot(reply.slice(0, end), true)
-    await shoot(reply, false)
-    encode(frames, index, join(OUT, `stream-${theme}.png`), 3)
-    console.log(`  stream-${theme}.png (${index} frames)`)
-  } finally {
-    await rm(frames, { recursive: true, force: true })
-  }
-}
-
-/**
- * A diagram's toolbar and viewer, as a person uses them: the pointer comes to the diagram, Enlarge
- * opens the viewer, the wheel zooms in, a drag pans, Fit shows it whole again and Close returns.
- */
-async function viewer(page: Page, base: string, theme: string) {
-  await page.goto(`${base}?scene=viewer&theme=${theme}`)
-  await settled(page)
-  const height = await page.locator('[data-scene]').evaluate((node) => node.scrollHeight)
-  await page.setViewportSize({ width: 760, height: Math.max(height, 620) })
-  await page.evaluate(POINTER)
-
-  const frames = await mkdtemp(join(tmpdir(), 'fd-demo-'))
-  try {
-    let index = 0
-    let at = { x: 700, y: 40 }
-    /** `count` frames, a twentieth of a second apart, so transitions are seen running. */
-    const hold = async (count: number) => {
-      for (let frame = 0; frame < count; frame += 1) {
-        await page.screenshot({ path: join(frames, `${String(index++).padStart(4, '0')}.png`) })
-        await page.waitForTimeout(30)
-      }
-    }
-    const glide = async (to: { x: number; y: number }, steps = 10) => {
-      const from = at
-      for (let step = 1; step <= steps; step += 1) {
-        // Ease in and out, as a hand does.
-        const t = (1 - Math.cos((step / steps) * Math.PI)) / 2
-        at = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }
-        await page.mouse.move(at.x, at.y)
-        await hold(1)
-      }
-    }
-    const middle = async (selector: string) => {
-      const box = (await page.locator(selector).boundingBox())!
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-    }
-    const button = (label: string) => `button[aria-label^="${label}"]`
-
-    await page.mouse.move(at.x, at.y)
-    await hold(8)
-    await glide(await middle(`.fd-diagram ${button('Enlarge')}`), 14)
-    await hold(6)
-    await page.mouse.click(at.x, at.y)
-    await page.waitForSelector('dialog[open] svg')
-    await hold(10)
-
-    const stage = await middle('dialog[open] .fd-diagram-viewer-canvas')
-    await glide({ x: stage.x - 60, y: stage.y - 40 }, 10)
-    for (let notch = 0; notch < 9; notch += 1) {
-      await page.mouse.wheel(0, -70)
-      await hold(1)
-    }
-    await hold(6)
-    await page.mouse.down()
-    await glide({ x: at.x + 190, y: at.y + 110 }, 12)
-    await page.mouse.up()
-    await hold(8)
-
-    await glide(await middle(`dialog[open] ${button('Fit')}`), 12)
-    await page.mouse.click(at.x, at.y)
-    await hold(12)
-    await glide(await middle(`dialog[open] ${button('Close')}`), 10)
-    await hold(4)
-    await page.mouse.click(at.x, at.y)
-    await hold(10)
-
-    encode(frames, index, join(OUT, `viewer-${theme}.png`), 1.5)
-    console.log(`  viewer-${theme}.png (${index} frames)`)
-  } finally {
-    await rm(frames, { recursive: true, force: true })
-  }
+  console.log(`  ${scene}-dark.png`)
 }
 
 await mkdir(OUT, { recursive: true })
 const server = serve()
 const browser = await chromium.launch()
 try {
-  for (const theme of THEMES) {
+  if (wanted('math') || wanted('play')) {
     const page = await browser.newPage({
       viewport: { width: 760, height: 900 },
       deviceScaleFactor: SCALE,
-      colorScheme: theme,
+      colorScheme: 'dark',
     })
-    for (const scene of Object.keys(scenes).filter((name) => !ANIMATED.includes(name)))
-      if (wanted(scene) && !(theme === 'light' && DARK_ONLY.includes(scene)))
-        await still(page, server.url.href, scene, theme)
-    if (wanted('stream')) await stream(page, server.url.href, theme)
-    if (wanted('play') && theme === 'dark')
-      await play(page, server.url.href, SITE_TAKE(OUT), settled)
-    if (wanted('viewer')) await viewer(page, server.url.href, theme)
+    if (wanted('math')) await still(page, server.url.href, 'math')
+    if (wanted('play')) await play(page, server.url.href, SITE_TAKE(OUT), settled)
+    await page.close()
+  }
+  if (wanted('tiles')) {
+    const page = await browser.newPage({ deviceScaleFactor: 3, colorScheme: 'dark' })
+    await gallery(page, server.url.href, OUT, settled)
     await page.close()
   }
   if (wanted('tour')) {

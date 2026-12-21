@@ -1,5 +1,11 @@
 # @localix-ai/flowdown
 
+## 0.12.1
+
+### Patch Changes
+
+- The README is shorter and its pictures are new: a reply repaired while it streams, the speed chart, and what a reply can hold, each taken from this version.
+
 ## 0.12.0
 
 ### Minor Changes

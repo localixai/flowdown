@@ -134,3 +134,47 @@ body {
   background: var(--fd-fg);
   color: var(--fd-bg);
 }
+
+/* A tile of the README's gallery: the reply alone, in the middle of a frame of one size. */
+:root[data-tile] .chat {
+  width: 100vw;
+  height: 100vh;
+  padding: 0 24px;
+  justify-content: center;
+}
+
+/* A reply stopped mid-syntax: what has arrived, and beside it what is drawn. */
+.midstream {
+  box-sizing: border-box;
+  width: 880px;
+  padding: 20px 28px 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 40px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.midstream > p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: light-dark(#6b6b67, #8b8b87);
+}
+.midstream-cut {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 18px 0;
+  border-top: 1px solid light-dark(#e2e2df, #222221);
+}
+.midstream-cut > pre {
+  margin: 0;
+  font:
+    13px/1.6 ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  color: light-dark(#6b6b67, #b0b0ad);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -37,38 +37,8 @@
   <sub>One reply, streamed and then worked twice: by <code>&lt;Markdown&gt;</code> on a page, with the pointer, and by <code>@localix-ai/flowdown/tui</code> in a terminal, with keys.</sub>
 </p>
 
-flowdown draws a model's reply as it arrives: GitHub Markdown, plus the forms a model can write
-and a reader can scan, such as steps, tabs, headline figures, callouts, sources, file trees,
-diagrams and math. Unfinished syntax is repaired as it streams, so a half-written
-`**bold` or link address is never shown raw.
-
-<p align="center">
-  <a href="https://localix.ai/flowdown/docs/comparison">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/localixai/flowdown/main/bench/results/charts/speed-dark.svg">
-      <img alt="Main-thread time to stream a 100k-character reply: flowdown 0.15 s, markdown-to-jsx 2.4 s, markstream 5.7 s, Streamdown 6.5 s, marked-react 7.7 s, react-markdown stopped after 30 s" src="https://raw.githubusercontent.com/localixai/flowdown/main/bench/results/charts/speed-light.svg" width="760">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <sub>Main-thread time to stream one 100k-character reply into a page, on an Apple M5. <a href="#measured">How it is measured</a>.</sub>
-</p>
-
-## Highlights
-
-- **Fast at any length.** Only the block being written is parsed again: a 100k-character reply takes
-  0.15 s, 16 times less than the next fastest renderer.
-- **Light.** One package, no dependencies, 40 KB gzipped. Math and diagrams are built in and load
-  only for a reply that has them.
-- **Made for a stream.** An open `**bold`, a link whose address is still arriving and an unclosed
-  code fence are drawn as what they are about to be.
-- **One reply, every screen.** React, plain HTML, a custom element and the terminal, from the same
-  parser. A [Rust crate](#in-rust) reads the same dialect.
-- **Complete.** Every example of the CommonMark and GitHub specifications passes
-  ([conformance](https://localix.ai/flowdown/docs/conformance)).
-- **Safe by default.** Raw HTML is held to a list of tags and links to safe protocols; scripts and
-  event handlers are dropped ([security](https://localix.ai/flowdown/docs/security)).
+flowdown draws a model's reply as it arrives: GitHub Markdown, plus steps, tabs, figures, callouts,
+sources, diagrams, math and controls the reader can use. It has its own parser and no dependencies.
 
 ## Quick start
 
@@ -85,139 +55,84 @@ export function Reply({ text, done }: { text: string; done: boolean }) {
 }
 ```
 
-It needs React 18 or 19. To have the model write steps, tabs and the other
-forms, add `answerFormatPrompt()` from `@localix-ai/flowdown/prompt` to its system prompt
-([prompting](https://localix.ai/flowdown/docs/prompting)). Coming from another renderer:
-[migrating](https://localix.ai/flowdown/docs/recipes/migrating). With the Vercel AI SDK:
-[the recipe](https://localix.ai/flowdown/docs/recipes/ai-sdk).
+It needs React 18 or 19. To have the model write steps, tabs and the other forms, add
+`answerFormatPrompt()` from `@localix-ai/flowdown/prompt` to its system prompt
+([prompting](https://localix.ai/flowdown/docs/prompting)). There are guides for
+[moving from another renderer](https://localix.ai/flowdown/docs/recipes/migrating) and for the
+[Vercel AI SDK](https://localix.ai/flowdown/docs/recipes/ai-sdk).
 
-In a terminal, the same reply is rows of styled text:
+## Repaired while it streams
 
-```ts
-import { renderToAnsi } from '@localix-ai/flowdown/tui'
+<p align="center">
+  <img alt="Three replies stopped mid-syntax, as text and as drawn: a link whose address is half-typed is a link, a table shows the rows that are whole, and an open code fence is a highlighted code block" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/midstream.png" width="880">
+</p>
 
-console.log(renderToAnsi(reply, { width: process.stdout.columns }))
-```
+A reply stops mid-word many times a second. flowdown completes what is open, holds back a table row
+until it is whole, and parses again only the block being written
+([streaming](https://localix.ai/flowdown/docs/streaming)).
 
-## What a reply can look like
+## Fast at any length
+
+<p align="center">
+  <a href="https://localix.ai/flowdown/docs/comparison"><img alt="Main-thread time to stream a 100k-character reply, gzipped download and packages installed: flowdown 0.15 s, 40 KB, 1; markdown-to-jsx 2.4 s, 31 KB, 1; markstream 5.7 s, 212 KB, 19; Streamdown 6.5 s, 156 KB, 118; marked-react 7.7 s, 27 KB, 3; react-markdown over 30 s, 50 KB, 82" src="https://raw.githubusercontent.com/localixai/flowdown/main/bench/results/charts/speed.svg" width="880"></a>
+</p>
+
+This is main-thread time on an Apple M5, 20 characters an update. On a 5k chat answer the gap is
+smaller, 9 ms against 15 ms for the next. [The comparison](https://localix.ai/flowdown/docs/comparison)
+has every reply, a run in a real browser and the cases where another renderer suits better.
+
+## What a reply can hold
 
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <b>Steps and callouts</b><br><br>
-      <a href="https://localix.ai/flowdown/docs/syntax"><img alt="Three numbered steps to roll back a deploy, one with a shell command, and a warning about migrations" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/steps-dark.png"></a>
-    </td>
-    <td width="50%" valign="top">
-      <b>File trees and highlighted code</b><br><br>
-      <a href="https://localix.ai/flowdown/docs/highlighting"><img alt="A file tree with notes beside its files, then a titled block of highlighted TypeScript and a tip" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/code-dark.png"></a>
-    </td>
+    <td width="50%"><a href="https://localix.ai/flowdown/docs/syntax"><img alt="Three numbered steps to roll back a deploy, one with a shell command, and a warning about migrations" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/tile-steps.png"></a></td>
+    <td width="50%"><a href="https://localix.ai/flowdown/docs/highlighting"><img alt="A file tree with a note beside each file, and a titled block of highlighted TypeScript" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/tile-code.png"></a></td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
-      <b>Diffs, folded sections and sources</b><br><br>
-      <a href="https://localix.ai/flowdown/docs/syntax"><img alt="A diff of a build config, a folded section of timings and two numbered sources" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/sources-dark.png"></a>
-    </td>
-    <td width="50%" valign="top">
-      <b>Math, as MathML</b><br><br>
-      <a href="https://localix.ai/flowdown/docs/math"><img alt="A reply explaining cross-entropy with sums, fractions, a labelled brace, labelled arrows and cases" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/math-dark.png"></a>
-    </td>
+    <td><a href="https://localix.ai/flowdown/docs/syntax"><img alt="Two headline figures, a table of build times before and after, and a numbered source" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/tile-figures.png"></a></td>
+    <td><a href="https://localix.ai/flowdown/docs/diagrams"><img alt="A sequence diagram between you, the app and the model" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/tile-diagram.png"></a></td>
+  </tr>
+  <tr>
+    <td><a href="https://localix.ai/flowdown/docs/math"><img alt="Two formulas: a loss with a sum and a softmax fraction, and its gradient with a labelled brace" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/tile-math.png"></a></td>
+    <td><a href="https://localix.ai/flowdown/docs/widgets"><img alt="A card with a goal slider, a progress bar, a badge that reads 2 to go and two buttons" src="https://raw.githubusercontent.com/localixai/flowdown/main/docs/assets/readme/tile-card.png"></a></td>
   </tr>
 </table>
 
-Each form is a quote line and a list, so where it is not rendered it still reads as Markdown.
-[The syntax](https://localix.ai/flowdown/docs/syntax) shows them all.
+The model writes all of it as text. Steps, figures and sources are quote lines and lists, so where
+they are not rendered they still read as Markdown ([syntax](https://localix.ai/flowdown/docs/syntax)).
+The last card is [Generative Markdown](https://localix.ai/flowdown/docs/widgets), turned on with
+`widgets` from `@localix-ai/flowdown/widgets`: tags with values the reader changes, none of it run
+as code. Raw HTML is held to a list of tags and links to safe protocols
+([security](https://localix.ai/flowdown/docs/security)).
 
-## Measured
+## One reply, every screen
 
-| Renderer | 100k-character reply | Against flowdown | Download, gzip | Packages |
-| :--- | ---: | ---: | ---: | ---: |
-| **flowdown** | **0.15 s** | **1×** | **40 KB** | **1** |
-| markdown-to-jsx | 2.4 s | 16× | 31 KB | 1 |
-| markstream | 5.7 s | 38× | 212 KB | 19 |
-| Streamdown | 6.5 s | 43× | 156 KB | 118 |
-| marked-react | 7.7 s | 51× | 27 KB | 3 |
-| react-markdown | stopped after 30 s | not finished | 50 KB | 82 |
+| Where | Import | Draws |
+| :--- | :--- | :--- |
+| React | `@localix-ai/flowdown` | React elements |
+| Terminal | `@localix-ai/flowdown/tui` | rows of styled text |
+| Server, email | `@localix-ai/flowdown/static` | HTML text |
+| No framework | `@localix-ai/flowdown/dom` | a page kept up to date in place |
+| Vue, Svelte, Solid, Angular | `@localix-ai/flowdown/element` | `<flow-down>` |
+| Rust | [`crates/flowdown`](https://github.com/localixai/flowdown/blob/main/crates/flowdown/README.md) | a tree, for a program that draws its own |
 
-The time is the main-thread work of streaming the reply 20 characters an update
-([results](https://github.com/localixai/flowdown/blob/main/bench/results/latest.md)); the download leaves React out
-([results](https://github.com/localixai/flowdown/blob/main/bench/results/size.md)). On a 5k chat answer the gap is smaller: 9 ms against 15 ms for
-the next. The other replies, a run in a real browser, and when another renderer suits better are in
-[the comparison](https://localix.ai/flowdown/docs/comparison). Your own run: `bun run bench`.
-
-## Generative Markdown
-
-A reply can hold parts the reader uses: a slider that recounts a figure, a checklist, a
-questionnaire that is sent back filled in. The model writes them as text, tags with Markdown inside
-them and values in braces, and nothing in it is run as code. The cards at the end of the recording
-above are such a reply. This is a slider and the figure it changes:
-
-```md
-<state minutes={15} />
-<card>
-<slider bind="minutes" min=1 max=30 label="Running time" unit="min" />
-<metric label="Cost a month" value={`€${(minutes * 0.6).toFixed(2)}`} />
-</card>
-```
-
-`@localix-ai/flowdown/widgets` reads it and writes the prompt that teaches it, by the sections a
-page chooses; `/widgets/react` and `/widgets/tui` draw it, and hand what the reader does to the
-page as typed events through a policy of the page's own
-([Generative Markdown](https://localix.ai/flowdown/docs/widgets)).
-
-## Beyond React
-
-One package covers every target, each behind its own import path. Only the first one imports
-React.
-
-| Import                         | Draws                                              |
-| ------------------------------ | -------------------------------------------------- |
-| `@localix-ai/flowdown`         | React elements                                     |
-| `@localix-ai/flowdown/static`  | HTML text, for a server or an email                |
-| `@localix-ai/flowdown/dom`     | a page with no framework, kept up to date in place |
-| `@localix-ai/flowdown/element` | `<flow-down>`, for Vue, Svelte, Solid or Angular   |
-| `@localix-ai/flowdown/tui`     | the rows of a terminal                             |
-
-Each target's options are in [other targets](https://localix.ai/flowdown/docs/targets). The parser
-(`/engine`), a growing reply as blocks (`/document`), a remark plugin (`/remark`) and the rest of the
-pieces are entries of their own, listed in [the API](https://localix.ai/flowdown/docs/api).
-
-## In Rust
-
-A Rust crate with no dependencies reads the same dialect into a tree, for a terminal, a server
-or an agent written in Rust. It is held to the same specifications as the npm package, passes the
-same cases of the dialect's forms ([spec/](https://github.com/localixai/flowdown/blob/main/spec/README.md)) and teaches a model with the same
-prompt.
-
-```toml
-[dependencies]
-flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.1" }
-```
-
-```rust
-let doc = flowdown::parse("> [!STEPS] Cut a release\n1. **Run the checks**\n2. **Tag it**\n");
-```
-
-It builds its tree faster than `pulldown-cmark` pulls its events. Beside it,
-[flowdown-widgets](https://github.com/localixai/flowdown/blob/main/crates/flowdown-widgets/README.md) works a reply's components as the npm
-package does: state, expressions, `{#each}` and `{#if}`, and what a press does, with the prompt
-for the sections a host chooses. What it reads, how fast and how it is made:
-[crates/flowdown](https://github.com/localixai/flowdown/blob/main/crates/flowdown/README.md) and
-[the Rust crate](https://localix.ai/flowdown/docs/rust) page of the docs.
+Only the first import loads React. Each one's options are in
+[other targets](https://localix.ai/flowdown/docs/targets), and the parser, the remark plugin and the
+other pieces are in [the API](https://localix.ai/flowdown/docs/api). Both parsers, the npm package's
+and the crate's, are held to every example of the CommonMark and GitHub specifications
+([conformance](https://localix.ai/flowdown/docs/conformance)).
 
 ## Documentation
 
-Everything is at **[localix.ai/flowdown/docs](https://localix.ai/flowdown/docs)**.
-
-| | |
+| Start here | [localix.ai/flowdown/docs](https://localix.ai/flowdown/docs) |
 | :--- | :--- |
-| Start | [Getting started](https://localix.ai/flowdown/docs/getting-started) · [Introduction](https://localix.ai/flowdown/docs/introduction) · [Comparison](https://localix.ai/flowdown/docs/comparison) |
+| Begin | [Getting started](https://localix.ai/flowdown/docs/getting-started) · [Introduction](https://localix.ai/flowdown/docs/introduction) · [Comparison](https://localix.ai/flowdown/docs/comparison) |
 | Write | [Syntax](https://localix.ai/flowdown/docs/syntax) · [Prompting](https://localix.ai/flowdown/docs/prompting) · [Conformance](https://localix.ai/flowdown/docs/conformance) |
 | Render | [Streaming](https://localix.ai/flowdown/docs/streaming) · [Styling](https://localix.ai/flowdown/docs/styling) · [Components](https://localix.ai/flowdown/docs/components) · [Highlighting](https://localix.ai/flowdown/docs/highlighting) · [Math](https://localix.ai/flowdown/docs/math) · [Diagrams](https://localix.ai/flowdown/docs/diagrams) |
 | Interact | [Generative Markdown](https://localix.ai/flowdown/docs/widgets) · [Questions and cards](https://localix.ai/flowdown/docs/quiz) |
 | Beyond React | [Other targets](https://localix.ai/flowdown/docs/targets) · [Extensions and remark](https://localix.ai/flowdown/docs/remark) · [The Rust crate](https://localix.ai/flowdown/docs/rust) |
 | Recipes | [Vercel AI SDK](https://localix.ai/flowdown/docs/recipes/ai-sdk) · [A documentation site](https://localix.ai/flowdown/docs/recipes/docs-site) · [Migrating](https://localix.ai/flowdown/docs/recipes/migrating) |
 | Reference | [API](https://localix.ai/flowdown/docs/api) · [Security](https://localix.ai/flowdown/docs/security) · [npm changelog](https://github.com/localixai/flowdown/blob/main/packages/flowdown/CHANGELOG.md) · [Rust changelog](https://github.com/localixai/flowdown/blob/main/crates/flowdown/CHANGELOG.md) |
-
 
 ## Support
 
