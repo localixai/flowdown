@@ -9,8 +9,11 @@
  * Two sections, so a time is never read against a size: streaming speed, every panel in
  * milliseconds, then weight, each panel naming its own unit. A panel is scaled to its own longest
  * bar, and the number beside a bar is the measurement.
+ *
+ * And results/charts/speed-dark.svg and speed-light.svg, the README's first chart: one reply, the
+ * longest, fastest first, with no ground of its own.
  */
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 
@@ -22,7 +25,7 @@ const installed: Record<string, { packages: number }> = JSON.parse(
   readFileSync(join(dir, 'install.json'), 'utf8'),
 )
 const speed: {
-  meta: { cpu: string; runtime: string; runs: number; passes?: number }
+  meta: { cpu: string; runtime: string; runs: number; passes?: number; budgetMs: number }
   rows: Array<{
     scenario: string
     pattern: string
@@ -272,3 +275,44 @@ try {
   await browser.close()
 }
 console.log(`wrote results/charts/compare.png (${width * SCALE}×${height * SCALE})`)
+
+/** The longest reply alone, for the README's first screen: a bar a library, fastest first. */
+function drawSpeed(ink: { text: string; muted: string; bar: string; ours: string }): string {
+  const rows = LIBRARIES.map((library) => ({ ...library, row: frameRow('long-100k', library.speed) }))
+  const time = ({ row }: (typeof rows)[number]) => (row.timedOut ? Infinity : row.totalMs)
+  rows.sort((a, b) => time(a) - time(b))
+  const longest = Math.max(...rows.map(time).filter(Number.isFinite))
+  // One that never finished is drawn past the slowest that did.
+  const [left, room, step] = [150, 440, 30]
+  const seconds = (ms: number) => `${(ms / 1000).toFixed(ms < 1000 ? 2 : 1)} s`
+  const bars = rows.map((own, at) => {
+    const y = at * step + 6
+    const ran = Number.isFinite(time(own))
+    const wide = ran ? Math.max(3, (time(own) / longest) * room * 0.86) : room
+    const said = ran
+      ? seconds(time(own))
+      : `stopped after ${speed.meta.budgetMs / 1000} s, ${Math.round(own.row.drawnShare)}% drawn`
+    const kind = own.ours ? ' class="ours"' : ''
+    return `<text x="${left - 12}" y="${y + 14}" text-anchor="end"${kind}>${own.label}</text>
+<rect x="${left}" y="${y}" width="${wide.toFixed(1)}" height="18" rx="3" fill="${own.ours ? ink.ours : ink.bar}"/>
+<text x="${left + wide + 10}" y="${y + 14}"${kind || ' class="value"'}>${said}</text>`
+  })
+  const [width, height] = [820, rows.length * step + 6]
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+<style>
+text { font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: ${ink.text}; }
+.value { fill: ${ink.muted}; }
+.ours { font-weight: 600; fill: ${ink.ours}; }
+</style>
+${bars.join('\n')}
+</svg>
+`
+}
+
+const INKS = {
+  dark: { text: '#e6e6e3', muted: '#9b9b96', bar: '#4a4a47', ours: '#a48fff' },
+  light: { text: theme.text, muted: theme.muted, bar: theme.bar, ours: theme.ours },
+}
+for (const [name, ink] of Object.entries(INKS))
+  writeFileSync(join(dir, 'charts', `speed-${name}.svg`), drawSpeed(ink))
+console.log('wrote results/charts/speed-dark.svg and speed-light.svg')

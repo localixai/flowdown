@@ -21,7 +21,7 @@
  * terminal, and a TUI library with a screen of its own reads them as they are.
  */
 import { mathSyntax } from '../core/math-syntax'
-import { flowdownDialect } from '../core/remark-answer-blocks'
+import { flowdownForms } from '../core/remark-answer-blocks'
 import { DIAGRAM_FENCE_LANGUAGE, TREE_FENCE_LANGUAGE } from '../dialect'
 import { createDocument, grownOf, type MarkdownBlock } from '../document'
 import {
@@ -36,7 +36,7 @@ import { createQuoteReader } from '../document/quote'
 import { TABLE_ROWS, tableRows, type TableRows } from '../document/table'
 import { parse } from '../engine'
 import type { Extension, Node, References } from '../engine/types'
-import { codeRows, codeRowsOfHtml, createCodeDrawer, type Highlighter } from './code'
+import { codeRows, codeRowsOfHtml, createCodeDrawer, isColoured, type Highlighter } from './code'
 import {
   createRowMemo,
   DEFAULT_LABELS,
@@ -134,7 +134,7 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
   const math = options.math ?? true
   const diagrams = options.diagrams ?? null
   const components = options.components ?? null
-  const extensions = [flowdownDialect, ...(math ? [mathSyntax] : []), ...(options.extensions ?? [])]
+  const extensions = [flowdownForms, ...(math ? [mathSyntax] : []), ...(options.extensions ?? [])]
   const highlight = options.highlight ?? null
   const code = createCodeDrawer(highlight)
   const doc = createDocument({ refs: true })
@@ -151,54 +151,78 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
   const cut = createCutter()
   const colour = createLineColourer()
   /** The pieces drawn last: `text` is a piece's code, without the line break a complete one ends in. */
-  let pieces: Array<{
-    text: string
-    run: number
-    key: string
-    html?: string | undefined
-    code: Line[]
-    rows: Line[]
-  }> = []
+  let pieces: Array<{ text: string; run: number; key: string; code: Line[]; rows: Line[] }> = []
+  /**
+   * The complete lines of the last piece, when a highlighter reads lines: each is read from its
+   * HTML once, so a token costs the line it lands in. `coloured` says whether any line of the
+   * fence has a colour yet; until one has, the fence is drawn in the one colour of code.
+   */
+  let lined = { key: '', run: -1, piece: -1, from: 0, code: [] as Line[], rows: [] as Line[] }
+  let coloured = { run: -1, language: '', known: false }
   const fenceRows = (fence: GrowingFence): Line[] => {
     // A fence's code is drawn without its last line breaks, as `drawBlock` draws it.
     let end = fence.body.length
     while (end > 0 && fence.body.charCodeAt(end - 1) === 10) end -= 1
     const body = end === fence.body.length ? fence.body : fence.body.slice(0, end)
+    const language = fence.language ?? ''
     // A highlighter that reads a line at a time colours each line once, from the state above it.
-    const reader = fence.language && highlight?.lines ? highlight.lines(fence.language) : null
-    const coloured =
-      reader && fence.language ? colour(body, reader, fence.language, memory.checked) : null
-    const { parts, run } = coloured ?? cut(body, memory.checked)
-    const key = `${fence.language ?? ''}\u0000${columns}`
+    const reader = language && highlight?.lines ? highlight.lines(language) : null
+    const cuts = reader ? colour(body, reader, language, memory.checked) : null
+    const { parts, run } = cuts ?? cut(body, memory.checked)
+    if (cuts) {
+      if (coloured.run !== run || coloured.language !== language)
+        coloured = { run, language, known: false }
+      // Every line passes through the open one or the last piece's: those above were asked before.
+      coloured.known ||= isColoured(cuts.html.slice(-2).join(''))
+    }
+    const key = `${language}\u0000${columns}\u0000${cuts ? coloured.known : ''}`
+    const draw = (text: string, html?: string): Line[] =>
+      html === undefined
+        ? codeRows(text, fence.language, highlight)
+        : codeRowsOfHtml(text, language, html, coloured.known)
+    /** The last piece of a fence read by lines: the lines it had, the ones completed since, the open one. */
+    const byLines = (text: string, { lines, open }: NonNullable<typeof cuts>) => {
+      const piece = parts.length
+      if (
+        lined.key !== key ||
+        lined.run !== run ||
+        lined.piece !== piece ||
+        lined.code.length > lines.length
+      )
+        lined = { key, run, piece, from: 0, code: [], rows: [] }
+      for (let at = lined.code.length; at < lines.length; at++) {
+        const stop = text.indexOf('\n', lined.from)
+        const made = draw(text.slice(lined.from, stop), lines[at]!.slice(0, -1))
+        lined.from = stop + 1
+        lined.code.push(...made)
+        for (const row of drawCodeRows(made, columns)) lined.rows.push(row)
+      }
+      const made = draw(text.slice(lined.from), open)
+      return {
+        code: [...lined.code, ...made],
+        rows: [...lined.rows, ...drawCodeRows(made, columns)],
+      }
+    }
     const kept = pieces
     pieces = parts.map((part, index) => {
       const was = kept[index]
       const done = index < parts.length - 1
       const text = done ? part.slice(0, -1) : part
-      const html = coloured
-        ? done
-          ? coloured.html[index]!.slice(0, -1)
-          : coloured.html[index]
-        : undefined
       // A complete piece of the same run has the same code; the last one is compared, so the
       // piece that a line break has just completed keeps the rows it had as the last.
       if (
         was !== undefined &&
         was.key === key &&
-        (html !== undefined
-          ? was.html === html
-          : (done && index < kept.length - 1 && was.run === run) || was.text === text)
+        ((done && index < kept.length - 1 && was.run === run) || (was.text === text && !cuts))
       )
         return was.run === run ? was : { ...was, run }
-      const lines =
-        html !== undefined && fence.language
-          ? codeRowsOfHtml(text, fence.language, html)
-          : codeRows(text, fence.language, highlight)
-      return { text, run, key, html, code: lines, rows: drawCodeRows(lines, columns) }
+      if (cuts && !done) return { text, run, key, ...byLines(text, cuts) }
+      const made = draw(text, cuts?.html[index]!.slice(0, -1))
+      return { text, run, key, code: made, rows: drawCodeRows(made, columns) }
     })
     // The drawer holds them too: a fence it draws next with this code (closed, but still the
     // end of the reply) is not highlighted again, and one of one piece is drawn whole from them.
-    if (fence.language) code.keep(pieces, fence.language)
+    if (language) code.keep(pieces, language)
     const out = fence.title ? drawFenceTitle(fence.title, columns, labels) : []
     for (const piece of pieces) for (const row of piece.rows) out.push(row)
     return out
@@ -271,20 +295,33 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
     !/[\\&]/.test(fence.language ?? '') &&
     !/[\\&]/.test(fence.title)
 
+  // The rows of the blocks above the growing one, with the blank rows between them, and where each
+  // block's end: a token adds to them and does not lay a long reply's rows out again. They stop at
+  // the first block drawn from the state of the reply, which is asked for every time.
+  let settled: Line[] = []
+  let placed: Array<{ block: MarkdownBlock; end: number }> = []
+
   return {
     render(text, { streaming = false, width } = {}) {
       if (width !== undefined && width !== columns) {
         columns = width
+        placed = []
         drawn = new WeakMap()
         memo = createRowMemo()
       }
       const state = doc.update(text, { streaming, math })
       const last = state.blocks.length - 1
-      const out: Line[] = []
+      let from = 0
+      while (from < placed.length && from < last && placed[from]!.block === state.blocks[from])
+        from++
+      placed.length = from
+      settled.length = placed.at(-1)?.end ?? 0
+      const rest: Line[] = []
       // Whether the block that grows was drawn now: the caches for it are turned only then, so a
       // token that left it as it was (a row held back until its line ends) keeps them.
       let redrawn = false
-      state.blocks.forEach((block, index) => {
+      for (let index = from; index <= last; index++) {
+        const block = state.blocks[index]!
         const closer = index === last ? state.closer : ''
         // The end of a reply still arriving: its last fence may gain code with the next token.
         const growing = streaming && index === last
@@ -339,18 +376,20 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
           }
           drawn.set(block, made)
         } else made.kept?.replay()
-        if (made.rows.length === 0) return
+        const settles = index < last && placed.length === index && !made.live
+        const out = settles ? settled : rest
         // A blank row between blocks, as between the blocks of one.
-        if (out.length > 0) out.push([])
+        if (made.rows.length > 0 && settled.length + rest.length > 0) out.push([])
         for (const row of made.rows) out.push(row)
-      })
+        if (settles) placed.push({ block, end: settled.length })
+      }
       code.turn()
       if (redrawn) {
         turnRowMemo(memo)
         readBefore = read
         read = new Map()
       }
-      return out
+      return settled.concat(rest)
     },
   }
 }

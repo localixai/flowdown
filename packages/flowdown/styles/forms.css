@@ -183,16 +183,19 @@
    A row of figures that wraps: the value large, its label quiet under it. */
 .flowdown ul.fd-stats,
 .flowdown ol.fd-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin: 0.8rem 0;
   padding: 0;
   list-style: none;
 }
+/* As wide as its figure at the least: a number is never broken between two digits. */
 .flowdown .fd-stats > li {
+  box-sizing: border-box;
+  flex: 1 1 8.5rem;
+  max-width: 100%;
   list-style: none;
-  min-width: 0;
   margin: 0;
   border-radius: var(--fd-radius);
   background: var(--fd-veil);
@@ -200,6 +203,7 @@
 }
 .flowdown .fd-stat-value {
   display: block;
+  overflow-wrap: break-word;
   font-size: 1.35em;
   font-weight: 600;
   line-height: 1.2;

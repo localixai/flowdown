@@ -20,7 +20,11 @@ const read = (table: string, into: Map<string, string>): void => {
 /** A table is one string in the bundle; it becomes a map the first time a name is looked up. */
 const namedEntities = (): Map<string, string> => {
   if (named) return named
-  read(ENTITY_CORE, (named = new Map()))
+  named = new Map()
+  for (const run of ENTITY_CORE.split('\n')) {
+    let code = run.charCodeAt(0)
+    for (const name of run.slice(1).split(' ')) named.set(name, String.fromCharCode(code++))
+  }
   return named
 }
 

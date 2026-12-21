@@ -28,9 +28,9 @@ const CARDS: Card[] = [
           grid: [
             [['dim', 'arrives'], ['dim', 'is drawn as']],
             [['hi', 'The **answer is'], ['ok', 'The answer is  (bold)']],
-            [['hi', 'see [the gui'], ['ok', 'see the gui']],
+            [['hi', 'see [the guide](https://ex'], ['ok', 'see the guide  (a link)']],
             [['hi', '```ts⏎const a ='], ['ok', 'a code block, still open']],
-            [['hi', '| a | b |⏎| -'], ['ok', 'a table, its first row']],
+            [['hi', '| a | b |⏎|---|---|⏎| 1 | t'], ['ok', 'the table, its row once whole']],
             [['hi', '$$ \\frac{1'], ['ok', 'held until it can be set']],
           ],
         },
@@ -81,7 +81,7 @@ const CARDS: Card[] = [
           align: 'lrrr',
           grid: [
             [['dim', 'streaming, ms'], ['dim', 'chat 5k'], ['dim', 'code 50k'], ['dim', 'answer 100k']],
-            [['ok', 'flowdown'], ['ok', '10'], ['ok', '48'], ['ok', '141']],
+            [['ok', 'flowdown'], ['ok', '9'], ['ok', '42'], ['ok', '152']],
             [['hi', 'markdown-to-jsx'], ['', '15'], ['', '63'], ['', '2,393']],
             [['hi', 'markstream'], ['', '41'], ['', '1,076'], ['', '5,714']],
             [['hi', 'Streamdown'], ['', '51'], ['', '5,926'], ['', '6,529']],
@@ -169,7 +169,7 @@ const CARDS: Card[] = [
 const landing: LandingContent = {
   hero: {
     title: { chip: 'Markdown', after: '', rest: 'that draws while the model is still writing' },
-    lede: 'flowdown renders an AI reply in React as it streams: GitHub Markdown plus steps, tabs, figures, diagrams, math and components a reader can use. Its own parser, no dependencies, 40 KB.',
+    lede: 'A lightweight, high-performance Markdown renderer for streaming AI replies, in React and the terminal: GitHub Markdown plus steps, tabs, figures, diagrams, math and components a reader can use. Its own parser, no dependencies, 40 KB.',
     under: 'React 18 and 19 · MIT · [Docs](/docs) · also [outside React](/docs/targets) and [in Rust](/docs/rust)',
     clip: {
       src: tourClip,

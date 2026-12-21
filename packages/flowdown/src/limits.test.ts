@@ -76,6 +76,10 @@ const REPEATED: [string, (count: number) => string][] = [
   ['open emphasis', (count) => '*a '.repeat(count)],
   ['open code spans', (count) => '`a ``b '.repeat(count)],
   ['open tags', (count) => '<a '.repeat(count)],
+  // Each looked for its end to the end of the text: 160 KB of `<!--` in a paragraph took 5 s.
+  ['open comments', (count) => `x ${'<!--'.repeat(count)}`],
+  ['open comments in a block', (count) => `<div>${'<!--'.repeat(count)}`],
+  ['open CDATA and instructions', (count) => `x ${'<![CDATA[ <? <!a '.repeat(count)}`],
   ['footnote references', (count) => `${'[^1]'.repeat(count)}\n\n[^1]: x`],
   // Each `)` let go of an address once counted every bracket of it again: 160 KB took 6 s.
   ['brackets after an address', (count) => `https://a.b${')'.repeat(count * 4)}`],

@@ -137,8 +137,8 @@ let delimiters: Delimiter | null = null
 let brackets: Bracket | null = null
 /** Whether the text may hold a bare address (`www.`, `://`, `@`) to turn into a link. */
 let bareLinks = false
-/** Lengths of backtick runs known to have no closing run in the rest of the text. */
-let noBacktickCloser: Set<number> | null = null
+/** Lengths of backtick runs, and ends of tags, known not to be in the rest of the text. */
+let noCloser: Set<number | string> | null = null
 
 const inl = (type: string, value = ''): Inl => ({
   type,
@@ -248,7 +248,7 @@ const parseBackticks = (): void => {
   while (subject.charCodeAt(pos) === C_BACKTICK) pos++
   const length = pos - start
   const after = pos
-  if (noBacktickCloser === null || !noBacktickCloser.has(length)) {
+  if (noCloser === null || !noCloser.has(length)) {
     let from = after
     for (;;) {
       const open = subject.indexOf('`', from)
@@ -270,7 +270,7 @@ const parseBackticks = (): void => {
       }
       from = close
     }
-    ;(noBacktickCloser ??= new Set()).add(length)
+    ;(noCloser ??= new Set()).add(length)
   }
   pos = after
   text(subject.slice(start, after))
@@ -609,6 +609,20 @@ const parseBang = (): void => {
   } else text('!')
 }
 
+/**
+ * Whether a comment, an instruction, a declaration or CDATA that opens here has no end: looked for
+ * once in a text, so that one of nothing but `<!--` costs what it holds.
+ */
+const neverEnds = (): boolean => {
+  const next = subject[pos + 1]
+  if (next !== '!' && next !== '?') return false
+  const closer = next === '?' ? '?>' : ({ '-': '-->', '[': ']]>' }[subject[pos + 2] ?? ''] ?? '>')
+  if (noCloser?.has(closer)) return true
+  if (subject.includes(closer, pos + 2)) return false
+  ;(noCloser ??= new Set()).add(closer)
+  return true
+}
+
 const parseLessThan = (): void => {
   reEmailAutolink.lastIndex = pos
   let found = reEmailAutolink.exec(subject)
@@ -632,7 +646,7 @@ const parseLessThan = (): void => {
     pos = reAutolink.lastIndex
     return
   }
-  const tag = match(reHtmlTag)
+  const tag = neverEnds() ? null : match(reHtmlTag)
   if (tag !== null) append(root, inl('html', tag))
   else {
     pos++
@@ -907,13 +921,13 @@ const finish = (parent: Inl, links: boolean, depth = 0): Node[] => {
  * and the first one goes on from where it was.
  */
 export const isolated = <T>(run: () => T): T => {
-  const held = [subject, pos, end, ctx, root, delimiters, brackets, bareLinks, noBacktickCloser]
+  const held = [subject, pos, end, ctx, root, delimiters, brackets, bareLinks, noCloser]
   const heldText = state.text
   const heldPos = state.pos
   try {
     return run()
   } finally {
-    ;[subject, pos, end, ctx, root, delimiters, brackets, bareLinks, noBacktickCloser] = held as [
+    ;[subject, pos, end, ctx, root, delimiters, brackets, bareLinks, noCloser] = held as [
       string,
       number,
       number,
@@ -922,7 +936,7 @@ export const isolated = <T>(run: () => T): T => {
       typeof delimiters,
       typeof brackets,
       boolean,
-      typeof noBacktickCloser,
+      typeof noCloser,
     ]
     state.text = heldText
     state.pos = heldPos
@@ -962,7 +976,7 @@ export const parseInlines = (source: string, context: InlineContext, inner = fal
   root = inl('root')
   delimiters = null
   brackets = null
-  noBacktickCloser = null
+  noCloser = null
   bareLinks = context.gfm && mayHoldBareLink(subject)
   const special = context.special
   const rules = context.rules

@@ -4,11 +4,11 @@ import type { SiteConfig } from '@/shared/config'
 const GITHUB = 'https://github.com/localixai/flowdown'
 const CHANGELOG = `${GITHUB}/blob/main/packages/flowdown/CHANGELOG.md`
 const DESCRIPTION =
-  'Streaming Markdown for React and AI replies: its own parser, no dependencies, and steps, tabs, diagrams and math drawn while the text arrives.'
+  'A lightweight, high-performance Markdown renderer for streaming AI replies, in React and the terminal: its own parser, no dependencies, and steps, tabs, diagrams and math.'
 
 const site: SiteConfig = {
   name: 'flowdown',
-  title: 'flowdown: streaming Markdown for React and AI replies',
+  title: 'flowdown: a lightweight, high-performance Markdown renderer for AI replies',
   description: DESCRIPTION,
   url: 'https://localix.ai/flowdown',
   github: GITHUB,
@@ -17,11 +17,11 @@ const site: SiteConfig = {
     ['pnpm', 'pnpm add @localix-ai/flowdown'],
     ['bun', 'bun add @localix-ai/flowdown'],
     ['yarn', 'yarn add @localix-ai/flowdown'],
-    ['Cargo', 'cargo add flowdown --git https://github.com/localixai/flowdown --tag rust-v0.3.0'],
+    ['Cargo', 'cargo add flowdown --git https://github.com/localixai/flowdown --tag rust-v0.3.1'],
   ],
   image: {
     path: '/og.png',
-    alt: 'flowdown: streaming Markdown for React and AI replies, with one reply drawn on a page and in a terminal',
+    alt: 'flowdown: a lightweight, high-performance Markdown renderer for streaming AI replies, with one reply drawn on a page and in a terminal',
   },
   bar: {
     brand: { parent: { label: 'Localix', href: 'https://localix.ai' }, label: 'flowdown' },
@@ -76,7 +76,7 @@ const site: SiteConfig = {
     notice: 'We count visits with Google Analytics, only with your yes, to see which pages help.',
     privacy: 'https://localix.ai/privacy',
   },
-  llms: '> flowdown is a Markdown renderer for React and AI replies: GitHub Markdown plus a dialect of steps, tabs, figures, callouts, sources, diagrams and math, drawn while the text streams.',
+  llms: '> flowdown is a lightweight, high-performance Markdown renderer for streaming AI replies, in React and the terminal: GitHub Markdown plus a dialect of steps, tabs, figures, callouts, sources, diagrams and math, drawn while the text streams.',
 }
 
 export default site

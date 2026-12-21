@@ -19,9 +19,9 @@ The crate is taken from this repository by its tag; it is not on crates.io yet.
 
 ```toml
 [dependencies]
-flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.0" }
+flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.1" }
 # Generative Markdown's state, expressions and actions, when a reply's components are worked:
-flowdown-widgets = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.0" }
+flowdown-widgets = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.1" }
 ```
 
 It builds on Rust 1.89 and later, and for `wasm32-unknown-unknown`. Its versions are its own,

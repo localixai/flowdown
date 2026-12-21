@@ -114,7 +114,8 @@ Each form is drawn the way a terminal draws that kind of thing:
 | `[!TABS]`            | One under another, each under a rule with its label                               |
 | `[!PROS]`, `[!CONS]` | `+` in green, `-` in red                                                          |
 | `[!SOURCES]`         | Numbered; the name and its note on a row, the address whole on the next           |
-| A table              | In columns, aligned as written, cells wrapped inside their column                 |
+| A table              | In columns, aligned as written, cells wrapped inside their column. Where the width would break their words, a record a row: each cell after its column's name |
+| Raw HTML             | As what a tag does (`<b>`, `<br>`, `<li>`, `<a>`); one not known is text          |
 | A `tree` fence       | With branches (`├─`, `└─`), folders bold, what is said of the names in one column |
 | A `diff` fence       | Green where it adds, red where it removes, with or without a highlighter          |
 | A `mermaid` fence    | With `/tui/diagram`, in boxes and lines, bars or rails; else its source            |

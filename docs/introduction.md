@@ -1,15 +1,15 @@
 ---
 title: Introduction
 description:
-  Ultrafast, lightweight streaming Markdown for React and AI replies — GitHub Markdown plus steps, tabs, stats, pros
+  A lightweight, high-performance Markdown renderer for streaming AI replies, in React and the terminal. GitHub Markdown plus steps, tabs, stats, pros
   and cons, callouts, folded sections, sources, file trees, diagrams and math, rendered while it
   streams.
 ---
 
 # Introduction
 
-Ultrafast, lightweight streaming Markdown for React and AI replies: its own parser, no
-dependencies, 37 KB gzipped, and [the fastest to stream](comparison.md) of six React renderers. It renders GitHub Markdown, plus a small dialect
+A lightweight, high-performance Markdown renderer for streaming AI replies, in React and the terminal: its own parser, no
+dependencies, 40 KB gzipped, and [the fastest to stream](comparison.md) of six React renderers. It renders GitHub Markdown, plus a small dialect
 of forms a model can write and a reader can scan: steps, tabs, headline figures, the case for and
 against, callouts, folded sections, sources, file trees, diagrams and math. It renders while the text is still arriving,
 without flicker or raw syntax showing.
@@ -105,4 +105,4 @@ What sets it apart:
 
 - [Getting started](getting-started.md) — install, render, stream.
 - [Syntax](syntax.md) — every form, with its source.
-- [flowdown.localix.ai](https://flowdown.localix.ai) — a reply streaming live, in a page.
+- [localix.ai/flowdown](https://localix.ai/flowdown) — a reply streaming live, in a page.

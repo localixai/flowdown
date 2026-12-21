@@ -222,8 +222,8 @@ export function dialectPass(lower: Lowering | null) {
 /** The dialect as a remark plugin: its forms as the elements and classes `styles.css` draws. */
 export const remarkAnswerBlocks = () => dialectPass(lowerToHtml)
 
-const transform = remarkAnswerBlocks()
-const mark = dialectPass(null)
+const transform = /* @__PURE__ */ remarkAnswerBlocks()
+const mark = /* @__PURE__ */ dialectPass(null)
 
 /** The dialect as an extension of the engine: what `<Markdown>` reads every document with. */
 export const flowdownDialect: Extension = {

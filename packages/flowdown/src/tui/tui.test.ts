@@ -171,8 +171,57 @@ describe('layouts', () => {
 
   test('an HTML block reads as its rows', () => {
     expect(shown('Before.\n\n<details>\n<summary>x</summary>\n</details>\n\nAfter.', 40)).toBe(
-      rows('Before.', '', '<details>', '<summary>x</summary>', '</details>', '', 'After.'),
+      rows('Before.', '', '▾ x', '', 'After.'),
     )
+  })
+
+  test('raw HTML does what it says to the text, and a tag not known is text', () => {
+    expect(shown('one<br>two <kbd>Ctrl</kbd>+<b>C</b> H<sub>2</sub>O', 40)).toBe(
+      rows('one', 'two Ctrl+C H2O'),
+    )
+    expect(shown('<ul>\n<li>a &amp; b</li>\n<li>c</li>\n</ul>', 40)).toBe(rows('• a & b', '• c'))
+    expect(shown('<img alt="A cat" src="x.png">', 40)).toBe('A cat')
+    expect(shown('a <a href="https://u.v">link</a>', 40)).toBe('a link (https://u.v)')
+    expect(shown('a <a href="javascript:x()">link</a>', 40)).toBe('a link')
+    expect(shown('A bare Vec<T> here', 40)).toBe('A bare Vec<T> here')
+    expect(shown('<script>\nalert(1)\n</script>', 40)).toBe(
+      rows('<script>', 'alert(1)', '</script>'),
+    )
+    const [bold] = renderToLines('<b>x</b> y', { width: 40 })
+    expect(bold?.map((run) => [run.text, run.style.bold === true])).toEqual([
+      ['x', true],
+      [' y', false],
+    ])
+  })
+
+  test('a break in a cell ends its row there', () => {
+    expect(shown('| a | b |\n|---|---|\n| one<br>two | x |', 40)).toBe(
+      rows('│ a   │ b │', '├─────┼───┤', '│ one │ x │', '│ two │   │'),
+    )
+  })
+
+  test('a table whose columns cannot hold their words is written as records', () => {
+    const table =
+      '| Endpoint | Method | What it does |\n|---|---|---|\n' +
+      '| organizations | DELETE | removes everything |\n| users | GET | |'
+    expect(shown(table, 28)).toBe(
+      rows(
+        'Endpoint: organizations',
+        'Method: DELETE',
+        'What it does: removes',
+        '  everything',
+        '',
+        'Endpoint: users',
+        'Method: GET',
+        'What it does: –',
+      ),
+    )
+    // Streamed row by row, it is the same rows.
+    const view = createTerminalView({ width: 28 })
+    let last: Line[] = []
+    for (let end = 1; end <= table.length; end++)
+      last = view.render(table.slice(0, end), { streaming: end < table.length })
+    expect(last.map(lineText).join('\n')).toBe(shown(table, 28))
   })
 
   test('an item that opens with code keeps its marker', () => {
@@ -691,6 +740,17 @@ describe('on the corpus', () => {
     // A formula is on the screen as the terminal writes it: `@localix-ai/math`'s tests say what.
     if (node.type === 'inlineMath' || node.type === 'math') {
       out.push(printable(toText(node.value ?? '').replace(/\s/g, '')))
+      return
+    }
+    // A tag is drawn as what it does, not as its letters: only the text between two is held to,
+    // without its references (`&amp;`), which are drawn as what they name.
+    if (node.type === 'html') {
+      out.push(
+        (node.value ?? '').replace(
+          /<!--[^]*?(?:-->|$)|<(?:[^<>"']|"[^"]*"|'[^']*')*>|&#?\w+;|\s/g,
+          '',
+        ),
+      )
       return
     }
     if (typeof node.value === 'string') out.push(printable(node.value.replace(/\s/g, '')))

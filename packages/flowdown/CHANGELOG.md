@@ -1,5 +1,18 @@
 # @localix-ai/flowdown
 
+## 0.12.0
+
+### Minor Changes
+
+- b3f614d: The terminal draws a streamed reply faster: a highlighted code fence colours only the line being written, and the rows of finished blocks are kept as they are.
+  
+  The terminal now draws raw HTML instead of printing its tags: `<b>`, `<kbd>`, `<br>`, lists, links and the rest do what they say, and a tag it does not know (`Vec<T>`, `<script>`) stays text. A table too wide for the terminal to keep its words whole is written as records, `Column: value`, one row after another.
+  
+  On a page, `<mark>` and `<u>` are drawn, a wide diagram on a phone scrolls at a size its words can be read at, a figure in `[!STATS]` is never broken between two digits, and two tables in a row, or a table and a divider, no longer draw a double line.
+  
+  A paragraph of nothing but `<!--` left open took seconds to parse and now takes milliseconds. The package ships without source maps and is less than half its unpacked size.
+- ba504c4: A model can draw a small schematic in its reply as a ```` ```svg ```` fence. `<Markdown pictures>` draws it as an image, kept to shapes, text and paint with no script, link or outside load, a small one beside the text after it; the new entry `@localix-ai/flowdown/pictures` that draws it is fetched with a document's first picture, and is passed as `pictures` to `renderToHtml`, `mount` and `defineMarkdownElement`. While the fence is written it holds a box of its size. Teach it with `answerFormatPrompt({ pictures: true })`; off by default, the fence stays code.
+
 ## 0.11.5
 
 ### Patch Changes

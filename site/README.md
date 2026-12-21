@@ -1,4 +1,4 @@
-# flowdown.localix.ai
+# localix.ai/flowdown
 
 The landing page and the documentation of flowdown. The docs it shows are the repository's
 [`docs/`](../docs), the releases are the package's [changelog](../packages/flowdown/CHANGELOG.md),

@@ -28,7 +28,7 @@ protocol that is not on the list does not reach the page:
 
 - **Removed:** `<script>`, `<style>`, `<iframe>`, `<form>` and every other element the schema does
   not list; every `on…` attribute; `style`; any URL in `href` or `src` whose protocol is not allowed.
-- **Allowed on top of GitHub's list:** `div`, `span`, `picture`, `source`, `aside`, `figure`,
+- **Allowed on top of GitHub's list:** `div`, `span`, `mark`, `u`, `picture`, `source`, `aside`, `figure`,
   `figcaption`, `footer`, and the dialect's `answer-tabs` and `answer-tab`.
 - **Attributes allowed on top of GitHub's list:** `align`, `width` and `height` everywhere; a class
   only when it starts with `fd-`; `data-callout`, `data-callout-title`, `data-verdict`,

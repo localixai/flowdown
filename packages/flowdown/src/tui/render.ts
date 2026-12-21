@@ -29,7 +29,8 @@ import {
   type Span,
   type Style,
 } from './style'
-import { drawTable } from './table'
+import { drawTable, ROW_END } from './table'
+import { createTags, drawsAll, type Tags } from './tags'
 import { fit, lineWidth, NO_BREAK, span, untabbed, wrap } from './wrap'
 import { width as columnsOf } from './width'
 
@@ -143,15 +144,27 @@ function push(lines: Lines, text: string, style: Style): void {
 }
 
 function spans(nodes: Node[], style: Style, lines: Lines): void {
-  for (const node of nodes) one(node, style, lines)
+  // Raw HTML among the inlines says how what is between its tags is drawn.
+  let tags: Tags | null = null
+  for (const node of nodes) {
+    if (node.type === 'html') (tags ??= tagsInto(lines, style)).read(node.value ?? '')
+    else one(node, tags ? tags.style() : style, lines)
+  }
 }
+
+/** The reader of raw HTML that writes to the last of `lines`, and starts one where a row ends. */
+const tagsInto = (lines: Lines, style: Style): Tags =>
+  createTags(
+    style,
+    (text, own) => push(lines, text, own),
+    () => lines.push([]),
+  )
 
 /** One inline and what it holds, added to the last of `lines`. */
 function one(node: Node, style: Style, lines: Lines): void {
   const form = formOf(node)?.form
   switch (node.type) {
     case 'text':
-    case 'html':
       return push(lines, node.value ?? '', style)
     case 'inlineCode':
       // Code keeps to one row where a row holds it: a command broken in two reads as two.
@@ -258,19 +271,18 @@ function trimmed(line: Line): Line {
   return out
 }
 
-/** A node's inlines as one line: a table cell, a figure. */
-function inline(nodes: Node[], style: Style = PLAIN): Line {
+/** A node's inlines as one line, its breaks as `end`: a figure, a title; a table's cell. */
+function inline(nodes: Node[], style: Style = PLAIN, end = ' '): Line {
   const lines: Lines = [[]]
   spans(nodes, style, lines)
-  // A break inside a cell is a space: a cell is one line until it is wrapped.
-  return lines.flatMap((line, at) =>
-    at > 0 && line.length > 0 ? [span(' ', PLAIN), ...line] : line,
-  )
+  return lines
+    .filter((line) => line.length > 0)
+    .flatMap((line, at) => (at > 0 ? [span(end, PLAIN), ...line] : line))
 }
 
-/** A table's rows as their cells, each cell its inlines on one line. */
+/** A table's rows as their cells, each cell its inlines with a mark where a `<br>` ends a row. */
 const cellsOf = (table: Node): Line[][] =>
-  children(table).map((row) => children(row).map((cell) => inline(children(cell))))
+  children(table).map((row) => children(row).map((cell) => inline(children(cell), PLAIN, ROW_END)))
 
 /**
  * The cells of a parsed text that is one table with `count` rows under its header, as a view
@@ -563,9 +575,7 @@ class Renderer {
       case 'math':
         return this.formula(node)
       case 'html':
-        for (const line of (node.value ?? '').split('\n'))
-          this.put([span(printable(untabbed(line)), PLAIN)])
-        return
+        return this.html(node.value ?? '')
       case 'table':
         return this.table(node)
       case 'component':
@@ -577,6 +587,14 @@ class Renderer {
         if (node.children) return this.blocks(node.children)
         if (typeof node.value === 'string') this.put([span(flat(node.value), PLAIN)])
     }
+  }
+
+  /** A block of raw HTML: its text, or, with a tag a terminal has no reading of, as written. */
+  private html(source: string): void {
+    const lines: Lines = [[]]
+    if (drawsAll(source)) tagsInto(lines, PLAIN).read(source)
+    else for (const line of source.split('\n')) lines.push([span(printable(untabbed(line)), PLAIN)])
+    for (const line of lines) this.put(line)
   }
 
   private paragraph(node: Node, form: Form | undefined): void {

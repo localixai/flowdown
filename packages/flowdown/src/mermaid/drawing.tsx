@@ -4,7 +4,7 @@
  * A chunk of its own, fetched with the Mermaid engine the first time a page draws a diagram: a
  * page whose replies hold none never loads it.
  */
-import { lazy, Suspense, useEffect, useRef, useState, type Ref } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type Ref } from 'react'
 import { copyText, downloadFile } from '../browser/file-actions'
 import { CheckIcon, CopyIcon, DownloadIcon } from '../react/icons'
 import { useLabels } from '../react/labels'
@@ -87,6 +87,8 @@ export function DrawnDiagram({
     setEnlarged(false)
     enlargeButton.current?.focus()
   }
+  // The picture's own width, for the stylesheet: it shrinks a wide one only while it can be read.
+  const width = /viewBox="\S+ \S+ ([\d.]+)/.exec(svg)?.[1]
   const Copied = copied ? CheckIcon : CopyIcon
   const Swap = showSource ? DiagramIcon : SourceIcon
   const swapLabel = showSource ? labels.showDiagram : labels.showSource
@@ -148,7 +150,12 @@ export function DrawnDiagram({
           <code className="language-mermaid">{source}</code>
         </pre>
       ) : (
-        <div ref={canvas} className="fd-diagram-canvas" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div
+          ref={canvas}
+          className="fd-diagram-canvas"
+          style={{ '--fd-diagram-width': width && `${width}px` } as CSSProperties}
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
       )}
       {enlarged && (
         <Suspense fallback={null}>

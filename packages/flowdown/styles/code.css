@@ -158,7 +158,7 @@
 }
 
 /* ─── The caret after a streaming reply (`<Markdown streaming>`) ───
-   On the last line, when the reply ends in text. It breathes rather than blinks: a hard
+   On the last line, when the reply ends in text, never on a row of its own under it. It breathes rather than blinks: a hard
    blink at the end of moving text drew the eye away from the words. */
 @keyframes fd-caret {
   50% {
@@ -166,7 +166,9 @@
   }
 }
 .flowdown[data-caret] > :last-child:is(p, h1, h2, h3, h4, h5, h6)::after,
-.flowdown[data-caret] > :last-child:is(ul, ol) > li:last-child::after,
+.flowdown[data-caret]
+  > :last-child:is(ul, ol)
+  > li:last-child:not(:has(ul, ol, p, .fd-stat-value))::after,
 .flowdown[data-caret] > :last-child:is(blockquote, aside) p:last-child::after {
   content: '';
   display: inline-block;

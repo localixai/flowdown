@@ -53,15 +53,6 @@ export const FAILED: Style = { color: 'red' }
 /** `style` with what `over` sets laid over it. */
 export const patch = (style: Style, over: Style): Style => ({ ...style, ...over })
 
-const SGR: Array<[keyof Style, string]> = [
-  ['bold', '1'],
-  ['dim', '2'],
-  ['italic', '3'],
-  ['underline', '4'],
-  ['strike', '9'],
-  ['inverse', '7'],
-]
-
 const FOREGROUND: Record<Colour, string> = {
   red: '31',
   green: '32',
@@ -72,10 +63,16 @@ const FOREGROUND: Record<Colour, string> = {
 
 /** The parameters of the escape sequence that turns `style` on; '' for plain text. */
 export function sgr(style: Style): string {
-  const codes: string[] = []
-  for (const [field, code] of SGR) if (style[field]) codes.push(code)
-  if (style.color) codes.push(FOREGROUND[style.color])
-  return codes.join(';')
+  // Asked of every run of every row, most of them plain: no list is made to join.
+  let codes = ''
+  if (style.bold) codes = ';1'
+  if (style.dim) codes += ';2'
+  if (style.italic) codes += ';3'
+  if (style.underline) codes += ';4'
+  if (style.strike) codes += ';9'
+  if (style.inverse) codes += ';7'
+  if (style.color) codes += `;${FOREGROUND[style.color]}`
+  return codes && codes.slice(1)
 }
 
 /** A row as its text alone. */

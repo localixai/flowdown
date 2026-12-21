@@ -118,6 +118,11 @@
 .flowdown del {
   color: var(--fd-fg-soft);
 }
+/* `<mark>`: the browser's is black on yellow, on a dark page too. */
+.flowdown mark {
+  background: #eab30850;
+  color: inherit;
+}
 /* A link is marked by a faint underline that firms up on hover: a full-strength line under
    every reference striped a source-heavy reply. */
 .flowdown a {
@@ -221,6 +226,8 @@
 .flowdown .fd-figure img {
   display: block;
   margin: 0 auto;
+  /* One that did not load is as wide as its text, not a box with the text adrift in it. */
+  width: fit-content;
   max-width: min(100%, 34rem);
   max-height: 20rem;
   object-fit: contain;
@@ -243,11 +250,14 @@
 }
 .flowdown .fd-diagram-canvas {
   display: flex;
-  justify-content: center;
   overflow-x: auto;
   padding: 0.5rem 0;
 }
+/* Drawn to fit, down to three quarters of its size: past that its words cannot be read, and a
+   phone scrolls it instead. The auto margins centre it and give way when it scrolls. */
 .flowdown .fd-diagram-canvas svg {
+  margin: 0 auto;
+  min-width: min(var(--fd-diagram-width, 0px) * 0.75, 60rem);
   max-width: 100%;
   height: auto;
 }
@@ -292,6 +302,13 @@
   width: max-content;
   min-width: 100%;
   margin: 0;
+}
+/* A table closes with a rule: a table right after it stands apart, and a divider is that rule. */
+.flowdown .fd-table + .fd-table {
+  margin-top: 1.5rem;
+}
+.flowdown .fd-table + hr {
+  border-color: transparent;
 }
 .flowdown th,
 .flowdown td {

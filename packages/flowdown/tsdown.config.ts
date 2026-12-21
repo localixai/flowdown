@@ -34,7 +34,9 @@ export default defineConfig({
   target: 'es2022',
   unbundle: true,
   dts: true,
-  sourcemap: true,
+  // The files are the source with its types taken off, comments and names as written: a debugger
+  // reads them as they are, and maps of them were three fifths of what an install put on disk.
+  sourcemap: false,
   clean: true,
   exports: false,
   publint: false,

@@ -1,7 +1,7 @@
 <h1 align="center">flowdown</h1>
 
 <p align="center">
-  <strong>The Markdown a model writes, read into a tree, in Rust</strong><br>
+  <strong>A lightweight, high-performance Markdown parser for AI replies, in Rust</strong><br>
   All of CommonMark · GitHub's extensions · the forms of a reply · 0 dependencies · 414 MB/s
 </p>
 
@@ -63,7 +63,7 @@ later, and for `wasm32-unknown-unknown`.
 
 ```toml
 [dependencies]
-flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.0" }
+flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.1" }
 ```
 
 Its versions are its own, apart from the npm package's: [CHANGELOG.md](CHANGELOG.md).

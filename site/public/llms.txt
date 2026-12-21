@@ -1,6 +1,6 @@
 # flowdown
 
-> flowdown is a Markdown renderer for React and AI replies: GitHub Markdown plus a dialect of steps, tabs, figures, callouts, sources, diagrams and math, drawn while the text streams.
+> flowdown is a lightweight, high-performance Markdown renderer for streaming AI replies, in React and the terminal: GitHub Markdown plus a dialect of steps, tabs, figures, callouts, sources, diagrams and math, drawn while the text streams.
 
 One package with its own parser and no dependencies. `<Markdown streaming>` draws a reply as it
 arrives and repairs unfinished syntax; `@localix-ai/flowdown/static`, `@localix-ai/flowdown/dom`, `@localix-ai/flowdown/element` and

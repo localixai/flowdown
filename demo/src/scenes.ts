@@ -1,6 +1,7 @@
 import basics from '../review/basics.md' with { type: 'text' }
 import folded from '../review/folded.md' with { type: 'text' }
 import forms from '../review/forms.md' with { type: 'text' }
+import stress from '../review/stress.md' with { type: 'text' }
 import code from '../scenes/code.md' with { type: 'text' }
 import diagram from '../scenes/diagram.md' with { type: 'text' }
 import hero from '../scenes/hero.md' with { type: 'text' }
@@ -58,5 +59,7 @@ export const scenes: Record<string, { question: string; reply: string }> = {
 export const reviewScenes: Record<string, { question: string; reply: string }> = {
   basics: scene(basics),
   forms: scene(forms),
+  // Long words, wide tables, deep lists: what breaks a layout.
+  stress: scene(stress),
   folded: scene(folded),
 }

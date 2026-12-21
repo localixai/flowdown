@@ -31,19 +31,19 @@ const MATH_FENCE = /(?:^|\n) {0,3}(?:`{3,}|~{3,})[ \t]*math[ \t]*(?:\n|$)/
  * (only its opening line says whether it is a formula): a long fence that is still streaming is
  * not scanned again on every token.
  */
-export const blockHasMath = remembered((block) =>
+export const blockHasMath = /* @__PURE__ */ remembered((block) =>
   isFenceBlock(block)
     ? MATH_FENCE.test(block.source.slice(0, 40))
     : hasMathSyntax(block.source) || MATH_FENCE.test(block.source),
 )
 
 /** Whether the block names a character reference outside the common ones (`&nrarr;`). */
-export const blockHasRareEntity = remembered(
+export const blockHasRareEntity = /* @__PURE__ */ remembered(
   (block) => !isFenceBlock(block) && block.source.includes('&') && hasRareEntity(block.source),
 )
 
 /** Whether the block has raw HTML in its prose. */
-export const blockHasHtml = remembered(
+export const blockHasHtml = /* @__PURE__ */ remembered(
   (block) => !isFenceBlock(block) && hasHtmlSyntax(block.source),
 )
 
@@ -51,14 +51,14 @@ export const blockHasHtml = remembered(
  * The block with its literal dollars escaped (`$5`), for a page that typesets `$…$`. The same
  * block always gives back the same object, so a memoized renderer still skips it.
  */
-export const escapedBlock = remembered((block): MarkdownBlock => {
+export const escapedBlock = /* @__PURE__ */ remembered((block): MarkdownBlock => {
   if (isFenceBlock(block)) return block
   const source = escapeLiteralDollars(block.source)
   return source === block.source ? block : { ...block, source }
 })
 
 /** The headings in a block: where each starts in it, and the text its id is made from. */
-const blockHeadings = remembered((block) =>
+const blockHeadings = /* @__PURE__ */ remembered((block) =>
   !isFenceBlock(block) && (block.source.includes('#') || /\n *(=+|-+) *(\n|$)/.test(block.source))
     ? headingBases(block.source)
     : [],

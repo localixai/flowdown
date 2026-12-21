@@ -5,7 +5,8 @@
  * Nothing in the text is ever handed to the browser as HTML. The tags are read here, and an
  * element is made only for a tag on the list below, with only the attributes on the list below,
  * so there is no second parser to disagree with and nothing to sanitize afterwards: `<script>`,
- * `style`, `onclick` and `javascript:` have no way through. The lists are GitHub's.
+ * `style`, `onclick` and `javascript:` have no way through. The lists are GitHub's, with two tags
+ * more.
  *
  * `<Markdown>` fetches this entry by itself the first time a document holds HTML; pass it
  * directly where the HTML must be in the first render, as on a server:
@@ -17,12 +18,15 @@ import { addEntities, decodeEntity } from '../engine/entities'
 import { ENTITY_TABLE } from '../engine/entity-table'
 import type { Extension, Node } from '../engine/types'
 
-/** The elements raw HTML may make. Any other tag is dropped and what it holds is kept. */
+/**
+ * The elements raw HTML may make: GitHub's, and `<mark>` and `<u>`, which models write. Any other
+ * tag is dropped and what it holds is kept.
+ */
 const TAGS = new Set(
   (
     'a b blockquote br code dd del details div dl dt em h1 h2 h3 h4 h5 h6 hr i img input ins kbd ' +
-    'li ol p picture pre q rp rt ruby s samp section source span strike strong sub summary sup ' +
-    'table tbody td tfoot th thead tr tt ul var aside figure figcaption footer answer-tabs answer-tab'
+    'li mark ol p picture pre q rp rt ruby s samp section source span strike strong sub summary sup ' +
+    'table tbody td tfoot th thead tr tt u ul var aside figure figcaption footer answer-tabs answer-tab'
   ).split(' '),
 )
 

@@ -170,8 +170,25 @@ export function codeRows(
   return html === null ? plain(source, language) : codeRowsOfHtml(source, language, html)
 }
 
-/** The rows of `source` from the HTML a highlighter made of it (a piece's, coloured by its lines). */
-export function codeRowsOfHtml(source: string, language: string, html: string): Line[] {
+/** Whether a highlighter's HTML names a kind of token this module has a colour for. */
+export const isColoured = (html: string): boolean => {
+  try {
+    return tokens(html).known
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The rows of `source` from the HTML a highlighter made of it. `coloured` says that some of the
+ * fence it is a line of has a colour, which this part of it may not show.
+ */
+export function codeRowsOfHtml(
+  source: string,
+  language: string,
+  html: string,
+  coloured = false,
+): Line[] {
   let read: ReturnType<typeof tokens>
   try {
     read = tokens(html)
@@ -180,7 +197,7 @@ export function codeRowsOfHtml(source: string, language: string, html: string): 
   }
   // Colours from classes this module does not know (a highlighter with a scheme of its own) are
   // no colours here; and tokens that are not the code are not drawn at all.
-  if (!read.known || read.tokens.map(([text]) => text).join('') !== source)
+  if (!(read.known || coloured) || read.tokens.map(([text]) => text).join('') !== source)
     return plain(source, language)
 
   /** The pads of the tabs in the line of code that starts at `from`. */
