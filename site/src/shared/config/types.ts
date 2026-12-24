@@ -1,5 +1,3 @@
-import type { Block } from '@/shared/ui';
-
 /** A link by its words. `href` is a route of this site (`/docs`) or an address. */
 export type NavLink = { label: string; href: string };
 
@@ -58,54 +56,29 @@ export type DocsConfig = {
   unlisted: Record<string, string>;
 };
 
-/** What a card shows beside its words. A picture or a video names its size in pixels, so its
- *  room is held before it loads. Files are under public/.
- *  - `terminal`: what a program printed, drawn from blocks (shared/ui's Panel);
- *  - `image`: a screenshot or a diagram, itself the link to the picture whole;
- *  - `video`: a short silent clip, played while it is in view;
- *  - `film`: a terminal session recorded with asciinema, played in a real terminal.
- *  - `reply`: markdown streamed into the card and drawn by flowdown itself. */
-export type Media =
-  | { kind: 'terminal'; blocks: Block[]; label?: string }
-  | { kind: 'image'; src: string; alt: string; width: number; height: number }
-  | { kind: 'video'; src: string; label: string; width: number; height: number; poster?: string }
-  | { kind: 'film'; src: string; label: string }
-  /** A reply as markdown, streamed and drawn live by flowdown: on a `page`, or as a `terminal`
-   *  draws it. `rich` draws a reply's diagrams and formulas (flowdown's own, loaded when one shows). */
-  | { kind: 'reply'; text: string; label: string; target?: 'page' | 'terminal'; rich?: boolean };
-
-/** A card of the landing: a claim, and beside it what shows it. `tag` is a small label over the
- *  title; `text` marks code with backticks; `links` say where to read more. With no `media` the
- *  words take the card's whole width. */
-export type Card = { tag?: string; title: string; text: string; media?: Media; links?: NavLink[] };
-
-/** The landing: content/landing.ts. `code` between backticks in a text is drawn as code. A
- *  section left out is not drawn. */
-export type LandingContent = {
-  hero: {
-    /** The headline: an optional first word on a chip, what follows it unbroken (a comma), and
-     *  the rest. */
-    title: { chip?: string; after?: string; rest: string };
-    lede: string;
-    /** The small line under the install command; it takes [links](/docs). */
-    under: string;
-    /** A recorded terminal session (asciinema v3) under public/, and what it shows, in words. */
-    film?: { src: string; label: string };
-    /** A recorded clip, drawn in the film's place: `poster` its still, `label` what a screen
-     *  reader is told it shows, `width` and `height` its size, so the page never moves. */
-    clip?: { src: string; poster: string; label: string; width: number; height: number };
-  };
-  /** The cards, one sliding over another under their heading. `aside` is the short line at the
-   *  heading's right. */
-  loop: { title: string; aside?: string; cards: Card[] };
-  /** The docs as columns, a column a group of content/docs/nav.ts, a row a page. */
-  docs?: { title: string };
-  /** The latest releases, read from CHANGELOG.md; `more` is the link at the heading's right. */
-  releases?: { title: string; more?: NavLink };
-  related?: { title: string; aside?: string; items: RelatedItem[] };
-  /** The page's end: how to start, in numbered steps, and where to go; the first link is the
-   *  filled action. Its address on the page is `#start`. */
-  closing: { title: string; aside?: string; steps: { title: string; text: string }[]; links: NavLink[] };
+/** A reply shown as it arrives: the text a model writes beside what a person sees of it. */
+export type LiveReply = {
+  /** The reply, as markdown. */
+  text: string;
+  /** What a screen reader is told it shows. */
+  label: string;
+  /** Drawn as a terminal draws it too, behind a tab. */
+  terminal?: boolean;
+  /** Generative Markdown: the components in it work, and what they send is written under it. */
+  widgets?: boolean;
 };
 
-export type RelatedItem = { name: string; text: string; href: string; label?: string };
+/** The landing: content/landing.ts, in the order it is read. */
+export type LandingContent = {
+  /** The first screen: the line, what it is, how to have it, and a reply drawn as it streams. */
+  show: { title: string; lede: string; under: string; reply: LiveReply };
+  /** What one does with it, each by its code. */
+  verbs: { label: string; items: { title: string; runs: string; text: string; link: NavLink }[] };
+  /** A reply the reader works. */
+  press: { title: string; lede: string; link: NavLink; reply: LiveReply };
+  /** One measured task, a bar a library. `seconds` is the bar; `said` replaces the figure for one
+   *  that did not finish, whose bar is drawn open at the end. */
+  speed: { title: string; lede: string; items: { name: string; seconds: number; said?: string }[]; note: string; link: NavLink };
+  /** The rest, a name and a line each, to the page that tells it. */
+  rest: { title: string; items: { name: string; text: string; href: string }[] };
+};

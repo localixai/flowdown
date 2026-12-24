@@ -197,20 +197,35 @@ a.label {
   transition: color 160ms ease;
 }
 
-/* What comes into view arrives once: the page's script marks what waits under the window's edge
-   (shared/lib/reveal), so with no script, or reduced motion, the page simply stands. */
-.reveal {
-  transition:
-    opacity 600ms var(--ease-out),
-    transform 600ms var(--ease-out);
-  transition-delay: var(--stagger, 0ms);
+/* A section's opening: what it says as large as a headline, and a line beside it. */
+.section-head {
+  display: grid;
+  gap: 1rem;
 }
-.reveal[data-waits] {
-  opacity: 0;
-  transform: translateY(12px);
+.section-head h2 {
+  margin: 0;
+  font: 600 clamp(2rem, 1.3rem + 2.6vw, 3.5rem) / 1.04 var(--display);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
 }
-@media (prefers-reduced-motion: reduce) {
-  .reveal {
-    transition: none;
+.section-head p {
+  max-width: 32em;
+  margin: 0;
+  color: var(--soft);
+  font-size: var(--step-1);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.section-head a {
+  color: var(--white);
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 0.2em;
+}
+@media (min-width: 60rem) {
+  .section-head {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 3rem;
   }
 }

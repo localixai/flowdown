@@ -1,0 +1,204 @@
+/* A reply in two halves of one frame: the text as it is written, and what is drawn of it. The
+   frame's size is the stylesheet's alone, whatever has arrived, and each half scrolls inside: the
+   page never moves while the reply grows. */
+@import '../../shared/styles/flowdown.css';
+@import '@localix-ai/flowdown/widgets.css';
+
+.live {
+  margin: clamp(2rem, 4vw, 3.5rem) 0 0;
+}
+.live-bar {
+  display: flex;
+  align-items: center;
+  height: 3.25rem;
+  border: 1px solid var(--line-strong);
+  border-bottom-color: var(--line);
+  border-radius: 14px 14px 0 0;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.live-name {
+  display: none;
+}
+.live-views {
+  display: flex;
+  gap: 0.25rem;
+  padding-inline: 0.5rem;
+}
+.live-views button {
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+.live-views button:hover,
+.live-views button[aria-pressed='true'] {
+  color: var(--white);
+}
+.live-views button[aria-pressed='true'] {
+  background: var(--raised);
+}
+.live-panes {
+  height: clamp(24rem, 60svh, 31rem);
+  border: 1px solid var(--line-strong);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: var(--card);
+  overflow: hidden;
+}
+.live[data-widgets] .live-panes {
+  height: 29.5rem;
+}
+.live-text,
+.live-drawn {
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+  padding: clamp(1.1rem, 2.2vw, 1.75rem);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.live-text:focus-visible,
+.live-drawn:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: -3px;
+  box-shadow: none;
+}
+.live-text {
+  color: var(--soft);
+  font: 400 0.8125rem / 1.65 var(--mono);
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.live-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  background: var(--white);
+  vertical-align: -0.2em;
+}
+.stream-reply {
+  --fd-bg: var(--card);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.stream-reply > :first-child {
+  margin-top: 0;
+}
+
+/* One quiet line under it: how much has arrived, or what the reader sent, and play or pause. */
+.live figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.5rem;
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.live figcaption button {
+  flex: none;
+  min-width: 3.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font: inherit;
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* No room for both: one at a time, by its tab. */
+@media (max-width: 59.99rem) {
+  .live[data-view='text'] .live-drawn,
+  .live:not([data-view='text']) .live-text {
+    display: none;
+  }
+}
+
+/* Room for both: side by side, the text always there and so no tab of its own. */
+@media (min-width: 60rem) {
+  .live-panes {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .live-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .live-name {
+    display: block;
+    padding-inline-start: 1.75rem;
+  }
+  .live-views {
+    padding-inline-start: 1rem;
+  }
+  .live-text {
+    border-inline-end: 1px solid var(--line);
+  }
+  .live-views [data-name='text'] {
+    display: none;
+  }
+  /* One view alone is a name, not a choice. */
+  .live:not([data-terminal]) .live-views button {
+    background: none;
+    color: var(--muted);
+    pointer-events: none;
+  }
+}
+
+/* A terminal: rows of one height in the page's monospace, in the terminal theme's own colours. */
+.tty {
+  margin: 0;
+  color: var(--ansi-7);
+  font: 400 0.8125rem / 1.5 var(--mono);
+  font-variant-ligatures: none;
+  white-space: pre;
+}
+.tty-b {
+  color: var(--ansi-15);
+  font-weight: 700;
+}
+.tty-d {
+  color: var(--ansi-8);
+}
+.tty-i {
+  font-style: italic;
+}
+.tty-u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tty-s {
+  text-decoration: line-through;
+}
+.tty-u.tty-s {
+  text-decoration: underline line-through;
+}
+.tty-red {
+  color: var(--ansi-1);
+}
+.tty-green {
+  color: var(--ansi-2);
+}
+.tty-yellow {
+  color: var(--ansi-3);
+}
+.tty-cyan {
+  color: var(--ansi-6);
+}
+.tty-magenta {
+  color: var(--ansi-5);
+}

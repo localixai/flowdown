@@ -1,1 +1,1 @@
-export { Stream } from './Stream';
+export { Live } from './Live';

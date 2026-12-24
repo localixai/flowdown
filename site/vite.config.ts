@@ -1,6 +1,5 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { siteData } from './scripts/site-data.mjs';
 import site from './content/site.ts';
 
 const dir = (path: string) => decodeURIComponent(new URL(path, import.meta.url).pathname);
@@ -69,30 +68,12 @@ function pages(): Plugin {
   };
 }
 
-const DATA = 'virtual:site-data';
-
-/** What the landing shows of the repository's files, read as the site is built
- *  (scripts/site-data.mjs): each docs page's title and the changelog's latest releases. The
- *  landing runs in the browser, where neither the markdown nor its engine is loaded. */
-function data(): Plugin {
-  return {
-    name: 'sitekit-data',
-    resolveId: (id) => (id === DATA ? `\0${DATA}` : undefined),
-    load(id) {
-      if (id !== `\0${DATA}`) return undefined;
-      const { files, titles, releases } = siteData(dir('.'));
-      for (const file of files) this.addWatchFile(file);
-      return `export const DOC_TITLES = ${JSON.stringify(titles)};\nexport const RELEASES = ${JSON.stringify(releases)};\n`;
-    },
-  };
-}
-
 // The site is served from its address's path (the domain's root for most); public/ keeps every
 // static file at its name under it.
 // Three pages are built: the landing, docs.html (the shell every docs page is prerendered into)
 // and kit.html, the UI kit's.
 export default defineConfig({
-  plugins: [react(), data(), pages()],
+  plugins: [react(), pages()],
   base: `${BASE}/`,
   resolve: {
     alias: { '@content': dir('./content'), '@': dir('./src') },

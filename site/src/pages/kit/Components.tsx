@@ -2,12 +2,11 @@ import type { ReactNode } from 'react';
 import { renderMarkdown } from '@/entities/doc';
 import { consentMarkup } from '@/features/consent';
 import { InstallCommand } from '@/features/install-command';
-import { Stream } from '@/features/stream';
+import { Live } from '@/features/stream';
 import { SITE } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
-import { Action, Check, Coffee, Copy, GitHubIcon, Panel, SectionHead } from '@/shared/ui';
-import { LoopCard } from '@/widgets/loop';
-import { BLOCKS, CARD, CONSENT, ONE_WAY, PROSE, THREE_WAYS } from './samples';
+import { Action, Check, Coffee, Copy, GitHubIcon } from '@/shared/ui';
+import { CONSENT, ONE_WAY, PROSE, THREE_WAYS } from './samples';
 
 /** A component shown as it is: its name, where it lives, when to use it, and the thing itself. */
 function Specimen({ id, title, from, children, note }: { id: string; title: string; from: string; note: string; children: ReactNode }) {
@@ -40,17 +39,13 @@ export function Components() {
     <section className="kit-section" aria-labelledby="components">
       <h2 id="components">Components</h2>
 
-      <Specimen id="headline" title="Headline" from="widgets/hero" note="One a page. Its first word may stand on a chip: the one place white is used as a fill beside the focus ring.">
-        <p className="hero-title">
-          <span className="hero-lead">
-            <span className="hero-chip">Fast</span>,
-          </span>{' '}
-          and everything after it
-        </p>
-        <p className="lede">{rich('The lede: what it is and who it is for, with `code` where a name is a command.')}</p>
-        <p className="hero-under">
-          The small line · platforms · <a href="#headline">a link</a>
-        </p>
+      <Specimen id="headline" title="Headline" from="shared/styles" note="A section of the landing opens with what it says, as large as a headline, and a line beside it.">
+        <header className="section-head">
+          <h2>What the section says</h2>
+          <p>
+            One or two sentences that explain it, and <a href="#headline">a link</a>.
+          </p>
+        </header>
       </Specimen>
 
       <Specimen id="install" title="Install command" from="features/install-command" note="The page's one action: a command and its Copy. With several ways in it gets tabs (one tab stop; the arrows, Home and End move between them).">
@@ -58,31 +53,10 @@ export function Components() {
         <Install tabs={THREE_WAYS} />
       </Specimen>
 
-      <Specimen id="stream" title="Streaming reply" from="features/stream" note="The hero's picture: a reply streamed into a frame and drawn by flowdown as it grows. Written whole into the HTML, played once it is seen, and left whole under reduced motion.">
+      <Specimen id="stream" title="Streaming reply" from="features/stream" note="A reply streamed into a frame, its text beside what flowdown draws of it. Written whole into the HTML, played once it is seen, and left whole under reduced motion.">
         <div data-island="stream" data-text={STREAM_SAMPLE}>
-          <Stream text={STREAM_SAMPLE} label="A sample reply, streaming" />
+          <Live text={STREAM_SAMPLE} label="A sample reply, streaming" terminal />
         </div>
-      </Specimen>
-
-      <Specimen id="panel" title="Panel" from="shared/ui/Panel" note="What a program printed. It scrolls sideways instead of wrapping, and is reachable by keyboard when it does. Its content is blocks:">
-        <div className="kit-grid">
-          {BLOCKS.map(({ name, text, blocks }) => (
-            <div key={name}>
-              <p className="kit-meta">
-                <code>{name}</code> {rich(text)}
-              </p>
-              <Panel blocks={blocks} label={`A panel of ${name}`} />
-            </div>
-          ))}
-        </div>
-      </Specimen>
-
-      <Specimen id="card" title="Card" from="widgets/loop" note="A claim and what shows it. On the landing the cards stack: each sticks under the bar while the next slides over it, where the window is tall enough for a whole card.">
-        <LoopCard card={CARD} />
-      </Specimen>
-
-      <Specimen id="section-head" title="Section heading" from="shared/ui" note="Each section of the landing opens with one: its heading, and at the right a short aside, a count, a line or a link, set as a label.">
-        <SectionHead id="section-head-sample" title="A section" aside={<p className="label">An aside</p>} />
       </Specimen>
 
       <Specimen id="links" title="Actions and icons" from="shared/ui" note="A link that is the thing to do next is an action: a pill, filled for the one to take first, and one filled action to a view. A link in the bar or the footer is a colour step instead. Icons take the text's colour.">

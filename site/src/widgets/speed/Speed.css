@@ -1,0 +1,64 @@
+/* A row a library: its name, its time, and the bar under both, so a bar has the whole width. */
+.speed {
+  padding-top: clamp(5rem, 9vw, 8.5rem);
+}
+.speed ul {
+  margin: clamp(1.75rem, 3.5vw, 3rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.speed li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.6rem 1rem;
+  padding-block: 0.8rem;
+  color: var(--soft);
+  font-size: 1.0625rem;
+}
+.speed-said {
+  font-variant-numeric: tabular-nums;
+}
+.speed-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  min-width: 3px;
+  border-radius: 3px;
+  background: var(--faint);
+}
+.speed-open {
+  background: linear-gradient(to right, var(--faint) 70%, transparent);
+}
+.speed-ours {
+  color: var(--white);
+  font-weight: 600;
+}
+.speed-ours .speed-bar {
+  background: var(--white);
+}
+.speed-note {
+  max-width: 44em;
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.speed-note a {
+  color: var(--soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (min-width: 60rem) {
+  .speed li {
+    grid-template-columns: 11rem minmax(0, 1fr) 11rem;
+    align-items: center;
+    padding-block: 0.65rem;
+  }
+  .speed-bar {
+    grid-area: 1 / 2;
+  }
+  .speed-said {
+    grid-area: 1 / 3;
+    text-align: right;
+  }
+}

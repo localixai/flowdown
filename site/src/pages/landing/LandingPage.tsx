@@ -1,29 +1,23 @@
-import { useRef } from 'react';
-import { useReveal } from '@/shared/lib/reveal';
-import { Closing } from '@/widgets/closing';
 import { Footer } from '@/widgets/footer';
-import { Hero } from '@/widgets/hero';
-import { Loop } from '@/widgets/loop';
 import { Nav } from '@/widgets/nav';
-import { Related } from '@/widgets/related';
-import { Releases } from '@/widgets/releases';
-import { Roster } from '@/widgets/roster';
+import { Press } from '@/widgets/press';
+import { Rest } from '@/widgets/rest';
+import { Show } from '@/widgets/show';
+import { Speed } from '@/widgets/speed';
+import { Verbs } from '@/widgets/verbs';
 
-/** The landing: the hero, the cards as a stack, the docs as an index, the releases, related projects, and how to
- *  start. What is under the window's edge comes in as it is reached. */
+/** The landing: a reply drawn as it streams, the ways to use it, a reply the reader works, how
+ *  fast it is, and the rest as links into the docs. */
 export function LandingPage() {
-  const main = useRef<HTMLElement>(null);
-  useReveal(main);
   return (
     <>
       <Nav />
-      <main id="main" ref={main}>
-        <Hero />
-        <Loop />
-        <Roster />
-        <Releases />
-        <Related />
-        <Closing />
+      <main id="main">
+        <Show />
+        <Verbs />
+        <Press />
+        <Speed />
+        <Rest />
       </main>
       <Footer />
     </>

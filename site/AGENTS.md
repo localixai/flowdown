@@ -9,7 +9,7 @@ llx-sitekit and is now this repository's own: there is no template to merge from
 
 - **Know where the words are.** What the site says is `content/` (`site.ts`, `landing.ts`,
   `reply.md`, `theme.css`) and `public/`. The docs are the repository's own `../docs/`, and the
-  releases are `../packages/flowdown/CHANGELOG.md`: change them there, never a copy here.
+  change log is `../packages/flowdown/CHANGELOG.md`: change them there, never a copy here.
 - **The site draws with the workspace's flowdown.** Build the package (`bun run build` at the
   root) before the site; a claim or a figure on the landing must be one the repository proves
   (`bench/results`, `docs/comparison.md`, `bun run size`).
@@ -36,14 +36,14 @@ llx-sitekit and is now this repository's own: there is no template to merge from
   by hyphens, one `#` title, a paragraph after it (its description), sections `##` then `###`
   with no level skipped, and its name once in `content/docs/nav.ts`. Link to another page by its file
   (`streaming.md#repair`). The build refuses anything else and makes the menu, the index, the
-  search, the sitemap, `llms.txt` and the landing's list from it: never write one by hand.
+  search, the sitemap and `llms.txt` from it: never write one by hand.
 
 ## How to
 
 | Task | Where |
 | --- | --- |
 | Change what the site says | `content/site.ts`, `content/landing.ts`; the types in `src/shared/config/types.ts` say every field. |
-| Change a reply the page streams | `content/reply.md` (the hero), `content/dialect.md`, `content/terminal.md` and `content/diagram.md` (the cards). |
+| Change a reply the page streams | `content/reply.md` (the first screen) and `content/press.md` (the card a reader works). |
 | Add a docs page | A file in `../docs/`, its name in `content/docs/nav.ts`. |
 | Change a colour or a shape | `content/theme.css`, then `src/shared/styles/global.css`. |
 | Add a section to the landing | A field of `LandingContent`, a widget in `src/widgets/`, a line in `LandingPage.tsx`, a specimen on the kit page. |

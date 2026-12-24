@@ -3,7 +3,7 @@
 // for a text colour, its contrast on the ground it is used on.
 import { createRoot } from 'react-dom/client';
 import { InstallCommand } from '@/features/install-command';
-import { Stream } from '@/features/stream';
+import { Live } from '@/features/stream';
 import './entry-docs';
 
 for (const island of document.querySelectorAll<HTMLElement>('[data-island="install"]')) {
@@ -11,7 +11,7 @@ for (const island of document.querySelectorAll<HTMLElement>('[data-island="insta
   createRoot(island).render(<InstallCommand tabs={tabs} />);
 }
 for (const island of document.querySelectorAll<HTMLElement>('[data-island="stream"]')) {
-  createRoot(island).render(<Stream text={island.dataset.text ?? ''} label="A sample reply, streaming" />);
+  createRoot(island).render(<Live text={island.dataset.text ?? ''} label="A sample reply, streaming" terminal />);
 }
 
 const probe = document.createElement('span');

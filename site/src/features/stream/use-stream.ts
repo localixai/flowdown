@@ -1,7 +1,7 @@
 import { type UIEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-/** Characters a second: about what a fast model sends. */
-const RATE = 190;
+/** Characters a second: slow enough to be followed in both halves, near what a model sends. */
+const RATE = 130;
 /** How near its end the reader must scroll the frame for it to follow the reply again. */
 const NEAR = 4;
 
