@@ -16,5 +16,5 @@ fn a_value_reads_as_a_page_shows_it() {
 #[test]
 fn a_long_value_is_cut_at_the_limit() {
     let long = Value::list(vec![Value::Text("abcdef".into()); 3]);
-    assert_eq!(written(&long, 10), ("abcdef, ab".to_owned(), false));
+    assert_eq!(written(&long, 10), ("abcdef, ab".to_owned(), false, 3));
 }

@@ -38,15 +38,8 @@
   --fd-warning: light-dark(#9a6700, #d29922);
   --fd-danger: light-dark(#cf222e, #f85149);
 
-  /* Diagram series, in order. */
-  --fd-chart-1: light-dark(#0969da, #4493f8);
-  --fd-chart-2: light-dark(#1a7f37, #3fb950);
-  --fd-chart-3: light-dark(#bc4c00, #f0883e);
-  --fd-chart-4: light-dark(#8250df, #ab7df8);
-  --fd-chart-5: light-dark(#bf3989, #db61a2);
-  --fd-chart-6: light-dark(#1b7c83, #39c5cf);
-  --fd-chart-7: light-dark(#9a6700, #d29922);
-  --fd-chart-8: light-dark(#6b6b67, #8b8b87);
+  /* Diagram series: `--fd-chart-1` to `-8`, in order, are the page's to set. They have no value here,
+     since a drawing keeps its own colours until one does (`mermaid/loader.ts`, `look.ts`). */
 
   /* Code: the block's ground and the highlighter's hues. */
   --fd-code-bg: var(--fd-veil);

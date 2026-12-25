@@ -9,6 +9,7 @@
 import { expect, test } from 'bun:test'
 import { parse } from './engine'
 import type { Node } from './engine/types'
+import { html } from './html'
 import { renderToHtml } from './static'
 import { renderToAnsi } from './tui'
 
@@ -47,6 +48,41 @@ for (const [name, text] of DEEP) {
     for (const [, draw] of TARGETS) expect(typeof draw(text)).toBe('string')
   })
 }
+
+/** How deep the elements of a page's HTML are inside one another. */
+const elementsDeep = (page: string): number => {
+  let depth = 0
+  let deepest = 0
+  for (const [, closing] of page.matchAll(/<(\/?)[a-z][^>]*>/g))
+    deepest = Math.max(deepest, (depth += closing ? -1 : 1))
+  return deepest
+}
+
+test('raw HTML nests to a bounded depth, and keeps the text past it', () => {
+  const [bold, boxes, mixed] = [
+    '<b>'.repeat(20_000),
+    '<div>'.repeat(20_000),
+    '*<b>'.repeat(5000),
+  ].map((tags) => renderToHtml(`${tags}deep <kbd>k</kbd>`, { html }))
+  // The first is the elements alone: 100, the paragraph and the document's own.
+  expect(elementsDeep(bold!)).toBeLessThan(105)
+  expect(elementsDeep(boxes!)).toBeLessThan(105)
+  expect(elementsDeep(mixed!)).toBeLessThan(210)
+  for (const page of [bold, boxes, mixed]) expect(page).toContain('deep k')
+})
+
+test('a closing tag of an element past the limit does not close one that was kept', () => {
+  const draw = (text: string) => renderToHtml(text, { html })
+  const nested = (count: number) => `${'<b>'.repeat(count)}x${'</b>'.repeat(count)}`
+  expect(draw(`<i>${nested(150)} in</i> out`)).toBe(draw(`<i>${nested(99)} in</i> out`))
+  // Nor when the closing tag sits inside a block of its own.
+  const deep = (count: number) =>
+    `${'<div>'.repeat(count)}\n\n*x</div>*\n\n${'</div>'.repeat(count - 2)}in</div>out`
+  expect(draw(deep(101))).toEndWith('in</div>out</div>')
+  // What the limit left out ends with the element it was in.
+  const ends = `${'<b>'.repeat(99)}<u><i>x</u><i>y</i>z${'</b>'.repeat(99)}`
+  expect(draw(ends)).toContain('<u>x</u><i>y</i>z')
+})
 
 test('nesting within the limit is kept as written', () => {
   const quotes = parse(`${'>'.repeat(60)} x`)

@@ -11,6 +11,10 @@ pub(crate) struct Part {
     pub(crate) after: usize,
 }
 
+const fn part(start: usize, end: usize, after: usize) -> Part {
+    Part { start, end, after }
+}
+
 fn escape(text: &[u8], at: usize) -> bool {
     text.get(at) == Some(&b'\\') && text.get(at + 1).is_some_and(|byte| is_ascii_punct(*byte))
 }
@@ -40,11 +44,7 @@ pub(crate) fn destination(text: &[u8], at: usize) -> Option<Part> {
         loop {
             match *text.get(end)? {
                 b'>' => {
-                    return Some(Part {
-                        start: at + 1,
-                        end,
-                        after: end + 1,
-                    });
+                    return Some(part(at + 1, end, end + 1));
                 }
                 b'<' | b'\n' => return None,
                 _ if escape(text, end) => end += 2,
@@ -71,11 +71,7 @@ pub(crate) fn destination(text: &[u8], at: usize) -> Option<Part> {
     if depth != 0 || (end == at && text.get(end) != Some(&b')')) {
         return None;
     }
-    Some(Part {
-        start: at,
-        end,
-        after: end,
-    })
+    Some(part(at, end, end))
 }
 
 pub(crate) fn title(text: &[u8], at: usize) -> Option<Part> {
@@ -89,11 +85,7 @@ pub(crate) fn title(text: &[u8], at: usize) -> Option<Part> {
     loop {
         match *text.get(end)? {
             byte if byte == close => {
-                return Some(Part {
-                    start: at + 1,
-                    end,
-                    after: end + 1,
-                });
+                return Some(part(at + 1, end, end + 1));
             }
             b'(' if close == b')' => return None,
             _ if escape(text, end) => end += 2,

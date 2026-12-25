@@ -7,7 +7,8 @@
  */
 import type { Node } from '../engine/types'
 import type { Line } from '../tui/style'
-import type { Action, Scope, Value } from '../widgets/expr/evaluate'
+import { ReplyFuel } from '../widgets/expr/budget'
+import { restored, type Action, type Scope, type Value } from '../widgets/expr/value'
 import { press, stateOf, type WidgetHost } from '../widgets/host'
 import { createDeclarations, ItemBudget, scopeOf, type Declarations } from '../widgets/runtime'
 
@@ -71,6 +72,9 @@ export class Session {
   readonly sent = new Set<string>()
   /** What the reply's `{#each}` blocks drew in this frame, in all. */
   readonly items = new ItemBudget()
+  /** What the reply's expressions spent in this frame, in all. */
+  private readonly fuel = new ReplyFuel()
+  private readonly meter = this.fuel.meter('')
   /** How many components deep the drawer is now: past a bound, what they hold is drawn as text. */
   depth = 0
   /** A number for each `{#each}` drawn in this frame. */
@@ -83,7 +87,7 @@ export class Session {
   private misses: Set<string> | null = null
 
   constructor(private readonly options: SessionOptions = {}) {
-    this.values = new Map(Object.entries(options.state ?? {}))
+    this.values = restored(options.state)
   }
 
   /** Draws a frame: `draw` calls the drawer for each component, which registers its controls. */
@@ -91,6 +95,7 @@ export class Session {
     this.drawing = []
     this.locals = [{}]
     this.items.reset()
+    this.fuel.reset()
     this.depth = 0
     this.loops = 0
     this.formCount = 0
@@ -113,6 +118,7 @@ export class Session {
       this.declared,
       this.locals.at(-1),
       misses ? (name) => misses.add(name) : undefined,
+      this.meter,
     )
   }
 
@@ -125,6 +131,7 @@ export class Session {
     begin: () => {
       const at = this.where()
       const misses = new Set<string>()
+      const before = this.fuel.spent
       // A part kept inside a block kept: what the part missed, the block missed too.
       const outer = this.misses
       this.misses = misses
@@ -136,6 +143,7 @@ export class Session {
           this.items.given(String(at.loops + n)),
         )
         const forms = this.formCount - at.forms
+        const spent = this.fuel.spent - before
         return {
           fresh: () =>
             this.stands(at) &&
@@ -146,6 +154,7 @@ export class Session {
             this.drawing.push(...controls)
             for (const given of loops) this.items.take(String(this.loops++), given)
             this.formCount += forms
+            this.meter.spend(spent)
           },
         }
       }

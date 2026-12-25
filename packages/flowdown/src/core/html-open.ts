@@ -26,6 +26,19 @@ const OPENERS = /^ {0,3}<([A-Za-z][\w:-]*)(?=[\s>/])/gm
  */
 const VOID_TAGS = /^(?:area|br|embed|hr|img|input|source|wbr)$/
 
+/**
+ * Where a closing tag may be text: after a backslash, in a comment, in a code span, in a fence that
+ * a list item or a quote holds (one still open runs to the end). An opening tag there still counts:
+ * one too many joins more blocks, which is safe, and a closing tag too many cuts where one parse
+ * does not. So a closing tag in raw HTML between two backticks is not counted either.
+ */
+const QUOTED =
+  /\\(?:<\/|[^])|<!--[^]*?(?:-->|$)|(?<!`)(`{1,2})(?!`)[^]*?[^`]\1(?!`)|(`{3,}|~{3,})[^]*?(?:\2|$)/g
+
+/** `piece` without the closing tags that may be text. */
+const markup = (piece: string): string =>
+  piece.includes('</') ? piece.replace(QUOTED, (quoted) => quoted.replaceAll('</', '')) : piece
+
 /** A tag that opened a line: its name as first written, its next opening, its open span's scan. */
 interface Tag {
   name: string
@@ -42,7 +55,8 @@ export interface OpenHtml {
 export const openHtml = (): OpenHtml => ({ comments: 0, tags: new Map() })
 
 /** Reads the next piece. */
-export function readHtml(state: OpenHtml, piece: string): void {
+export function readHtml(state: OpenHtml, text: string): void {
+  const piece = markup(text)
   state.comments += piece.split('<!--').length - piece.split('-->').length
   for (const tag of state.tags.values()) follow(tag, piece, 0)
   for (const opener of piece.matchAll(OPENERS)) {

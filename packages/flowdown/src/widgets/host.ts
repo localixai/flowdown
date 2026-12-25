@@ -8,7 +8,7 @@
  * not list never reaches it at all, and an event the policy denies, or the reader declines when
  * asked, reaches no callback.
  */
-import type { Action, Value } from './expr/evaluate'
+import type { Action, Value } from './expr/value'
 import { applyAction, type Declarations, type Effect } from './runtime'
 
 /** One thing the reader did in a reply, for the host. */

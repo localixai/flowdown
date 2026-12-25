@@ -98,7 +98,7 @@ import '@localix-ai/flowdown/styles.css'
 | `dir`                                        | Set `dir` on an element around `<Markdown>`.                                  |
 | `animated`                                   | No equivalent. Animate in CSS if you want text to fade in.                    |
 | `BlockComponent`, `parseMarkdownIntoBlocksFn` | No equivalent. `createBlockSplitter` from `@localix-ai/flowdown/remark` is the splitter `<Markdown>` uses. |
-| `remend` options                             | No options. The healing rules are in `closePartialMarkdown`; see [Streaming](../streaming.md). |
+| `remend` options                             | None of them. The healing rules are in `closePartialMarkdown`; see [Streaming](../streaming.md). |
 
 ### Styling
 
@@ -111,8 +111,8 @@ Tailwind CSS, import `@localix-ai/flowdown/styles.css`, and set the tokens to yo
 
 Streamdown's default hardening accepts links and images with any prefix and protocol. flowdown
 keeps the stricter check react-markdown has: relative URLs and `http`, `https`, `mailto`, `irc`, `ircs`, `xmpp`.
-A reply that linked to `tel:` or another app's scheme now gets an empty link; allow it with
-`urlTransform`, as shown in [Security](../security.md#links-and-images).
+A reply that linked to `tel:` or another app's scheme now keeps its text and loses its address;
+allow it with `urlTransform`, as shown in [Security](../security.md#links-and-images).
 
 ### Prompt
 

@@ -1,8 +1,8 @@
 ---
 title: Diagrams
 description:
-  Draw ```mermaid fences, every kind Mermaid has, with no dependency and in the colours of the page,
-  loaded only when a reply holds a diagram, never drawn half-written.
+  Draw `mermaid` fences, every kind Mermaid has, in the colours of the page and with no
+  dependency, loaded only when a reply holds a diagram.
 ---
 
 # Diagrams
@@ -27,7 +27,7 @@ thin edges, a sans-serif label, every colour the page's own text colour at an op
 sits on a light page and a dark one alike.
 
 To draw with Mermaid itself instead, pass a loader: `mermaid={() => import('mermaid')}`, and
-install `mermaid`. Everything below holds for either.
+install `mermaid`. What is below holds for either, unless it names one.
 
 ````markdown
 ```mermaid
@@ -49,11 +49,11 @@ flowchart LR
 
 | Situation                         | Shown                                                                   |
 | --------------------------------- | ----------------------------------------------------------------------- |
-| No `mermaid` loader               | The source, as code.                                                    |
+| No `mermaid`                      | The source, as code.                                                    |
 | The fence is still being written  | The source, as code. A diagram is drawn only once its fence is closed.  |
-| Mermaid is loading or laying out  | The source, with "Drawing diagram…" under it.                           |
+| The engine is loading or drawing  | The source, with "Drawing diagram…" under it.                           |
 | Drawn                             | The diagram, `figure.fd-diagram` labelled "Diagram" for screen readers, with its [toolbar](#toolbar-and-viewer). |
-| The source does not parse         | The source, with "Diagram could not be drawn:" and Mermaid's first error line. |
+| The source does not parse         | The source, with "Diagram could not be drawn:" and the reason: "Not a diagram this draws", or the first line of Mermaid's own error. |
 
 Waiting for the closed fence keeps a streaming reply calm: a half-written diagram would otherwise
 fail to parse on every token and flash an error, or redraw its layout dozens of times.
@@ -73,7 +73,7 @@ diagram or the focus is in it, and always on a touch screen, where its buttons a
 | Copy source                  | Copies the source; the button reads "Copied" for a moment. Uses the Clipboard API, and the copy command where the page has no access to it. |
 | Download SVG                 | Saves the picture as `diagram.svg`, sized by its own `viewBox`.          |
 
-A fence still being written, one Mermaid is still drawing, and one that failed show their source
+A fence still being written, a diagram still being drawn, and one that failed show their source
 and no toolbar: there is no picture to enlarge or save.
 
 The viewer is a modal `<dialog>` over most of the window (all of it on a phone), with the diagram
@@ -97,23 +97,47 @@ the classes are in [Styling](styling.md#restyling-an-element).
 
 ## Colours and themes
 
-A diagram is drawn in the colours of the Markdown around it, not in Mermaid's default palette.
-flowdown reads the resolved tokens and passes them to Mermaid's `base` theme:
+A built-in diagram takes the text colour of the Markdown around it, at different opacities, so it
+follows a light or a dark page by itself. Its series have colours of their own, and take yours where
+you set them:
+
+```css
+:root {
+  --fd-chart-1: #0f766e;
+  --fd-chart-2: #b45309;
+}
+```
+
+| Token | Colours | Class |
+| --- | --- | --- |
+| `--fd-chart-1` … `--fd-chart-8` | A pie's slices, in order; the ninth takes the first token again. | `fd-diagram-c0` … `fd-diagram-c9` |
+| `--fd-chart-1` | The first series: a chart's bars, the main branch, a Gantt chart's tasks. | `fd-diagram-cyan`, `fd-diagram-bar` |
+| `--fd-chart-2` | The second series or branch. | `fd-diagram-magenta` |
+| `--fd-chart-3` | The third branch, and what is done. | `fd-diagram-green` |
+| `--fd-chart-4` | The fourth branch, and what is active. | `fd-diagram-yellow` |
+
+A token you leave out leaves its series as it was. Red (`fd-diagram-red`) follows no token: it marks a
+critical task or a low score, whatever the series are. For one kind of mark alone, set its class: a
+shape carries its colour as its fill, its stroke or its `color`.
+
+With Mermaid's own engine, flowdown reads the resolved tokens and passes them to Mermaid's `base`
+theme, in place of its default palette:
 
 | Token                                   | Used for                          |
 | --------------------------------------- | --------------------------------- |
 | `--fd-bg`, `--fd-fg`                  | The background and text.          |
 | `--fd-fg-soft`, `--fd-fg-faint`       | Secondary text and lines.         |
 | `--fd-border`, `--fd-border-strong`   | Node borders and edges.           |
-| `--fd-chart-1` … `--fd-chart-8`       | Series and categories: pie slices, chart lines, sections. |
+| `--fd-chart-1` … `--fd-chart-8`       | Series and categories: pie slices, chart lines, sections. Eight colours of flowdown's own where you set none. |
 
-When the colours change, the diagram is drawn again: the system's light or dark scheme, or the
+When the colours change, such a diagram is drawn again: the system's light or dark scheme, or the
 `class`, `data-theme` or `style` attribute of `<html>` (where theme switchers put it). A look that
 was drawn before comes from the cache, so switching back is instant.
 
 ## Kinds
 
-Any kind your Mermaid version knows is drawn. The prompt teaches the model the ones that are stable
+The built-in engine draws the kinds listed at the top of this page; Mermaid's own draws any kind the
+version you installed knows. The prompt teaches the model the ones that are stable
 and useful in a reply: `flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `erDiagram`, `gantt`,
 `pie`, `xychart-beta`, `classDiagram`, `mindmap`, `timeline`, `quadrantChart`, `sankey-beta`,
 `radar-beta`, `treemap-beta` and `gitGraph`. Turn diagrams on in the prompt and the renderer
@@ -135,11 +159,13 @@ as an outline of what it holds, and one that does not read shows its source.
 
 ## Safety and cost
 
-- Mermaid runs with `securityLevel: 'strict'`: labels are sanitized and click handlers are off, so a
-  diagram in a reply cannot run script or open links on its own.
+- A built-in diagram is SVG with no script, event handler or link in it, and it loads nothing.
+- Mermaid's own engine runs with `securityLevel: 'strict'`: labels are sanitized and click handlers
+  are off, so a diagram in a reply cannot run script or open links on its own. It can still request
+  a picture a diagram names; [Security](security.md#diagrams) says how to stop that.
 - Each source is parsed before it is rendered, so an invalid one costs a parse, not a layout.
-- All diagrams on the page are drawn through one queue, one at a time, because Mermaid's renderer is
-  global. A diagram that unmounts before its turn is dropped from the queue.
+- All diagrams on the page are drawn through one queue, one at a time, because Mermaid's own
+  renderer is global. A diagram that unmounts before its turn is dropped from the queue.
 - Drawn diagrams are cached by source and colours. A thread that re-renders, or a reply that is
   remounted, does not lay them out again.
 

@@ -20,6 +20,7 @@ export function InstallCommand({ tabs }: { tabs: readonly (readonly [string, str
   const show = (at: number) => {
     setShown(at);
     setCopied(false);
+    row.current?.querySelectorAll('[role=tab]')[at]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   /** The tabs as one stop of the keyboard, the arrows moving between them (WAI-ARIA's tabs). */
   const move = (event: KeyboardEvent) => {

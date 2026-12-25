@@ -138,6 +138,16 @@ const OPERATORS = [
   '+[]',
   '+[5]',
   '+[1, 2]',
+  '+[-0]',
+  '+[nil]',
+  '+[yes]',
+  '+["7"]',
+  '+[[["7"]]]',
+  '+[[]]',
+  '+[rec]',
+  '+[""]',
+  '+[v => v]',
+  '[2] * [3]',
   '+rec',
   '!0',
   '!""',
@@ -299,6 +309,13 @@ const CALLS = [
   'range(5, 0)',
   'range(0, 5, 0)',
   'range(0, 20000)',
+  'range("x")',
+  'range(1, "x")',
+  'range(0, 5, "x")',
+  'range(1e17, 1e17 + 100)',
+  'range(9007199254740990, 9007199254740996)',
+  'range(0, 5, 1 / 0)',
+  'range(-1 / 0, 0)',
   'round(2.345, 2)',
   'round(2.5)',
   'round(-2.5)',
@@ -392,8 +409,98 @@ const MISTAKES = [
   'range(9999).map(v => "xxxxxxxxxxxxxxxx").join("")',
 ]
 
+/** What costs more than an expression has, in ways that once were free, and what is just inside. */
+const COSTLY = [
+  '[range("x")].map(z => range(9999).map(a => range(9999).map(b => b).length).length)',
+  '["".padStart(100000, "1")].map(s => range(9999).map(i => +s).length)',
+  '[["".padStart(100000, "1")]].map(l => range(9999).map(i => +l).length)',
+  '["".padStart(100000, "1")].map(s => range(9999).map(i => [s, s, s, s, s]).length)',
+  '[range(62).reduce((a, x) => [a], [])].map(d => range(3000).map(i => d)).map(l => range(20).map(i => String(l).length).length)',
+  '[range(62).reduce((a, x) => [a], [])].map(d => range(3000).map(i => d)).map(l => range(40).map(i => String(l).length).length)',
+  'range(60).map(i => "".padStart(100000, "1").length).length',
+  'range(200).map(i => "".padStart(100000, "1").length).length',
+  '["".padStart(100000)].map(s => range(30).map(i => s.length).length)',
+  '["".padStart(100000)].map(s => range(200).map(i => s.length).length)',
+  '["".padStart(100000)].map(s => range(30).map(i => () => i).length)',
+  '["".padStart(100000)].map(s => range(200).map(i => () => i).length)',
+  '[["".padStart(100000)]].map(l => range(100).map(i => l.slice(0)).length)',
+  '[["".padStart(100000)]].map(l => range(200).map(i => l.slice(0)).length)',
+  '[["".padStart(100000)]].map(l => range(127).map(i => l).length)',
+  '[["".padStart(100000)]].map(l => range(128).map(i => l).length)',
+  '[push(n, "".padStart(100000))].map(l => range(127).map(i => l).length)',
+  '[push(n, "".padStart(100000))].map(l => range(128).map(i => l).length)',
+  '[send("".padStart(100000))].map(l => range(128).map(i => l).length)',
+  `range(3000).map(i => ({ ${'k'.repeat(3000)}: i })).length`,
+  `range(6000).map(i => ({ ${'k'.repeat(3000)}: i })).length`,
+  `[{ ${'k'.repeat(3000)}: 1 }].map(r => range(6000).map(i => ({ ...r })).length)`,
+  `range(300).map((${Array.from({ length: 700 }, (_, i) => `a${i}`).join()}) => 1).length`,
+]
+
+/** What nests or holds too much: values made inside one another, and functions called so. */
+const NESTED = [
+  'range(63).reduce((a, x) => [a], [])',
+  'range(64).reduce((a, x) => [a], [])',
+  'range(63).reduce((a, x) => ({ a }), {}).a.a',
+  'range(64).reduce((a, x) => ({ a }), {}).a.a',
+  'range(63).reduce((a, x) => () => a, () => 1)',
+  'range(64).reduce((a, x) => () => a, () => 1)',
+  '[range(63).reduce((a, x) => () => a, () => 1)]',
+  '[range(62).reduce((a, x) => () => a, () => 1)]',
+  'range(63).reduce((a, x) => seq(a), toggle(n))',
+  'range(64).reduce((a, x) => seq(a), toggle(n))',
+  'range(61).reduce((a, x) => [a], []).length',
+  'send("x", { a: range(62).reduce((a, x) => [a], []) })',
+  'send("x", { a: range(61).reduce((a, x) => [a], []) })',
+  'app.f(range(63).reduce((a, x) => [a], []))',
+  'app.f(range(62).reduce((a, x) => [a], []))',
+  'set(n, range(63).reduce((a, x) => [a], []))',
+  '[].concat([range(63).reduce((a, x) => [a], [])])',
+  'range(16).reduce((a, x) => [a, a], 1).length',
+  'range(18).reduce((a, x) => [a, a], 1).length',
+  'range(30).reduce((a, x) => ({ a, b: a }), 1)',
+  'range(4).reduce((b, i) => range(9000).reduce((a, x) => [a], b), 0)',
+  `1${'+1'.repeat(199)}`,
+  `1${'+1'.repeat(200)}`,
+  '[f => f(f)].map(f => f(f))',
+  ...[45, 55].flatMap((n) => [
+    `[(f, n) => n === 0 ? 1 : seq(f(f, n - 1))].map(f => f(f, ${n}))`,
+    `[(f, n) => n === 0 ? 1 : push(x, f(f, n - 1))].map(f => f(f, ${n}))`,
+  ]),
+  '[(f, n) => n === 0 ? 0 : 1 + f(f, n - 1)].map(f => f(f, 40))',
+  '[(f, n) => n === 0 ? 0 : 1 + f(f, n - 1)].map(f => f(f, 400))',
+  '[(f, v) => [v].map(w => f(f, w))].map(f => f(f, 1))',
+]
+
+/** Records with the keys an action and a function have as a host reads them: data, as any other. */
+const LOOKALIKES = [
+  '{ action: "Call the bank", who: "Ann" }',
+  '({ action: "Call the bank", who: "Ann" }).who',
+  '{ ...{ action: "Call the bank" }, done: true }',
+  '({ fn: "sum", at: 2 }).fn',
+  '{ ...{ fn: true } }',
+  'send("Do it", { action: "Call the bank", who: "Ann" })',
+  'seq({ action: "seq" }, { action: "Call the bank" })',
+  '({ fn: true })(1)',
+  '`${{ action: "x" }}`',
+  '`${{ f: v => v, l: [v => v] }}`',
+  '{ ...set(n, 1) }',
+  '{ ...(v => v) }',
+  'constructor("x")',
+  'Math.toString()',
+  'set(n, 1).name',
+]
+
 /** Every expression a vector evaluates. */
-export const EXPRESSIONS: string[] = [...NUMBERS, ...OPERATORS, ...LITERALS, ...CALLS, ...MISTAKES]
+export const EXPRESSIONS: string[] = [
+  ...NUMBERS,
+  ...OPERATORS,
+  ...LITERALS,
+  ...CALLS,
+  ...MISTAKES,
+  ...COSTLY,
+  ...NESTED,
+  ...LOOKALIKES,
+]
 
 /** One step of a reply: a value shown, a block of logic read, a tag's attributes, a press. */
 export type Step = { locals?: Record<string, unknown> } & (
@@ -512,6 +619,59 @@ export const REPLIES: Reply[] = [
       { show: 'pick' },
       { show: 'items' },
       { show: 'items.map(t => t.name)' },
+    ],
+  },
+  {
+    // A function that calls itself, with an end and without one.
+    declare: [
+      '<let f={() => f()} />',
+      '<let fact={n => n * fact(n - 1)} />',
+      '<let whole={n => n < 2 ? 1 : n * whole(n - 1)} />',
+      '<let there={() => back()} back={() => there()} />',
+      '<let each={v => [v].map(each)} />',
+    ],
+    steps: [
+      { show: 'f()' },
+      { show: 'fact(5)' },
+      { show: 'whole(10)' },
+      { show: 'there()' },
+      { show: 'each(1)' },
+    ],
+  },
+  {
+    // Each name read twice by the next: all of them run on the fuel of the one that is shown.
+    declare: [
+      '<state a0={1} />',
+      ...Array.from({ length: 40 }, (_, i) => `<let a${i + 1}={a${i} + a${i}} />`),
+    ],
+    steps: [{ show: 'a10' }, { show: 'a40' }, { logic: 'if', head: 'a40 > 1' }],
+  },
+  {
+    // A chain of names, each inside the one that reads it.
+    declare: [
+      '<state b0={1} />',
+      ...Array.from({ length: 250 }, (_, i) => `<let b${i + 1}={b${i}} />`),
+    ],
+    steps: [{ show: 'b100' }, { show: 'b250' }],
+  },
+  {
+    // `action` and `fn` are column names like any other, and a record is never a press.
+    declare: ['<state tasks={[{ action: "Call the bank", who: "Ann", fn: 1 }]} n={1} l={[]} />'],
+    steps: [
+      { show: 'tasks[0].who' },
+      { show: 'tasks' },
+      { show: 'tasks.map(t => ({ ...t, done: true }))' },
+      { logic: 'each', head: 'tasks as t' },
+      { press: '<button onpress={send("Do it", tasks[0])}>' },
+      { press: '<button onpress={tasks[0]}>' },
+      { press: '<button onpress={{ action: "seq" }}>' },
+      { press: '<button onpress={seq(tasks[0], set(n, 2))}>' },
+      // A record that says all an action says is a record all the same.
+      { press: '<button onpress={{ action: "set", name: "n", value: 9 }}>' },
+      { press: '<button onpress={{ action: "send", text: "Call the bank" }}>' },
+      { press: '<button onpress={seq({ action: "send", text: "Hi" }, set(n, 3))}>' },
+      ...Array.from({ length: 4 }, () => ({ press: '<button onpress={push(l, l)}>' })),
+      { show: 'l.length' },
     ],
   },
 ]

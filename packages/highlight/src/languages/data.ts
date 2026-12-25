@@ -1,6 +1,9 @@
 /**
  * Data and configuration: JSON (with comments, and a line of it at a time), YAML with its block
  * strings, TOML, INI, and Dockerfiles, whose `RUN` lines are shell.
+ *
+ * A name or a value that may hold spaces ends in `(?<![ \t])`, so what follows it is looked for
+ * after a word alone: from each space of a run, the run would cost its length squared.
  */
 import { words, type Grammar, type Rule } from '../engine'
 import { anyCase, commentState, NUMBER } from './common'
@@ -37,13 +40,13 @@ export const yaml: Grammar = {
         { match: /^%\w+.*/, scope: 'meta' },
         {
           match:
-            /(?<=^[ \t]*(?:-[ \t]+)*|[{,][ \t]*)(?:"[^"\n]*"|'[^'\n]*'|[^\s#'"\-?:,[\]{}&*!|>%@`][^#\n]*?|-[^\s#:][^#\n]*?)(?=[ \t]*:(?:[ \t]|$))/,
+            /(?=\S)(?<=^[ \t]*(?:-[ \t]+)*|[{,][ \t]*)(?:"[^"\n]*"|'[^'\n]*'|[^\s#'"\-?:,[\]{}&*!|>%@`][^#\n]*?|-[^\s#:][^#\n]*?)(?<![ \t])(?=[ \t]*:(?:[ \t]|$))/,
           scope: 'attr',
         },
-        { match: /(?<=^[ \t]*)-(?=[ \t]|$)|(?<=^[ \t]*(?:-[ \t]+)+)-(?=[ \t]|$)/, scope: 'bullet' },
+        { match: /(?=-)(?<=^[ \t]*(?:-[ \t]+)*)-(?=[ \t]|$)/, scope: 'bullet' },
         {
           // `key: |` and `key: >-`: the lines below, indented further, are its text.
-          match: /(?<=(?:^|[:-][ \t]+))[|>][+-]?\d*(?=[ \t]*(?:#.*)?$)/,
+          match: /(?=\S)(?<=(?:^|[:-][ \t]+))[|>][+-]?\d*(?=[ \t]*(?:#.*)?$)/,
           scope: 'meta',
           push: 'block',
           arg: (_text, line) => String(/^[ \t]*/.exec(line)![0].length),
@@ -52,19 +55,23 @@ export const yaml: Grammar = {
         { match: /[&*][\w.-]+|!!?[\w.:/-]*/, scope: 'type' },
         {
           match:
-            /(?<=(?:^|[:\-,[{][ \t]+|[[{]))(?:[-+]?(?:\d[\d_]*(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+|0x[\da-fA-F]+|0o[0-7]+|\.inf|\.nan)|\d{4}-\d\d-\d\d(?:[Tt ]\d\d?:\d\d:\d\d(?:\.\d+)?(?:Z|[ \t]*[+-]\d\d?(?::\d\d)?)?)?)(?=[ \t]*(?:[,\]}#]|$))/,
+            /(?=\S)(?<=(?:^|[:\-,[{][ \t]+|[[{]))(?:[-+]?(?:\d[\d_]*(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+|0x[\da-fA-F]+|0o[0-7]+|\.inf|\.nan)|\d{4}-\d\d-\d\d(?:[Tt ]\d\d?:\d\d:\d\d(?:\.\d+)?(?:Z|[ \t]*[+-]\d\d?(?::\d\d)?)?)?)(?=[ \t]*(?:[,\]}#]|$))/,
           scope: 'number',
         },
         {
-          match: /(?<=(?:^|[:\-,[{][ \t]+|[[{]))[\w~]+(?=[ \t]*(?:[,\]}#]|$))/,
+          match: /(?=\S)(?<=(?:^|[:\-,[{][ \t]+|[[{]))[\w~]+(?=[ \t]*(?:[,\]}#]|$))/,
           scope: yamlLiteral,
         },
         // Any other value is text, as an editor shows it: `runs-on: ubuntu-latest`.
         {
-          match: /(?<=(?:^[ \t]*|[:-][ \t]+))[^\s#'"[\]{}|>&*!%@`,][^#\n]*?(?=[ \t]*(?:[ \t]#|$))/,
+          match:
+            /(?=\S)(?<=(?:^[ \t]*|[:-][ \t]+))[^\s#'"[\]{}|>&*!%@`,][^#\n]*?(?<![ \t])(?=[ \t]*(?:[ \t]#|$))/,
           scope: 'string',
         },
-        { match: /(?<=[[,][ \t]*)[^\s#'"[\]{},][^#\n,\]]*?(?=[ \t]*[,\]])/, scope: 'string' },
+        {
+          match: /(?=\S)(?<=[[,][ \t]*)[^\s#'"[\]{},][^#\n,\]]*?(?<![ \t])(?=[ \t]*[,\]])/,
+          scope: 'string',
+        },
       ],
     },
     block: {
@@ -86,7 +93,7 @@ const toml: Grammar = {
         { match: /^[ \t]*\[\[?[^\]\n]*\]?\]?/, scope: 'section' },
         {
           match:
-            /(?<=^[ \t]*|[{,][ \t]*)(?:[\w-]+|"[^"\n]*"|'[^'\n]*')(?:[ \t]*\.[ \t]*(?:[\w-]+|"[^"\n]*"|'[^'\n]*'))*(?=[ \t]*=)/,
+            /(?=\S)(?<=^[ \t]*|[{,][ \t]*)(?:[\w-]+|"[^"\n]*"|'[^'\n]*')(?:[ \t]*\.[ \t]*(?:[\w-]+|"[^"\n]*"|'[^'\n]*'))*(?=[ \t]*=)/,
           scope: 'attr',
         },
         { match: /"""|'''/, scope: 'string', push: 'long', arg: (text) => text },
@@ -130,12 +137,15 @@ export const ini: Grammar = {
       rules: [
         { match: /^[ \t]*[;#].*/, scope: 'comment' },
         { match: /^[ \t]*\[[^\]\n]*\]?/, scope: 'section' },
-        { match: /^[ \t]*(?:export[ \t]+)?[^\s=:;#[][^=:\n]*?(?=[ \t]*[=:])/, scope: 'attr' },
+        {
+          match: /^[ \t]*(?:export[ \t]+)?[^\s=:;#[][^=:\n]*?(?<![ \t])(?=[ \t]*[=:])/,
+          scope: 'attr',
+        },
         { match: /"(?:[^"\\\n]|\\.)*"?|'[^'\n]*'?/, scope: 'string' },
         { match: /\$\{?[A-Za-z_]\w*\}?/, scope: 'variable' },
-        { match: /(?<=[=:][ \t]*)[+-]?\d+(?:\.\d+)?(?=[ \t]*(?:[;#]|$))/, scope: 'number' },
+        { match: /(?=\S)(?<=[=:][ \t]*)[+-]?\d+(?:\.\d+)?(?=[ \t]*(?:[;#]|$))/, scope: 'number' },
         {
-          match: /(?<=[=:][ \t]*)(?:true|false|yes|no|on|off|null)(?=[ \t]*(?:[;#]|$))/,
+          match: /(?=\S)(?<=[=:][ \t]*)(?:true|false|yes|no|on|off|null)(?=[ \t]*(?:[;#]|$))/,
           scope: 'literal',
         },
       ],
@@ -166,7 +176,7 @@ export const dockerfile: Grammar = {
           scope: 'keyword',
         },
         {
-          match: new RegExp(`(?<=^[ \\t]*${anyCase('FROM')}\\b.*[ \\t])${anyCase('AS')}\\b`),
+          match: new RegExp(`(?=\\S)(?<=^[ \\t]*${anyCase('FROM')}\\b.*[ \\t])${anyCase('AS')}\\b`),
           scope: 'keyword',
         },
         { match: /(?<=[ \t])--[\w-]+/, scope: 'attr' },
@@ -182,7 +192,7 @@ export const dockerfile: Grammar = {
         // The command a `RUN` line runs, after its flags (`--mount=…`).
         {
           match: new RegExp(
-            `(?<=^[ \\t]*${anyCase('(?:RUN|CMD|ENTRYPOINT|SHELL)')}[ \\t]+(?:--[\\w-]+(?:=\\S*)?[ \\t]+)*)[A-Za-z_./~][\\w./+-]*`,
+            `(?=\\S)(?<=^[ \\t]*${anyCase('(?:RUN|CMD|ENTRYPOINT|SHELL)')}[ \\t]+(?:--[\\w-]+(?:=\\S*)?[ \\t]+)*)[A-Za-z_./~][\\w./+-]*`,
           ),
           scope: COMMAND,
         },

@@ -2,9 +2,11 @@
 //! when the reader presses), and the binary operators: `&&`, `||` and `??` short-circuited, `+`
 //! joining texts when either side is one, comparisons of texts by their units.
 
+use std::cmp::Ordering;
 use std::sync::Arc;
 
-use super::{Eval, Frame, checked};
+use super::budget::checked;
+use super::{Eval, Frame};
 use crate::expr::{Binary, Expr, Lit, Mistake};
 use crate::text::order;
 use crate::value::{Action, Value, equal, same};
@@ -42,29 +44,33 @@ impl Eval<'_> {
             "toggle" => Action::Toggle {
                 name: named(args.first())?,
             },
-            "send" => {
-                let text = match args.first() {
-                    Some(e) => self.ev(e, frame)?,
-                    None => Value::Text(String::new()),
-                };
-                let text = self.text_of(Some(&text))?;
-                let data = match args.get(1) {
-                    Some(e) => Some(self.ev(e, frame)?).filter(|d| matches!(d, Value::Record(_))),
-                    None => None,
-                };
-                Action::Send { text, data }
-            }
-            _ => {
-                let mut steps = vec![];
-                for arg in args {
-                    if let Value::Action(step) = self.ev(arg, frame)? {
-                        steps.push(step.as_ref().clone());
-                    }
-                }
-                Action::Seq(steps)
-            }
+            "send" => self.send(args, frame)?,
+            _ => self.seq(args, frame)?,
         };
-        Ok(Value::Action(Arc::new(action)))
+        self.made(Value::Action(Arc::new(action)))
+    }
+
+    fn send(&mut self, args: &[Expr], frame: Option<&Frame<'_>>) -> Result<Action, Mistake> {
+        let text = match args.first() {
+            Some(e) => self.ev(e, frame)?,
+            None => Value::Text(String::new()),
+        };
+        let text = self.text_of(Some(&text))?;
+        let data = match args.get(1) {
+            Some(e) => Some(self.ev(e, frame)?).filter(|d| matches!(d, Value::Record(_))),
+            None => None,
+        };
+        Ok(Action::Send { text, data })
+    }
+
+    fn seq(&mut self, args: &[Expr], frame: Option<&Frame<'_>>) -> Result<Action, Mistake> {
+        let mut steps = vec![];
+        for arg in args {
+            if let Value::Action(step) = self.ev(arg, frame)? {
+                steps.push(step.as_ref().clone());
+            }
+        }
+        Ok(Action::Seq(steps))
     }
 
     pub(super) fn binary(
@@ -105,28 +111,46 @@ impl Eval<'_> {
         }
         let a = self.ev(a, frame)?;
         let b = self.ev(b, frame)?;
-        let compare = |want: fn(std::cmp::Ordering) -> bool, a: &Value, b: &Value| match (a, b) {
-            (Value::Text(x), Value::Text(y)) => want(order(x, y)),
-            _ => a.number().partial_cmp(&b.number()).is_some_and(want),
+        self.operate(op, &a, &b)
+    }
+
+    /// An operator that takes both of its sides.
+    fn operate(&mut self, op: Binary, a: &Value, b: &Value) -> Result<Value, Mistake> {
+        if op == Binary::Equal {
+            return Ok(Value::Bool(equal(a, b)));
+        }
+        if op == Binary::NotEqual {
+            return Ok(Value::Bool(!same(a, b)));
+        }
+        if op == Binary::Add && (matches!(a, Value::Text(_)) || matches!(b, Value::Text(_))) {
+            let joined = format!("{}{}", self.text_of(Some(a))?, self.text_of(Some(b))?);
+            return checked(Value::Text(joined));
+        }
+        let compares = matches!(
+            op,
+            Binary::Less | Binary::LessEqual | Binary::Greater | Binary::GreaterEqual
+        );
+        let (x, y, by) = match (a, b) {
+            (Value::Text(s), Value::Text(t)) if compares => (0.0, 0.0, Some(order(s, t))),
+            _ => {
+                let (x, y) = (self.number(a)?, self.number(b)?);
+                (x, y, x.partial_cmp(&y))
+            }
         };
         Ok(match op {
-            Binary::Add if matches!(a, Value::Text(_)) || matches!(b, Value::Text(_)) => {
-                let joined = format!("{}{}", self.text_of(Some(&a))?, self.text_of(Some(&b))?);
-                return checked(Value::Text(joined));
+            Binary::Add => Value::Number(x + y),
+            Binary::Subtract => Value::Number(x - y),
+            Binary::Multiply => Value::Number(x * y),
+            Binary::Divide => Value::Number(x / y),
+            Binary::Remainder => Value::Number(x % y),
+            Binary::Less => Value::Bool(by.is_some_and(Ordering::is_lt)),
+            Binary::LessEqual => Value::Bool(by.is_some_and(Ordering::is_le)),
+            Binary::Greater => Value::Bool(by.is_some_and(Ordering::is_gt)),
+            Binary::GreaterEqual => Value::Bool(by.is_some_and(Ordering::is_ge)),
+            // Compared or short-circuited above.
+            Binary::Equal | Binary::NotEqual | Binary::And | Binary::Or | Binary::Nullish => {
+                Value::Null
             }
-            Binary::Add => Value::Number(a.number() + b.number()),
-            Binary::Subtract => Value::Number(a.number() - b.number()),
-            Binary::Multiply => Value::Number(a.number() * b.number()),
-            Binary::Divide => Value::Number(a.number() / b.number()),
-            Binary::Remainder => Value::Number(a.number() % b.number()),
-            Binary::Equal => Value::Bool(equal(&a, &b)),
-            Binary::NotEqual => Value::Bool(!same(&a, &b)),
-            Binary::Less => Value::Bool(compare(std::cmp::Ordering::is_lt, &a, &b)),
-            Binary::LessEqual => Value::Bool(compare(std::cmp::Ordering::is_le, &a, &b)),
-            Binary::Greater => Value::Bool(compare(std::cmp::Ordering::is_gt, &a, &b)),
-            Binary::GreaterEqual => Value::Bool(compare(std::cmp::Ordering::is_ge, &a, &b)),
-            // Short-circuited above.
-            Binary::And | Binary::Or | Binary::Nullish => Value::Null,
         })
     }
 }

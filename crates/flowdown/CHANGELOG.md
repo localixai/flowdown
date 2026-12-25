@@ -5,7 +5,43 @@ The Rust crate `flowdown`. Its versions are its own, apart from the npm package'
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the crate follows
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.0
+
+### Added
+
+- Formulas in LaTeX's own brackets, in a reply: `\(x^2\)` in a line (`Kind::Math`) and `\[ … \]` on
+  lines of its own (`Kind::MathBlock`), which lost their backslashes and read as text. A bracket that
+  holds no formula by its look (`\(optional\)`, `\[1\]`) stays text (`spec/forms/inlines.txt`).
+
+### Fixed
+
+- A bold, italic or struck phrase that ends or begins with a mark reads as one beside Chinese,
+  Japanese and Korean letters, which no space parts from it: it kept its asterisks. A step past
+  CommonMark, whose examples all read as before (`spec/forms/inlines.txt`).
+- A `~` that closes nothing no longer keeps `~~` from closing: `~~a b~ c~~` is struck through.
+- One `~` between two letters or digits is a character of the word, as `_` is: `from 10~20 to
+  30~40` had its middle struck through. `~word~` and `~~any text~~` strike as before
+  (`spec/forms/inlines.txt`).
+- A bare address ends at a full-width or CJK punctuation mark or space (`https://a.b/c。…`), and
+  at a curly quote, `…` or `—`, when it is ASCII so far. It took the rest of the sentence, and led
+  nowhere.
+- A bare address with a scheme starts after anything but a letter or a `<`, as in the npm package:
+  `"https://a.b"`, `url=https://a.b` and one right after Chinese or Japanese text are links and
+  were plain text. `www.` still starts a word.
+- `flowdown-widgets`: no reply ends the program by running out of its stack. A `<let>` function that
+  calls itself (`<let f={() => f()} />`), a chain of thousands of `<let>`s or of operators, and a list
+  nested in itself tens of thousands deep each leave one blank. An expression has at most 200
+  steps inside one another, and a value nests at most 64 deep and holds at most 200,000 values,
+  64 characters of text counted as one.
+- `flowdown-widgets`: an expression, the `<let>`s it names and the functions it calls share one
+  budget of steps. Each use of a name had a budget of its own, so thirty `<let>`s that each read the
+  one before twice held the program for minutes.
+- `flowdown-widgets`: the expressions of a reply share a budget in each frame too, twenty times
+  that of one, so a dear value inside `{#each}` ends. `Reply::begin` starts a frame: a host that
+  draws a reply again and never calls it runs out, and its values are blank.
+- `flowdown-widgets`: a text costs its length where it is read or copied. A short expression could
+  hold gigabytes of copies of one. A list is read as a number without being written out, which took
+  minutes for a list of lists. `range` with a step too small to move the number is a blank.
 
 ## 0.3.1
 

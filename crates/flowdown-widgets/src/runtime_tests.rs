@@ -124,3 +124,18 @@ fn a_card_of_assigned_values_holds_its_controls_and_computes_them() {
     reply.set("income", Value::Number(2000.0));
     assert_eq!(reply.show("savings < 0", &here), "true");
 }
+
+#[test]
+fn a_list_pushed_into_itself_stops_growing() {
+    let mut reply = Reply::new();
+    reply.set("l", Value::list(vec![]));
+    for _ in 0..40 {
+        let Some(Value::Action(action)) = reply.value("push(l, l)", &Locals::default()) else {
+            break;
+        };
+        let _ = reply.press(&action);
+    }
+    let held = reply.get("l").as_list().map_or(0, <[Value]>::len);
+    assert!((1..20).contains(&held), "{held} items");
+    assert!(reply.get("l").json().len() < 1_000_000);
+}

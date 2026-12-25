@@ -28,10 +28,22 @@ describe('toText', () => {
     expect(toRows('A \\xleftarrow{f} B')).toEqual(['   f', 'A ⟵── B'])
   })
 
+  test('bars each letter, over the marks it has, twice at most', () => {
+    expect(toText('\\overline{ab}')).toBe('a\u0305b\u0305')
+    expect(toText('\\overline{\\hat x}')).toBe('x\u0302\u0305')
+    for (const levels of [2, 20])
+      expect(toText(`${'\\overline{'.repeat(levels)}x${'}'.repeat(levels)}`)).toBe('x\u0305\u0305')
+  })
+
   test('keeps typefaces and signs', () => {
     expect(toText('x \\in \\mathbb{R}')).toBe('x ∈ ℝ')
     expect(toText('-x')).toBe('−x')
     expect(toText('\\hat n')).toBe('n̂')
+  })
+
+  test('writes \\middle’s delimiter in a group and with no \\left', () => {
+    expect(toText('\\left( {a \\middle| b} \\right)')).toBe('(a|b)')
+    expect(toText('P(a \\middle| b)')).toBe('P(a|b)')
   })
 })
 
@@ -55,6 +67,26 @@ describe('toRows', () => {
   test('writes on one line what has no rows, or does not fit', () => {
     expect(toRows('x^2 + y^2 = r^2')).toEqual(['x² + y² = r²'])
     expect(toRows('\\frac{a}{b}', 0)).toEqual(['a/b'])
+  })
+
+  test('writes on one line, and at once, what would take far more cells than it has characters', () => {
+    const wide = `\\begin{matrix}${'&'.repeat(9000)}${'\\\\'.repeat(5400)}`
+    const tall = `\\begin{matrix}a${'\\\\b'.repeat(3000)}\\end{matrix}`
+    for (const tex of [
+      wide,
+      `${tall}${'x'.repeat(9000)}`,
+      `${'x'.repeat(9000)}^{${tall}}`,
+      `\\frac{${'x'.repeat(9000)}}{${tall}}`,
+      `\\begin{matrix}${'\\\\'.repeat(3000)}${'x'.repeat(9000)}\\end{matrix}`,
+    ]) {
+      const start = performance.now()
+      expect(toRows(tex, 100_000), tex.slice(0, 20)).toHaveLength(1)
+      expect(performance.now() - start, tex.slice(0, 20)).toBeLessThan(500)
+    }
+    // A long matrix that fits is still drawn.
+    const rows = toRows(`\\begin{pmatrix}a & b${'\\\\ c & d'.repeat(399)}\\end{pmatrix}`)
+    expect(rows).toHaveLength(400)
+    expect(rows[1]).toBe('⎜c  d⎟')
   })
 
   test('keeps every row of every formula, and every prefix, within its columns', () => {

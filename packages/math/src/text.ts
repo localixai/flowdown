@@ -129,7 +129,12 @@ export function line(node: MathNode, variant: Variant | null): string {
       const base = line(node.base, variant).trim()
       if (node.char === '⏟' || node.char === '⏞') return base
       // A terminal writes an accent as the combining mark over its letter.
-      if (node.char === '‾') return [...base].map((char) => `${char}\u0305`).join('')
+      // A bar goes over a letter with the marks it has, not over each mark as well, and a third
+      // is not told from two: `\overline` in `\overline` would otherwise double the text each time.
+      if (node.char === '‾')
+        return base.replace(/\P{M}\p{M}*/gu, (letter) =>
+          letter.endsWith('\u0305\u0305') ? letter : `${letter}\u0305`,
+        )
       const mark = COMBINING[node.char]
       return [...base].length === 1 && mark ? `${base}${mark}` : base
     }

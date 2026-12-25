@@ -28,7 +28,7 @@ Every entry point and export of flowdown, and every prop of `<Markdown>`.
 | `@localix-ai/flowdown/pictures`    | ` ```svg ` fences drawn as pictures, their SVG kept to what draws.        |                          |
 | `@localix-ai/flowdown/math`        | The math stage.                                                           | none                     |
 | `@localix-ai/flowdown/highlight`   | A highlighter for fenced code, built in.                                  |                          |
-| `@localix-ai/flowdown/mermaid`     | The diagram renderer, for a page that draws ` ```mermaid ` fences itself. | `mermaid`, loaded by you |
+| `@localix-ai/flowdown/mermaid`     | The diagram renderer, for a page that draws ` ```mermaid ` fences itself. |                          |
 | `@localix-ai/flowdown/quiz`        | The questions and cards stage, and reading and scoring forms. No React.   |                          |
 | `@localix-ai/flowdown/quiz/react`  | `QuizProvider` and `quizComponents`: the forms drawn, answers to the page. | `react` 18.2 or 19       |
 | `@localix-ai/flowdown/quiz.css`    | The forms' stylesheet.                                                    |                          |
@@ -61,7 +61,7 @@ import '@localix-ai/flowdown/styles.css'
 | `extensions`   | `Extension[]`                           |                    | Your own syntax: inline rules, fences, passes over the tree, on each block. Keep the list stable. See [Extensions](remark.md#your-own-syntax-in-markdown). |
 | `headingIds`   | `boolean`                               | `false`            | Give headings ids (`setup`, `setup-1`), the ids `extractHeadings` returns. |
 | `html`         | `boolean \| StageOption<Extension>`     | `true`             | Raw HTML. `true` loads the reader the first time a document holds HTML and leaves the tags out until then; `html` from `@localix-ai/flowdown/html` reads it in the first render; `false` drops raw HTML. See [Security](security.md). |
-| `math`         | `StageOption<Extension>`                | `null`             | Typeset `$…$`, `$$…$$` and ` ```math `: `@localix-ai/flowdown/math`, or a loader for it. See [Math](math.md). |
+| `math`         | `StageOption<Extension>`                | `null`             | Typeset `$…$`, `\(…\)`, `$$…$$`, `\[…\]` and ` ```math `: `@localix-ai/flowdown/math`, or a loader for it. See [Math](math.md). |
 | `mermaid`      | `boolean \| MermaidLoader \| null`      | `null`             | Draw ` ```mermaid ` fences: `true` with the built-in diagrams, or a loader such as `() => import('mermaid')`. See [Diagrams](diagrams.md). |
 | `pictures`     | `boolean \| StageOption<Pictures>`      | `false`            | Draw ` ```svg ` fences as pictures, kept to what draws and shown as an image. `true` fetches `@localix-ai/flowdown/pictures` with the first one; `pictures` from it draws them in the first render. See [Diagrams](diagrams.md#pictures). |
 | `highlight`    | `Highlighter \| null`                   | `null`             | Highlight fenced code. See [Highlighting](highlighting.md). |
@@ -99,6 +99,8 @@ every block render again.
 | `childrenToText(children)`          | The text of React children.                                 |
 | `isCodeBlock(children, className)`  | Whether a `code` element is a block rather than inline.     |
 | `DEFAULT_LABELS`                    | The English labels, a `MarkdownLabels`.                     |
+| `useSmoothText(text, streaming, catchUpMs?)` | `[shown, behind]`: the pacing of `smooth`, for text a page draws itself. See [Streaming](streaming.md#smoothing). |
+| `defaultUrlTransform(url)`          | The URL when it is relative or of a safe protocol, else `''`: what `urlTransform` replaces. |
 
 ### Types
 
@@ -106,6 +108,7 @@ every block render again.
 | ---------------------------- | --------------------------------------------------------------------------- |
 | `MarkdownProps`              | The props above.                                                            |
 | `Components`                 | The element map: a component for any tag name, which gets the tag's props and `node`. |
+| `MarkdownComponents`         | `Components`, with `diagram` and `tree` for the two fences that are not code. |
 | `Highlighter`                | `(code: string, language: string) => string \| null`: HTML, escaped, or `null` to leave the code plain. |
 | `StageLoader<T>`             | `() => Promise<T \| { default: T }>`: a dynamic `import()` of a stage.      |
 | `StageOption<T>`             | `T \| StageLoader<T> \| null`.                                              |
@@ -113,7 +116,7 @@ every block render again.
 | `InlineRule`, `InlineState`, `FenceRule` | The parts of an extension. See [Extensions](remark.md#your-own-syntax-in-markdown). |
 | `Node`                       | A node of the parsed tree: `{ type, children?, value?, position?, data? }` and the fields of its kind. |
 | `UrlTransform`               | `(url, key, node) => string \| null \| undefined`.                         |
-| `MermaidLoader`              | `() => Promise<Mermaid \| { default: Mermaid }>`.                           |
+| `MermaidLoader`              | `() => Promise<MermaidEngine \| { default: MermaidEngine }>`.               |
 | `MarkdownLabels`             | Every label. `LabelOverrides` is the same with every key optional.          |
 | `FileTreeProps`              | `{ source: string; getIcon?: (row: TreeRow, open: boolean) => TreeIcon }`.   |
 | `TreeRow`                    | `{ depth, name, comment, folder, path, parent }`: one row of a tree.        |
@@ -123,7 +126,7 @@ every block render again.
 A stage loader is called once per `<Markdown>`, the first time its document needs the stage. A
 load that fails leaves the document readable without it.
 
-## `@localix-ai/flowdown/static`, `/dom`, `/element`, `/tui`
+## `@localix-ai/flowdown/static`, `/dom`, `/element`, `/tui`, `/tui/diagram`
 
 See [Other targets](targets.md).
 
@@ -132,13 +135,30 @@ See [Other targets](targets.md).
 | `renderToHtml(markdown, options?)`       | `/static`. The HTML `<Markdown>` draws, as text. `options.streaming` completes an unfinished end.        |
 | `mount(target, options?)`                | `/dom`. A `Mounted`: `update(markdown, { streaming })`, `destroy()`, `element`.                          |
 | `defineMarkdownElement(name?, options?)` | `/element`. Registers `<flow-down>`: a `markdown` property and a `streaming` attribute.                  |
-| `renderToAnsi(markdown, options?)`       | `/tui`. Text for a terminal; `width`, `color`, `streaming`, `highlight`, `math`, `labels`, `extensions`. |
+| `renderToAnsi(markdown, options?)`       | `/tui`. Text for a terminal; `width`, `color`, `streaming`, `highlight`, `math`, `diagrams`, `components`, `labels`, `extensions`. |
 | `renderToLines(markdown, options?)`      | `/tui`. The same as rows: `Line[]`, each a list of `{ text, style }`.                                    |
 | `createTerminalView(options?)`           | `/tui`. A view for a reply that streams: `render(text, { streaming, width })`.                           |
 | `toAnsi(lines, color?)`                  | `/tui`. Rows as text with escape sequences, or without.                                                  |
 | `textWidth(text)`, `lineWidth(line)`     | `/tui`. The columns a text or a row takes.                                                               |
 | `printable(text)`                        | `/tui`. The text with what a terminal would act on written out as text.                                  |
+| `lineText(line)`, `sgr(style)`           | `/tui`. A row's text without its styles, and the parameters of the escape sequence that turns a style on. |
+| `MIN_WIDTH`                              | `/tui`. 8: the fewest columns a reply is drawn for.                                                      |
 | `drawDiagram(source, columns)`           | `/tui/diagram`. A Mermaid diagram as rows, or null: `diagrams`.                                           |
+| `DEFAULT_LABELS`                         | `/static`, `/dom`, `/tui`. The English labels; the terminal has a shorter list of its own.               |
+| `defaultUrlTransform(url)`               | `/static`, `/dom`. The same as the main entry's.                                                         |
+| `toHtml(node)`, `escapeHtml(text)`       | `/static`. A `VNode` as HTML text, and a text with `&`, `<`, `>` and `"` escaped.                        |
+
+Their types:
+
+| Entry      | Types |
+| ---------- | ----- |
+| `/static`  | `StaticOptions`, `ViewComponents`, `VNode`, `VElement`, `VComponent`, `Highlighter`, `UrlTransform`, `MarkdownLabels`, `LabelOverrides`, `Extension`, `Node`. |
+| `/dom`     | `Mounted`, `MountOptions`, `UpdateOptions`, `ViewComponents`, `VNode`, `VElement`, `VComponent`, `Highlighter`, `UrlTransform`, `MarkdownLabels`, `LabelOverrides`, `Extension`, `Node`. |
+| `/element` | `MarkdownElement`, `MountOptions`. |
+| `/tui`     | `TerminalOptions`, `RenderOptions`, `TerminalView`, `Line`, `Span`, `Style`, `Colour`, `Highlighter`, `DiagramDrawer`, `ComponentDrawer`, `ComponentMemo`, `KeptDrawing`, `TerminalLabels`, `TerminalLabelOverrides`, `Extension`, `Node`. |
+
+A `VNode` is what `components`, `diagram` and `tree` give: a text, `{ tag, props, children }`, or a
+list of either.
 
 The options of `/static`, `/dom` and `/element` are the props of `<Markdown>` that are not React's:
 `extensions`, `headingIds`, `html`, `math`, `pictures`, `highlight`, `labels`, `urlTransform`,
@@ -150,15 +170,26 @@ not a loader.
 
 | Export                          | What it is                                                                          |
 | ------------------------------- | ----------------------------------------------------------------------------------- |
-| `createDocument(options?)`      | `/document`. `update(text, { streaming, math, headingIds })` gives a `DocumentState`: `blocks`, `closer`, `growing`, `headingIds`. An unchanged block is the same object. With `{ refs: true }` a text with link reference definitions is cut into blocks too, each with the `refs` to pass to `parse`; without it such a text is one block. |
+| `createDocument(options?)`      | `/document`. `update(text, { streaming, math, components, headingIds })` gives a `DocumentState`: `blocks`, `closer`, `growing`, `headingIds`. An unchanged block is the same object. With `{ refs: true }` a text with link reference definitions is cut into blocks too, each with the `refs` to pass to `parse`; without it such a text is one block. |
 | `usesMath(blocks)`, `usesHtml(blocks)`, `usesRareEntity(blocks)` | `/document`. Whether the document needs a stage a renderer loads on demand. |
 | `splitBlocks(markdown)`         | `/document`. The top-level blocks.                                                  |
 | `growingFence(source, closer?, memory?, grown?)`, `grownOf(block)` | `/document`. The last block when it is one open fence, read without parsing it: its `language`, `title` and `body` so far. `memory` (`createFenceMemory()`) is the block's own, so the next read starts where this one stopped. `grownOf(block)` is what the document checked of its last block against the last update's; passed as `grown`, the code is not compared again on the next token. |
+| `isFenceBlock(block)`           | `/document`. Whether a block of `splitBlocks` is one code fence and nothing else.   |
+| `tableRows(source)`             | `/document`. The header and the rows of a block that is one table, read without parsing it: `{ head, rows }`, or null for any other block. |
 | `flowdownDialect`, `formOf(node)`    | `/document`. The dialect as an extension for `parse`, and the `Form` it marked a node as: `{ form, kind?, title?, label? }`. |
 | `parse(markdown, options?)`     | `/engine`. The tree of a text. `refs` are link definitions from the rest of a document, for a text that is one block of it. |
 | `definitions(markdown)`         | `/engine`. The link reference definitions a text holds, by label: its blocks are read, not what they say. |
 | `toHtml(tree, options?)`        | `/engine`. The tree as HTML text.                                                   |
 | `visit(tree, visitor)`, `toText(node)` | `/engine`. A walk over a tree, and a node's plain text.                      |
+| `escapeHtml(text)`              | `/engine`. The text with `&`, `<`, `>` and `"` escaped.                             |
+| `defaultUrlTransform(url)`      | `/engine`. The same as the main entry's.                                            |
+
+Their types:
+
+| Entry       | Types |
+| ----------- | ----- |
+| `/document` | `MarkdownDocument`, `DocumentOptions`, `UpdateOptions`, `DocumentState`, `MarkdownBlock`, `SplitOptions`, `GrowingFence`, `FenceMemory`, `Grown`, `TableRows`, `Form`, `FormName`. |
+| `/engine`   | `Node`, `NodeType`, `Align`, `ParseOptions`, `HtmlOptions`, `Reference`, `References`, `Extension`, `InlineRule`, `InlineState`, `FenceRule`, `DisplayRule`, `UrlTransform`, `Visitor`. |
 
 ## `@localix-ai/flowdown/remark`
 
@@ -184,12 +215,14 @@ See [Extensions and remark](remark.md). The entry has no dependencies: unified i
 | `containerMarker(kind)`                             | The marker text for a kind: `[!STEPS]`.                                         |
 | `CALLOUT_KINDS`                                     | `note`, `tip`, `important`, `warning`, `caution`.                               |
 | `CONTAINER_KINDS`                                   | `steps`, `tabs`, `stats`, `pros`, `cons`, `details`, `sources`.                 |
-| `DIAGRAM_FENCE_LANGUAGE`, `TREE_FENCE_LANGUAGE`     | `'mermaid'` and `'tree'`.                                                       |
+| `DIAGRAM_FENCE_LANGUAGE`, `TREE_FENCE_LANGUAGE`, `PICTURE_FENCE_LANGUAGE` | `'mermaid'`, `'tree'` and `'svg'`.                        |
+| `fenceTitle(meta)`                                  | The file a code fence names after its language (`title="src/app.ts"`, or the path alone), or `''`. |
 | `DIAGRAM_KINDS`                                     | The Mermaid kinds the prompt teaches.                                           |
 | `ANSWER_FORM_EXAMPLES`                              | The examples the prompt shows.                                                  |
 | `ATTRIBUTION_PREFIX`                                | The pattern of a quote's source line, `— Author`.                               |
 
-Types: `MarkdownHeading`, `MarkdownBlock`, `BlockSplitter`, `TreeRow`.
+Types: `MarkdownHeading`, `MarkdownBlock`, `BlockSplitter`, `SplitOptions`, `TreeRow`, `CalloutKind`,
+`CalloutMarker`, `ContainerKind`, `ContainerMarker`.
 
 ## `@localix-ai/flowdown/stream`
 
@@ -197,10 +230,12 @@ See [Streaming](streaming.md#without-react).
 
 | Export                                 | What it does                                                                  |
 | -------------------------------------- | ----------------------------------------------------------------------------- |
-| `closePartialMarkdown(text)`           | Completes or hides the constructs a partial reply ends inside: a fence, `**bold`, a link, a formula, a half-typed marker. Never apply it to the final text. |
+| `closePartialMarkdown(text, options?)` | Completes or hides the constructs a partial reply ends inside: a fence, `**bold`, a link, a formula, a half-typed marker. `{ math: false }` or `{ components: false }`: the renderer reads none, and none is waited for. Never apply it to the final text. |
 | `openFenceBody(text)`                  | The body of the code fence `text` ends inside, or `null` when every fence is closed. |
 | `isGrowingFence(growing, source)`      | Whether a block's source is that fence body: the one block still being written. |
 | `splitBlocks(markdown)`                | The top-level blocks.                                                         |
+
+Types: `MarkdownBlock`, `SplitOptions`.
 
 ## `@localix-ai/flowdown/prompt`
 
@@ -215,7 +250,7 @@ See [Prompting](prompting.md).
 | `CALLOUT_KINDS`, `DIAGRAM_KINDS`         | The callout kinds and the Mermaid diagram kinds, for a prompt of your own. |
 | `DIAGRAM_FENCE_LANGUAGE`, `TREE_FENCE_LANGUAGE` | `'mermaid'` and `'tree'`.                                         |
 | `PICTURE_FENCE_LANGUAGE`                 | `'svg'`.                                                                |
-| `AnswerFormatOptions`                    | The options' type.                                                      |
+| `AnswerFormatOptions`, `CalloutKind`     | The options' type, and one of `CALLOUT_KINDS`.                          |
 | `composePrompt(...parts)`                 | Sections joined into one system prompt: empty parts skipped, a line an earlier part said once not said again. |
 
 ## `@localix-ai/flowdown/html`
@@ -243,8 +278,8 @@ and [Security](security.md#pictures).
 
 | Export                          | What it is                                                         |
 | ------------------------------- | ------------------------------------------------------------------ |
-| `math` (and default)            | The math stage, an `Extension`: `$…$`, `$$…$$` and ` ```math `, written as MathML and cached by expression. |
-| `typesetMath(source, display)`  | One expression as MathML, from the cache when it was written before. |
+| `math` (and default)            | The math stage, an `Extension`: `$…$`, `\(…\)`, `$$…$$`, `\[…\]` and ` ```math `, written as MathML and cached by expression. |
+| `typesetMath(source, display)`  | One expression as MathML, from the cache when it was written before: a `Typeset`. |
 
 Import `@localix-ai/flowdown/math.css` on the page: the math font.
 
@@ -330,5 +365,6 @@ For a page that draws ` ```mermaid ` fences itself, with `components.diagram`. S
 | Export                         | What it is                                                                  |
 | ------------------------------ | --------------------------------------------------------------------------- |
 | `mermaidRendererFor(load)`     | The page's one renderer: `peek(source, look)` for an SVG already drawn, `render(source, look, signal?)` to draw one. The same queue and cache `<Markdown mermaid>` uses. |
+| `builtInDiagrams`              | The loader of the built-in engine, what `mermaid` uses when it is `true`.   |
 | `resolveMermaidLook(element)`  | The Mermaid configuration from the `--fd-*` tokens around `element`.        |
 | `MermaidEngine`, `MermaidLoader`, `MermaidRenderer`, `MermaidLook` | Their types.            |

@@ -13,7 +13,8 @@
  * two runs, and they are 96% of a full run's time (react-markdown alone is half of it): their rows
  * are kept from `results/reference.json`, the mean of every full run recorded (reference.ts), for
  * as long as it is of the same version of the renderer, the same reply, the same machine, runtime
- * and time budget. A row that cannot be kept is measured. `meta.reused` names the renderers whose
+ * and time budget. A row that cannot be kept is measured, but a reply the
+ * reference has from no renderer is streamed through flowdown alone. `meta.reused` names the renderers whose
  * rows were kept, and `meta.reference` what they are the mean of.
  *
  * With `--machine=name` all of it is written to `results/machines/<name>/` instead, with a
@@ -88,6 +89,9 @@ const kept = (scenario: Scenario, pattern: Pattern, renderer: { name: string; ve
         (row) =>
           row.scenario === scenario.name && row.pattern === pattern && row.renderer === renderer.name,
       )
+/** A reply the reference holds from nobody is flowdown's own check until a full run (`--all`). */
+const ours = (scenario: Scenario, renderer: { name: string }) =>
+  sameSetup && !renderer.name.startsWith('flowdown') && !(scenario.name in before!.meta.corpus)
 const fingerprint = (scenario: Scenario) => hash(scenario.text + (scenario.history ?? []).join(''))
 /** Each renderer with a row kept. */
 const reused = new Set<string>()
@@ -130,6 +134,7 @@ for (let pass = 1; pass <= passes; pass++) {
     const patterns = quick ? (['frame'] as Pattern[]) : (PATTERNS[scenario.name] ?? ['frame'])
     for (const pattern of patterns) {
       for (const renderer of renderers) {
+        if (ours(scenario, renderer)) continue
         const old = kept(scenario, pattern, renderer)
         if (old) {
           if (pass === 1) {

@@ -11,6 +11,30 @@ import {
   isGrowingFence,
 } from './heal'
 
+describe('closePartialMarkdown math in LaTeX brackets', () => {
+  const heals = (from: string, to: string) => expect(closePartialMarkdown(from), from).toBe(to)
+
+  test('a formula in a line is held until it is whole, and so is the backslash that may open one', () => {
+    heals('Euler \\', 'Euler')
+    heals('Euler \\(e^{i\\pi}', 'Euler')
+    heals('Euler \\(e^{i\\pi}\\', 'Euler')
+    heals('Euler \\(e^{i\\pi}\\) **so', 'Euler \\(e^{i\\pi}\\) **so**')
+  })
+  test('a display formula is held whole, whatever its lines look like', () => {
+    for (const written of ['\\[', '\\[\nx', '\\[\nx\n= y\n- b', '\\[ x\n= y \\'])
+      heals(`So:\n${written}`, 'So:\n')
+    heals('- a\n  \\[\n  - b', '- a\n  ')
+    heals('So:\n\\[\nx\n- b\n\\]', 'So:\n\\[\nx\n- b\n\\]')
+  })
+  test('an escaped bracket hides nothing once it reads as prose, nor past a blank line', () => {
+    heals('see \\(the note below', 'see \\(the note below')
+    heals('\\[note that this', '\\[note that this')
+    heals('\\[\nx\n\nand', '\\[\nx\n\nand')
+    heals('a \\* b', 'a \\* b')
+    expect(closePartialMarkdown('Euler \\(x', { math: false })).toBe('Euler \\(x')
+  })
+})
+
 describe('closePartialMarkdown math', () => {
   test('withholds a formula still being typed, from its opening dollar', () => {
     expect(closePartialMarkdown('Energy is $E = mc')).toBe('Energy is')

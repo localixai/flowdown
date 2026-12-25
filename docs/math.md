@@ -1,15 +1,16 @@
 ---
 title: Math
 description:
-  Draw `$…$`, `$$…$$` and math fences as MathML the browser lays out itself, with no dependency and a
-  font of its own, and leave the dollar signs that are prices or shell variables alone.
+  Draw `$…$`, `$$…$$`, `\(…\)`, `\[…\]` and math fences as MathML the browser lays out itself,
+  with no dependency, and leave the dollar signs of prices alone.
 ---
 
 # Math
 
-Math is off by default: `$…$` stays text and no math code is in the page. With it on, three ways of
-writing a formula are drawn, the three GitHub reads: `$…$` in a line, `$$…$$` on lines of its own,
-and a fence whose language is `math`. Pass the math stage to turn it on, and import the math font:
+Math is off by default: `$…$` stays text and no math code is in the page. With it on, the three ways
+of writing a formula that GitHub reads are drawn: `$…$` in a line, `$$…$$` on lines of its own, and a
+fence whose language is `math`. So are LaTeX's own brackets, [`\(…\)` and `\[…\]`](#latex-brackets),
+which many models write whatever they are asked for. Pass the math stage to turn it on, and import the math font:
 
 ```tsx
 import { Markdown } from '@localix-ai/flowdown'
@@ -23,7 +24,7 @@ export function Reply({ text }: { text: string }) {
 ```
 
 Nothing to install: formulas are written by [`@localix-ai/math`](#the-package-underneath), built
-into flowdown (11 KB, no dependency). It writes MathML, which every browser lays out itself, so no
+into flowdown (12 KB, no dependency). It writes MathML, which every browser lays out itself, so no
 script places a glyph and a screen reader reads a formula as math. `math.css` holds the math font,
 STIX Two Math cut to what replies use (80 KB, and 37.5 KB of letters fetched only when a formula
 uses `\mathbb`, `\mathcal` or `\mathbf`). With it a formula looks the same in WebKit, Chromium and
@@ -70,6 +71,29 @@ closed (`\frac{a}{` is a fraction with an empty slot); a command the parser does
 as written, in red; the rest of the reply renders as usual. Copying a formula gives back its TeX:
 it rides along in the MathML as an annotation.
 
+### LaTeX brackets
+
+`\(e^{i\pi} = -1\)` in a line and `\[ … \]` on lines of its own are formulas too:
+
+```markdown
+\[
+\int_0^1 x^2 \, dx = \frac{1}{3}
+\]
+```
+
+In plain Markdown `\(` and `\[` are a bracket with a backslash before it, so what they hold has to look
+like a formula, and stays the bracket it was where it does not:
+
+| Written | Read as |
+| --- | --- |
+| `\(x\)`, `\(2n\)`, `\(\alpha + 1\)` | A formula: a sign only math writes (`= ^ _ < > { } +` or a command), or no word at all. |
+| `\(optional\)`, `\(see the note\)` | Text: a word, or prose. |
+| `\[ x^2 = 1 \]` | A display formula: its `\[` opens a line, its `\]` ends one, and it has such a sign. |
+| `\[1\]`, `\[x\] a task` | Text. |
+| `\[` and `\]` on lines of their own | A display formula, unless what is between them is prose. |
+| A blank line inside, or no closing bracket | Text. |
+| `so \[ x^2 \] holds` | Text: a formula inside a line is `\(…\)`. |
+
 ## Dollar signs that are not math
 
 A single dollar is a math delimiter only by pandoc's rule, the one GitHub follows: the opening `$`
@@ -110,7 +134,8 @@ Formulas are typeset as the reply arrives, not only when it is finished:
 - A formula still being typed (`$\frac{a}{`) is held back from its opening `$` until the closing
   one arrives, so half a formula never flashes as raw TeX. The same rule
   decides: a `$` that cannot open (`5$ and`, `$ x`) hides nothing, and once a `$` arrives that
-  does not close the open one (`$(seq 1 12) … $i`), the line shows as the text it is.
+  does not close the open one (`$(seq 1 12) … $i`), the line shows as the text it is. One in LaTeX's
+  brackets is held from its `\(` or `\[` the same way, until it reads as prose.
 - Each expression is written once. The result is cached by its source (up to 1,000 expressions), and
   the next update reuses the same nodes. A reply with thirty formulas pays only for the one being
   written, and that one costs about 30 µs, nine times less than KaTeX (`packages/math/bench`).
@@ -131,7 +156,7 @@ See [Prompting](prompting.md).
 
 ## In a terminal
 
-`@localix-ai/flowdown/tui` reads the same three ways to write a formula with the same parser a page
+`@localix-ai/flowdown/tui` reads the same ways to write a formula with the same parser a page
 uses, and writes it in Unicode: `x^2` as `x²`, a display formula on rows of its own, its fractions
 over their rule, a sum's limits above and below, a matrix in brackets as tall as its rows, a brace
 under what it counts with its label under it. It is on by default there
@@ -142,7 +167,7 @@ under what it counts with its label under it. It is on by default there
 
 `@localix-ai/flowdown/math` is an [extension](remark.md#your-own-syntax-in-markdown) of `<Markdown>`'s own
 parser, not a unified plugin. In a unified pipeline of your own use `remark-math` and `rehype-katex`
-with [`remarkFlowdown`](remark.md). `typesetMath(source, display)` writes one expression as MathML,
+with [`remarkFlowdown`](remark.md); `remark-math` reads dollars alone, not LaTeX's brackets. `typesetMath(source, display)` writes one expression as MathML,
 from the same cache `<Markdown>` uses.
 
 ## The package underneath

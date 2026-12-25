@@ -49,7 +49,7 @@ in [bench/results/features.json](../bench/results/features.json).
 
 | Library | Download, gzip | Packages installed | Styles | Licence |
 | :--- | ---: | ---: | :--- | :--- |
-| **flowdown** | 40.4 KB | 1 | Own CSS, light and dark | MIT |
+| **flowdown** | 42.4 KB | 1 | Own CSS, light and dark | MIT |
 | Streamdown | 155.5 KB | 118 | Tailwind classes; the page needs Tailwind | Apache-2.0 |
 | react-markdown | 50.0 KB | 82 | None | MIT |
 | markdown-to-jsx | 31.0 KB | 1 | None | MIT |
@@ -63,7 +63,7 @@ in [bench/results/features.json](../bench/results/features.json).
   references (14 KB together) only for a reply that needs them. Streamdown loads its HTML parser up
   front. Packages a renderer loads only when a reply needs them (KaTeX, Mermaid, D2, and flowdown's own math and diagrams) are not counted
   for any library.
-- **Highlighting.** flowdown with code highlighting for 23 languages is 52 KB.
+- **Highlighting.** flowdown with code highlighting for 26 languages is 54 KB.
 - **Packages installed** counts dependencies all the way down, read from the lockfile, without
   React ([bench/src/install.ts](../bench/src/install.ts)).
 
@@ -172,7 +172,7 @@ in Bun 1.4.4 and Node 25.6.1. Every text, and what each parser read in it, is in
 ## Which one to pick
 
 - **flowdown.** For an AI chat or assistant whose replies run long, threads that grow, and
-  documentation. It repairs unfinished syntax, comes styled, and is one package of 40 KB with its
+  documentation. It repairs unfinished syntax, comes styled, and is one package of 42 KB with its
   own parser. It does not take remark or rehype plugins.
 - **markdown-to-jsx.** When a small, unstyled renderer for short replies is enough. It is one
   package and 31 KB. It slows down on very long replies and threads, and ships no styles.

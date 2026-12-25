@@ -8,6 +8,16 @@ import type { MermaidEngine } from './renderer'
 export type MermaidLoader = () => Promise<MermaidEngine | { default: MermaidEngine }>
 
 /**
+ * The series of the built-in diagrams by the page's `--fd-chart-1` to `-8`, each its own colour where
+ * the page sets none. Red is no series: it marks what is critical or failed.
+ */
+const SERIES: Record<string, number> = { bar: 1, cyan: 1, magenta: 2, green: 3, yellow: 4 }
+const colour = (name: string, value: string): string => {
+  const at = SERIES[name] ?? (name === 'red' ? 0 : (Number(name.slice(1)) % 8) + 1)
+  return at === 0 ? value : `var(--fd-chart-${at}, ${value})`
+}
+
+/**
  * The package's own engine: `@localix-ai/diagram`, every kind Mermaid has, drawn as SVG from the
  * layout a terminal draws too, in the page's colours. Fetched the first time a diagram shows, so a
  * page without one never loads it. It is Mermaid's engine in shape (`initialize`, `parse`,
@@ -21,7 +31,7 @@ export const builtInDiagrams: MermaidLoader = () =>
       return true
     },
     async render(_id: string, text: string) {
-      const svg = toSVG(text, { columns: 120 })
+      const svg = toSVG(text, { columns: 120, colour })
       if (svg === null) throw new Error('Not a diagram this draws')
       return { svg }
     },

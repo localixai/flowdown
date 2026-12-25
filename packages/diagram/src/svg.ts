@@ -20,7 +20,7 @@ import {
   type Stroke,
 } from './shapes'
 import type { Colour, Line, Style } from './style'
-import { charWidth } from './width'
+import { charWidth, glyphs, width as columnsOf } from './width'
 
 /** A cell's width and height in px: the terminal's grid, at the 13px a label is set in. */
 const X = 7.8
@@ -37,6 +37,11 @@ export const COLOURS: Record<Colour, string> = {
   magenta: '#8e4ec6',
 }
 const ACCENT = '#3e63dd'
+/** Each colour's name: its class without `fd-diagram-`. */
+export const COLOUR_NAMES: ReadonlyMap<string, string> = new Map([
+  ...Object.entries(COLOURS).map(([name, value]): [string, string] => [value, name]),
+  [ACCENT, 'bar'],
+])
 
 interface Head {
   side: number
@@ -119,15 +124,15 @@ function grid(lines: readonly Line[]): Cell[][] {
   return lines.map((line) => {
     const cells: Cell[] = []
     for (const span of line) {
-      for (const char of span.text) {
-        const width = charWidth(char)
-        if (width === 0) {
+      for (const char of glyphs(span.text)) {
+        const own = charWidth(char)
+        if (own === 0) {
           const last = cells.at(-1)
           if (last) last.char += char
           continue
         }
         cells.push({ char, style: span.style })
-        if (width === 2) cells.push({ char: '', style: span.style, rest: true })
+        if (own === 2) cells.push({ char: '', style: span.style, rest: true })
       }
     }
     return cells
@@ -456,8 +461,6 @@ function marks(cells: Cell[][]): string[] {
   )
   return out
 }
-const cellWidth = (text: string) =>
-  [...text].reduce((sum, char) => sum + Math.max(1, charWidth(char)), 0)
 
 /**
  * Letters, in pieces between runs of two or more spaces (SVG would fold the spaces). A piece the
@@ -483,8 +486,8 @@ function texts(cells: Cell[][], shapes: Shape[]): string[] {
       for (const piece of text.split(/( {2,})/)) {
         const body = piece.trim()
         if (body) {
-          const from = start + offset + cellWidth(piece) - cellWidth(piece.trimStart())
-          const to = from + cellWidth(body)
+          const from = start + offset + columnsOf(piece) - columnsOf(piece.trimStart())
+          const to = from + columnsOf(body)
           const weight = style.bold ? ' font-weight="600"' : ''
           const italic = style.italic ? ' font-style="italic"' : ''
           const anchor = centred(cells, shapes, from, to, y)
@@ -494,7 +497,7 @@ function texts(cells: Cell[][], shapes: Shape[]): string[] {
             `<text${anchor} y="${n(baseline)}"${weight}${italic}${textPaint(style)}>${escape(body)}</text>`,
           )
         }
-        offset += cellWidth(piece)
+        offset += columnsOf(piece)
       }
     }
   })

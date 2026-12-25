@@ -173,6 +173,10 @@ export function sideBySide(
     '-0.2',
     '-i',
     clip,
+    // A poster loads with its page: 128 colours, with no dithering, keep the letters' edges at half
+    // the bytes.
+    '-filter_complex',
+    'split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none',
     '-frames:v',
     '1',
     '-update',

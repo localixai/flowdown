@@ -10,7 +10,8 @@
 import type { Node } from '../engine/types'
 import { hueStyle, type ComponentDrawer } from '../tui/render'
 import { BOLD, DIM, patch, PLAIN, type Line } from '../tui/style'
-import { show, type Scope, type Value } from '../widgets/expr/evaluate'
+import { show } from '../widgets/expr/evaluate'
+import type { Scope, Value } from '../widgets/expr/value'
 import { attributesOf, bindingOf, declare, logicOf, valueOf, type UiNode } from '../widgets/runtime'
 import { controls } from './controls'
 import { besides, columns, framed, padded, restyled, span, widest } from './layout'
@@ -378,6 +379,12 @@ export function drawer(session: Session, own: Record<string, OwnDrawer> = {}): C
 function drawOne(session: Session, own: Record<string, OwnDrawer>): ComponentDrawer {
   return (node, draw) => {
     const scope = session.scope()
+    const name = node.type === 'component' ? (componentOf(node)?.name ?? '') : ''
+    // Before its attributes are computed: a `<let>` is computed where it is read.
+    if (name === 'state' || name === 'let') {
+      declare(session.declared, name, node as UiNode, scope)
+      return []
+    }
     const ctx: Ctx = {
       node,
       width: draw.width,
@@ -389,12 +396,7 @@ function drawOne(session: Session, own: Record<string, OwnDrawer>): ComponentDra
       text: () => stacked(node.children ?? [], 1000, session, draw.blocks)[0] ?? [],
     }
     if (node.type === 'logic') return logic(ctx)
-    const name = componentOf(node)?.name ?? ''
     switch (name) {
-      case 'state':
-      case 'let':
-        declare(session.declared, name, node as UiNode, scope)
-        return []
       case 'card': {
         // A tool's card is as narrow as one; a card inside a card is its screen.
         const wide =

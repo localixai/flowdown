@@ -1,5 +1,19 @@
 # @localix-ai/math
 
+## 0.1.2
+
+- **`\middle` draws its delimiter wherever it stands**: in a group, in a cell, or with no `\left`
+  written (`P(a \middle| b)`), where the command itself was printed.
+- The package ships without source maps: 0.33 → 0.20 MB unpacked.
+- **`\constructor`, `\toString` and the other names every object has** are commands it does not
+  know, shown as written; they threw.
+- **Commands inside commands nest no deeper than groups do**: thousands of `\hat\hat…`, of
+  `\mathop{` in `\mathop{` or of scripts one on another (`x^1^2^3…`) overflowed the stack.
+- **`\overline` in `\overline` bars a letter twice at most** in a terminal; the text doubled at every
+  level, and forty levels ended the program.
+- **`toRows` writes on one line a formula that would take more than 40,000 cells**: a matrix of one
+  long row and thousands of short ones took 21 s.
+
 ## 0.1.1
 
 - **Scripts sit where TeX sets them.** A subscript on a letter with a tail (`y_i`, `p_i`, `\mu_0`)

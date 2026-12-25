@@ -8,7 +8,7 @@
  */
 import { describe, expect, test } from 'bun:test'
 import { lineText } from '../style'
-import { ganttDiagram } from './gantt'
+import { ganttDiagram, readDate } from './gantt'
 import { diagramLines } from './text'
 
 const draw = (source: string, columns = 80): string[] | undefined =>
@@ -117,6 +117,29 @@ describe('what is read', () => {
       '  00:00 →',
       '  2024-03-07 00:00',
     ])
+  })
+
+  test('a format built to be matched every way there is, is no format, and takes no time', () => {
+    const digits = `${'1'.repeat(40)}!`
+    const timed = (run: () => void) => {
+      const start = performance.now()
+      run()
+      return performance.now() - start
+    }
+    // Each token of `x` takes 1 to 15 digits: ten of them match forty digits in more ways than end.
+    const source = `gantt\n  dateFormat xxxxxxxxxx\n  A: ${digits}, 1d`
+    expect(timed(() => expect(draw(source)).toBeDefined())).toBeLessThan(50)
+    const years = 'YYYY'.repeat(30)
+    expect(timed(() => expect(readDate('1'.repeat(150), years)).toBeNull())).toBeLessThan(50)
+    // Each token once, a timestamp with fields: as many ways, for every task of a long chart.
+    const once = () => {
+      for (let task = 0; task < 2000; task++) expect(readDate(digits, 'xXYYYYMDHhmsDo')).toBeNull()
+    }
+    expect(timed(once)).toBeLessThan(150)
+    // What is no format leaves ISO, and a format that names each token once is read as it was.
+    expect(readDate('2024-03-04', 'xxxx')).toBe(Date.UTC(2024, 2, 4))
+    expect(readDate('20240304 0930', 'YYYYMMDD HHmm')).toBe(Date.UTC(2024, 2, 4, 9, 30))
+    expect(readDate('at 1709510400', '[at] X')).toBe(Date.UTC(2024, 2, 4))
   })
 
   test('month names and ordinals; a task may name one written after it', () => {

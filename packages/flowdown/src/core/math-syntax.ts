@@ -1,10 +1,12 @@
 /**
- * How a formula is written: `$…$`, `$$…$$` and a ```` ```math ```` fence, read into `inlineMath`
- * and `math` nodes that hold the LaTeX as written. What a formula is drawn as is the target's:
- * `@localix-ai/flowdown/math` writes it as MathML for a page, a terminal sets it in Unicode.
+ * How a formula is written: `$…$`, `\(…\)`, `$$…$$`, `\[…\]` and a ```` ```math ```` fence, read
+ * into `inlineMath` and `math` nodes that hold the LaTeX as written. What a formula is drawn as is
+ * the target's: `@localix-ai/flowdown/math` writes it as MathML for a page, a terminal sets it in
+ * Unicode.
  */
-import type { Extension, InlineRule, InlineState, Node } from '../engine/types'
+import type { Extension, InlineState, Node } from '../engine/types'
 import { visit } from '../engine/visit'
+import { bracketMath, displayFormula } from './math-brackets'
 import { closesInlineMath, opensInlineMath } from './math-delimiters'
 
 const DOLLAR = 36
@@ -42,8 +44,15 @@ function inlineMath(state: InlineState): boolean {
   return true
 }
 
-/** The inline rule of a formula. */
-export const MATH_INLINE: InlineRule[] = [{ chars: '$', parse: inlineMath }]
+/** What an extension that reads formulas reads: in a line, and on lines of their own. */
+export const MATH_READING = {
+  mathFences: true,
+  display: displayFormula,
+  inline: [
+    { chars: '$', parse: inlineMath },
+    { chars: '\\', parse: bracketMath },
+  ],
+} satisfies Partial<Extension>
 
 /** A formula of a tree, with GitHub's third way to write a display one made one: a `math` fence. */
 export function eachFormula(root: Node, each: (node: Node, display: boolean) => void): void {
@@ -56,8 +65,7 @@ export function eachFormula(root: Node, each: (node: Node, display: boolean) => 
 /** Formulas read and left as their LaTeX: for a target that draws them its own way. */
 export const mathSyntax: Extension = {
   name: 'math',
-  mathFences: true,
-  inline: MATH_INLINE,
+  ...MATH_READING,
   transform(root) {
     eachFormula(root, () => {})
   },

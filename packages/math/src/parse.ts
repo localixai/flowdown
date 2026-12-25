@@ -13,16 +13,19 @@ import {
   FUNCTIONS,
   SPACES,
   SYMBOLS,
+  named,
   type MathSymbol,
 } from './symbols'
 import { EMPTY, row, type MathNode, type OperatorKind, type Variant } from './tree'
 
 /** Past this nesting the rest of a group is read as text: no formula a model writes goes deeper. */
 const MOST_DEPTH = 48
+/** Past this many scripts on one another (`x_1_2_3…`, which TeX refuses) they stand in one row. */
+const MOST_SCRIPTS = 8
 /** Past this many characters a formula is not read on. */
 export const MOST_SOURCE = 20_000
 
-const VARIANTS: Record<string, Variant> = {
+const VARIANTS = named<Variant>({
   mathbf: 'bold',
   textbf: 'bold',
   bm: 'bold-italic',
@@ -45,7 +48,7 @@ const VARIANTS: Record<string, Variant> = {
   mathnormal: 'italic',
   mathbfcal: 'bold-script',
   mathbfsf: 'bold-sans-serif',
-}
+})
 const TEXTS = new Set([
   'text',
   'textrm',
@@ -58,8 +61,8 @@ const TEXTS = new Set([
   'textup',
   'hbox',
 ])
-const SIZES: Record<string, number> = { big: 1.2, Big: 1.8, bigg: 2.4, Bigg: 3 }
-const ESCAPED: Record<string, string> = {
+const SIZES = named<number>({ big: 1.2, Big: 1.8, bigg: 2.4, Bigg: 3 })
+const ESCAPED = named<string>({
   '{': '{',
   '}': '}',
   $: '$',
@@ -68,7 +71,7 @@ const ESCAPED: Record<string, string> = {
   '#': '#',
   _: '_',
   '|': '‖',
-}
+})
 const CHAR_OPERATORS: Record<string, [string, OperatorKind]> = {
   '+': ['+', 'bin'],
   '-': ['−', 'bin'],
@@ -104,11 +107,9 @@ const IGNORED = new Set([
   'strut',
   'mathstrut',
   'centering',
-  'left.',
-  'right.',
 ])
 /** Environments and what they are: matrix delimiters, and how cells align. */
-const MATRICES: Record<string, [string, string]> = {
+const MATRICES = named<[string, string]>({
   matrix: ['', ''],
   pmatrix: ['(', ')'],
   bmatrix: ['[', ']'],
@@ -116,14 +117,17 @@ const MATRICES: Record<string, [string, string]> = {
   vmatrix: ['|', '|'],
   Vmatrix: ['‖', '‖'],
   smallmatrix: ['', ''],
-}
+})
 
 type Stop = '}' | '&' | '\\\\' | 'end' | 'right' | 'middle' | ']'
 
 class Reader {
   at = 0
-  depth = 0
-  constructor(readonly text: string) {}
+  /** `depth`: how deep the text already stands, when it is a group of another reader's. */
+  constructor(
+    readonly text: string,
+    public depth = 0,
+  ) {}
 
   get done(): boolean {
     return this.at >= this.text.length
@@ -135,6 +139,13 @@ class Reader {
 
   skipSpace(): void {
     while (/\s/.test(this.peek())) this.at++
+  }
+
+  /** What is left, as text: where the nesting ends. */
+  rest(): MathNode {
+    const text = this.text.slice(this.at)
+    this.at = this.text.length
+    return { type: 'text', text }
   }
 
   /** A command's name after its backslash: letters, or one other character. */
@@ -149,19 +160,6 @@ class Reader {
     if (this.done) return ''
     this.at++
     return this.text.slice(start, this.at)
-  }
-
-  /** Whether the next command is `name` (consumed when it is). */
-  lookCommand(name: string): boolean {
-    this.skipSpace()
-    if (
-      this.text.startsWith(`\\${name}`, this.at) &&
-      !/[a-zA-Z]/.test(this.text[this.at + name.length + 1] ?? '')
-    ) {
-      this.at += name.length + 1
-      return true
-    }
-    return false
   }
 
   /** `{…}` as raw text, nested braces kept (for `\text`, `\begin`, colours, column specs). */
@@ -207,7 +205,10 @@ class Reader {
 
 /** `source` read as one formula. */
 export function parse(source: string): MathNode {
-  const reader = new Reader(source.slice(0, MOST_SOURCE))
+  return formula(new Reader(source.slice(0, MOST_SOURCE)))
+}
+
+function formula(reader: Reader): MathNode {
   const lines: MathNode[] = []
   for (;;) {
     const { nodes, stop } = expression(reader, ['\\\\'])
@@ -260,8 +261,7 @@ function expression(
     }
   }
   if (reader.depth > MOST_DEPTH) {
-    nodes.push({ type: 'text', text: reader.text.slice(reader.at) })
-    reader.at = reader.text.length
+    nodes.push(reader.rest())
     return finish(null)
   }
   while (!reader.done) {
@@ -342,14 +342,15 @@ function attachScript(reader: Reader, nodes: MathNode[], mark: '^' | '_'): void 
 
 function attach(nodes: MathNode[], place: 'sup' | 'sub', script: MathNode): void {
   const last = nodes.pop()
-  if (last?.type === 'scripts' && last[place] === undefined) {
+  const taken = last?.type === 'scripts' ? last[place] : undefined
+  if (last?.type === 'scripts' && taken === undefined) {
     last[place] = script
     nodes.push(last)
     return
   }
   // A prime then a power: `f'^2` puts both above, as TeX does.
-  if (last?.type === 'scripts' && place === 'sup' && last.sup) {
-    last.sup = row([last.sup, script])
+  if (last?.type === 'scripts' && taken && (place === 'sup' || scriptsOn(last) >= MOST_SCRIPTS)) {
+    last[place] = beside(taken, script)
     nodes.push(last)
     return
   }
@@ -365,6 +366,20 @@ function attach(nodes: MathNode[], place: 'sup' | 'sub', script: MathNode): void
   nodes.push(scripts)
 }
 
+/** How many scripts stand on one another in `node`, each the base of the next. */
+function scriptsOn(node: MathNode): number {
+  let count = 0
+  for (let at = node; at.type === 'scripts'; at = at.base) count++
+  return count
+}
+
+/** `next` in one row with `held`: a long chain grows a row, not a nest of them. */
+function beside(held: MathNode, next: MathNode): MathNode {
+  if (held.type !== 'row' || held === EMPTY) return row([held, next])
+  held.children.push(next)
+  return held
+}
+
 /** A command's argument: a group, or the one atom that follows. Empty when the text ends. */
 function argument(reader: Reader): MathNode {
   reader.skipSpace()
@@ -375,7 +390,12 @@ function argument(reader: Reader): MathNode {
   }
   // Without braces an argument is one character, as in TeX: `\frac12` is a half.
   if (/[0-9]/.test(reader.peek())) return { type: 'number', text: reader.text[reader.at++]! }
-  return readAtom(reader, []) ?? EMPTY
+  // A command that takes the next command nests as a group does (`\hat\hat…`).
+  if (reader.depth >= MOST_DEPTH) return reader.rest()
+  reader.depth++
+  const atom = readAtom(reader, []) ?? EMPTY
+  reader.depth--
+  return atom
 }
 
 /** `[…]` read as math, when one comes next. */
@@ -443,7 +463,7 @@ function readAtom(reader: Reader, stops: readonly Stop[]): MathNode | null {
 
 function readCommand(reader: Reader, name: string, stops: readonly Stop[]): MathNode | null {
   if (name === '') return null
-  const escaped = ESCAPED[name]
+  const escaped = ESCAPED.get(name)
   if (escaped !== undefined)
     return escaped === '‖'
       ? { type: 'operator', text: '‖', kind: 'fence' }
@@ -452,13 +472,13 @@ function readCommand(reader: Reader, name: string, stops: readonly Stop[]): Math
           text: escaped,
           kind: escaped === '{' ? 'open' : escaped === '}' ? 'close' : 'ord',
         }
-  const space = SPACES[name]
+  const space = SPACES.get(name)
   if (space !== undefined) return { type: 'space', width: space }
   const symbol = SYMBOLS.get(name)
   if (symbol) return symbolNode(symbol)
   if (FUNCTIONS.has(name))
-    return { type: 'function', text: FUNCTION_TEXT[name] ?? name, limits: FUNCTIONS.get(name)! }
-  const accent = ACCENTS[name]
+    return { type: 'function', text: FUNCTION_TEXT.get(name) ?? name, limits: FUNCTIONS.get(name)! }
+  const accent = ACCENTS.get(name)
   if (accent)
     return {
       type: 'accent',
@@ -468,7 +488,7 @@ function readCommand(reader: Reader, name: string, stops: readonly Stop[]): Math
       under: accent.under === true,
       ...(accent.small ? { small: true } : {}),
     }
-  const variant = VARIANTS[name]
+  const variant = VARIANTS.get(name)
   if (variant && !TEXTS.has(name)) return { type: 'variant', variant, body: argument(reader) }
   if (TEXTS.has(name)) {
     const text: MathNode = { type: 'text', text: textOf(reader.rawGroup()) }
@@ -478,8 +498,8 @@ function readCommand(reader: Reader, name: string, stops: readonly Stop[]): Math
     if (name === 'label') reader.rawGroup()
     return null
   }
-  if (name in SIZES || /^[bB]igg?[lrm]$/.test(name)) {
-    const size = SIZES[name.replace(/[lrm]$/, '')] ?? 1.2
+  if (SIZES.has(name) || /^[bB]igg?[lrm]$/.test(name)) {
+    const size = SIZES.get(name.replace(/[lrm]$/, '')) ?? 1.2
     const delimiter = delimiterAfter(reader)
     const kind: OperatorKind = name.endsWith('l') ? 'open' : name.endsWith('r') ? 'close' : 'fence'
     return { type: 'operator', text: delimiter, kind, stretchy: true, size }
@@ -513,10 +533,14 @@ function readCommand(reader: Reader, name: string, stops: readonly Stop[]): Math
     }
     case 'left':
       return fenced(reader)
+    // Read here for `fenced` too. Outside the `\left` it belongs to (in a group, a cell, or with
+    // none written) its delimiter is what was meant, so that is drawn.
+    case 'middle':
+      return { type: 'operator', text: delimiterAfter(reader), kind: 'fence', stretchy: true }
     case 'operatorname':
     case 'operatorname*':
     case 'mathop': {
-      const inside = parse(reader.rawGroup())
+      const inside = formula(new Reader(reader.rawGroup(), reader.depth))
       const text = plainText(inside)
       if (text !== null && name !== 'mathop')
         return { type: 'function', text, limits: name.endsWith('*') }
@@ -544,8 +568,7 @@ function readCommand(reader: Reader, name: string, stops: readonly Stop[]): Math
     case 'xtwoheadrightarrow': {
       const under = optional(reader)
       const over = argument(reader)
-      const arrow =
-        SYMBOLS.get(name.slice(1).replace(/^(.)/, (first) => first))?.char ?? ARROWS[name] ?? '→'
+      const arrow = SYMBOLS.get(name.slice(1))?.char ?? '→'
       const stack: MathNode = {
         type: 'stack',
         base: { type: 'operator', text: LONG[arrow] ?? arrow, kind: 'rel', stretchy: true },
@@ -628,11 +651,7 @@ function readCommand(reader: Reader, name: string, stops: readonly Stop[]): Math
     case 'mkern':
       return {
         type: 'space',
-        width: length(
-          name.startsWith('h') || (name.startsWith('m') && name !== 'mkern' && name !== 'mskip')
-            ? reader.rawGroup()
-            : reader.rawGroup(),
-        ),
+        width: length(reader.rawGroup()),
       }
     case 'cancel':
     case 'bcancel':
@@ -665,8 +684,6 @@ function readCommand(reader: Reader, name: string, stops: readonly Stop[]): Math
         display: false,
       }
     }
-    case 'dots':
-      return { type: 'operator', text: '…', kind: 'ord' }
     default:
       return { type: 'error', text: `\\${name}` }
   }
@@ -683,26 +700,18 @@ const LONG: Record<string, string> = {
   '↦': '⟼',
 }
 
-const ARROWS: Record<string, string> = {
-  xrightarrow: '→',
-  xleftarrow: '←',
-  xRightarrow: '⇒',
-  xLeftarrow: '⇐',
-  xleftrightarrow: '↔',
-  xLeftrightarrow: '⇔',
-  xmapsto: '↦',
-  xhookrightarrow: '↪',
-  xtwoheadrightarrow: '↠',
-}
-
 /** The delimiter after `\left`, `\big` and the like: one character or one command. */
 function delimiterAfter(reader: Reader): string {
   reader.skipSpace()
   if (reader.peek() === '\\') {
     const mark = reader.at
     reader.at++
-    const name = `\\${reader.command()}`
-    const known = DELIMITERS[name]
+    const name = reader.command()
+    const known = /^[{}|]$/.test(name)
+      ? ESCAPED.get(name)
+      : DELIMITERS.has(name)
+        ? SYMBOLS.get(name)?.char
+        : undefined
     if (known !== undefined) return known
     reader.at = mark
     return ''
@@ -710,7 +719,8 @@ function delimiterAfter(reader: Reader): string {
   const char = reader.peek()
   if (char === '') return ''
   reader.at++
-  return DELIMITERS[char] ?? char
+  // `\left<` means the angle bracket, and `\left.` no delimiter at all.
+  return char === '<' ? '⟨' : char === '>' ? '⟩' : char === '.' ? '' : char
 }
 
 /** `\left( … \middle| … \right)`: the delimiters grow with what they enclose. */
@@ -721,7 +731,7 @@ function fenced(reader: Reader): MathNode {
     const { nodes, stop } = expression(reader, ['right', 'middle'])
     parts.push(row(nodes))
     if (stop === 'middle') {
-      parts.push({ type: 'operator', text: delimiterAfter(reader), kind: 'fence', stretchy: true })
+      parts.push(readCommand(reader, stop, [])!)
       continue
     }
     // A stream cut before `\right` closes with nothing, so what is there still draws.
@@ -762,7 +772,7 @@ function environment(reader: Reader, name: string): MathNode {
   )
     rows.pop()
 
-  const matrix = MATRICES[bare]
+  const matrix = MATRICES.get(bare)
   if (matrix) {
     return {
       type: 'table',

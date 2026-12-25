@@ -41,15 +41,18 @@
 .flowdown .fd-code-bar > .fd-code-download:first-child {
   margin-left: auto;
 }
-.flowdown :is(.fd-code-copy, .fd-code-download) {
+/* A button of a code block's bar, and of a diagram's toolbar (`diagram.css`). */
+.flowdown :is(.fd-code-copy, .fd-code-download, .fd-diagram-action) {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 1.75rem;
+  min-width: 1.75rem;
   height: 1.75rem;
   border: 0;
   border-radius: var(--fd-radius-small);
   background: none;
+  padding: 0;
+  font: inherit;
   color: var(--fd-fg-faint);
   cursor: pointer;
   transition:
@@ -59,21 +62,21 @@
 .flowdown .fd-code-download + .fd-code-copy {
   margin-left: -0.3rem;
 }
-.flowdown :is(.fd-code-copy, .fd-code-download):hover {
+.flowdown :is(.fd-code-copy, .fd-code-download, .fd-diagram-action):hover {
   background: var(--fd-veil-strong);
   color: var(--fd-fg);
 }
-.flowdown .fd-code-copy[data-copied] {
+.flowdown :is(.fd-code-copy, .fd-diagram-action)[data-copied] {
   color: var(--fd-success);
 }
-.flowdown :is(.fd-code-copy, .fd-code-download) svg {
+.flowdown :is(.fd-code-copy, .fd-code-download, .fd-diagram-action) svg {
   width: 0.95rem;
   height: 0.95rem;
 }
 /* A finger needs a 44 px target; a mouse keeps the small buttons. */
 @media (pointer: coarse) {
-  .flowdown :is(.fd-code-copy, .fd-code-download) {
-    width: 44px;
+  .flowdown :is(.fd-code-copy, .fd-code-download, .fd-diagram-action) {
+    min-width: 44px;
     height: 44px;
   }
   .flowdown .fd-code-download + .fd-code-copy {
@@ -180,9 +183,4 @@
   vertical-align: -0.15em;
   opacity: 0.55;
   animation: fd-caret 1s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .flowdown[data-caret] *::after {
-    animation: none;
-  }
 }

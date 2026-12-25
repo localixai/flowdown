@@ -30,6 +30,12 @@ const TAGS = new Set(
   ).split(' '),
 )
 
+/**
+ * How many elements may be open inside one another, as many as the parser's quotes and lists:
+ * drawing goes a call deeper for each, and thousands overflow the stack.
+ */
+const MAX_NESTING = 100
+
 /** Elements that never have children. */
 const VOID = new Set(
   'br hr img input source area base col embed link meta param track wbr'.split(' '),
@@ -195,6 +201,10 @@ const PROTOCOLS: Record<string, RegExp> = {
 const PREFIXED = new Set(['id', 'name', 'aria-describedby', 'aria-labelledby'])
 const PREFIX = 'user-content-'
 
+/** What a table says of a name from the reply: `constructor` and `__proto__` are on no list. */
+const listed = <T>(table: Record<string, T> | undefined, name: string): T | undefined =>
+  table !== undefined && Object.hasOwn(table, name) ? table[name] : undefined
+
 const safeUrl = (url: string, allowed: RegExp): boolean => {
   const colon = url.indexOf(':')
   if (colon === -1) return true
@@ -239,9 +249,9 @@ function properties(tag: string, attributes: Attributes): Record<string, unknown
       if (kept.length > 0) (out ??= {}).className = kept.join(' ')
       continue
     }
-    const property = own?.[name] ?? GLOBAL[name]
+    const property = listed(own, name) ?? listed(GLOBAL, name)
     if (property === undefined || (out !== undefined && property in out)) continue
-    const protocols = PROTOCOLS[name]
+    const protocols = listed(PROTOCOLS, name)
     if (protocols !== undefined && !safeUrl(value, protocols)) continue
     // A list of image candidates is held to an image's rule, each of them: one bad URL drops the list.
     if (
@@ -407,11 +417,27 @@ const fits = (parent: string, node: Node): boolean => {
 /**
  * One run of sibling nodes with its raw HTML made into elements. A tag opened in one `html` node
  * and closed in a later one takes the Markdown between them as its children, which is how
- * `<details>` around paragraphs works; a tag left open is closed where its parent ends.
+ * `<details>` around paragraphs works; a tag left open is closed where its parent ends. A closing
+ * tag whose element was opened outside this run (`outer`) goes on `ended`: a browser ends that
+ * element from inside a paragraph too, and here it ends after the block that holds the tag.
+ *
+ * A tag past `MAX_NESTING` is dropped and what it holds is kept, like a tag not on the list.
  */
-function rebuild(nodes: Node[], outer: readonly string[], block: boolean, root = false): Node[] {
+function rebuild(
+  nodes: Node[],
+  outer: readonly string[],
+  block: boolean,
+  ended: string[],
+  root = false,
+): Node[] {
   const out: Node[] = []
   const stack: Array<{ tag: string; node: Node }> = []
+  /**
+   * The tags dropped for being too deep and still open, by name: each closing tag ends one of them
+   * before an element that was kept. All of them are inside the innermost open element, so they
+   * end with it.
+   */
+  const tooDeep = new Map<string, number>()
   /** Inside a `<script>` or `<style>`: nothing is kept until it closes. */
   let dropping: string | null = null
 
@@ -443,10 +469,36 @@ function rebuild(nodes: Node[], outer: readonly string[], block: boolean, root =
   const inside = (tag: string): boolean =>
     outer.includes(tag) || stack.some((open) => open.tag === tag)
 
+  /** Leaves out a tag that is too deep; false for one that holds nothing, which nests no deeper. */
+  const drop = (tag: string): boolean => {
+    if (VOID.has(tag)) return false
+    tooDeep.set(tag, (tooDeep.get(tag) ?? 0) + 1)
+    fresh = false
+    return true
+  }
+  /** Ends the open elements from this place in the stack up. */
+  const cut = (depth: number): void => {
+    stack.length = depth
+    tooDeep.clear()
+  }
+  /** Ends the innermost open element of this name; false when this run has none. */
+  const end = (tag: string): boolean => {
+    const dropped = tooDeep.get(tag)
+    if (dropped !== undefined) {
+      if (dropped > 1) tooDeep.set(tag, dropped - 1)
+      else tooDeep.delete(tag)
+      return true
+    }
+    const depth = stack.findLastIndex((open) => open.tag === tag)
+    if (depth !== -1) cut(depth)
+    return depth !== -1
+  }
+
   const handlers: Handlers = {
     text(value) {
       if (dropping !== null) return
       if (fresh && value.charCodeAt(0) === 10) value = value.slice(1)
+      fresh = false
       if (value === '') return
       // White space between the parts of a table is not content.
       const parent = top()
@@ -461,6 +513,7 @@ function rebuild(nodes: Node[], outer: readonly string[], block: boolean, root =
       }
       if (!TAGS.has(tag)) return
       if (NEEDS_TABLE.has(tag) && !inside('table')) return
+      if (tooDeep.size > 0 && drop(tag)) return
       // A tag that ends the open one it cannot sit inside: `<li>` after `<li>`.
       const rule = CLOSES[tag]
       if (rule) {
@@ -468,11 +521,12 @@ function rebuild(nodes: Node[], outer: readonly string[], block: boolean, root =
           const open = (stack[depth] as { tag: string }).tag
           if (rule.within.includes(open)) break
           if (rule.close.includes(open)) {
-            stack.length = depth
+            cut(depth)
             break
           }
         }
-      } else if (BLOCK.has(tag) && top() === 'p') stack.pop()
+      } else if (BLOCK.has(tag) && top() === 'p') cut(stack.length - 1)
+      if (outer.length + stack.length >= MAX_NESTING && drop(tag)) return
       // A row straight inside a table sits in a body, as a browser would put it.
       if (tag === 'tr' && top() === 'table') {
         const body: Node = {
@@ -494,16 +548,12 @@ function rebuild(nodes: Node[], outer: readonly string[], block: boolean, root =
       fresh = tag === 'pre'
     },
     close(tag) {
+      fresh = false
       if (dropping !== null) {
         if (dropping === tag) dropping = null
         return
       }
-      for (let depth = stack.length - 1; depth >= 0; depth--) {
-        if ((stack[depth] as { tag: string }).tag === tag) {
-          stack.length = depth
-          return
-        }
-      }
+      if (!end(tag) && outer.includes(tag)) ended.push(tag)
     },
   }
 
@@ -523,9 +573,10 @@ function rebuild(nodes: Node[], outer: readonly string[], block: boolean, root =
       continue
     }
     if (dropping !== null) continue
+    const closed: string[] = []
     if (node.children !== undefined && node.children.length > 0) {
       const within = stack.length === 0 ? outer : [...outer, ...stack.map((open) => open.tag)]
-      node.children = rebuild(node.children, within, BLOCK_PARENTS.has(node.type))
+      node.children = rebuild(node.children, within, BLOCK_PARENTS.has(node.type), closed)
       // A paragraph cannot hold a block: one that got a block is a `<div>`.
       if (
         node.type === 'paragraph' &&
@@ -537,6 +588,7 @@ function rebuild(nodes: Node[], outer: readonly string[], block: boolean, root =
         node.data = { ...node.data, hName: 'div' }
     }
     add(node)
+    for (const tag of closed) if (!end(tag) && outer.includes(tag)) ended.push(tag)
   }
   return out
 }
@@ -548,7 +600,7 @@ addEntities(ENTITY_TABLE)
 export const html: Extension = {
   name: 'html',
   transform(root) {
-    if (root.children !== undefined) root.children = rebuild(root.children, [], true, true)
+    if (root.children !== undefined) root.children = rebuild(root.children, [], true, [], true)
   },
 }
 

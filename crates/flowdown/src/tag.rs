@@ -3,19 +3,22 @@
 
 use crate::scan::is_blank;
 
-/// Where `pattern` starts in `text`, from `from` on.
+/// Where the first `pattern` in `text`, from `from` on, ends.
 fn seek(text: &[u8], from: usize, pattern: &[u8]) -> Option<usize> {
     text.get(from..)?
         .windows(pattern.len())
         .position(|window| window == pattern)
-        .map(|at| at + from)
+        .map(|at| from + at + pattern.len())
 }
 
-fn blanks(text: &[u8], mut at: usize) -> usize {
-    while text.get(at).is_some_and(|byte| is_blank(*byte)) {
-        at += 1;
-    }
-    at
+fn blanks(text: &[u8], at: usize) -> usize {
+    past(text, at, |byte| is_blank(*byte))
+}
+
+/// Past the bytes from `at` on that are `of` a kind.
+fn past(text: &[u8], at: usize, of: impl Fn(&u8) -> bool) -> usize {
+    let rest = text.get(at..).unwrap_or_default();
+    at + rest.iter().take_while(|byte| of(byte)).count()
 }
 
 /// A tag's name from `at`: where it ends.
@@ -23,14 +26,9 @@ fn name(text: &[u8], at: usize) -> Option<usize> {
     if !text.get(at)?.is_ascii_alphabetic() {
         return None;
     }
-    let mut end = at + 1;
-    while text
-        .get(end)
-        .is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'-')
-    {
-        end += 1;
-    }
-    Some(end)
+    Some(past(text, at + 1, |byte| {
+        byte.is_ascii_alphanumeric() || *byte == b'-'
+    }))
 }
 
 /// An attribute's value from `at`: where it ends.
@@ -40,12 +38,9 @@ fn value(text: &[u8], at: usize) -> Option<usize> {
         let close = text.get(at + 1..)?.iter().position(|byte| *byte == first)?;
         return Some(at + close + 2);
     }
-    let mut end = at;
-    while text.get(end).is_some_and(|byte| {
+    let end = past(text, at, |byte| {
         !is_blank(*byte) && !matches!(byte, b'"' | b'\'' | b'=' | b'<' | b'>' | b'`')
-    }) {
-        end += 1;
-    }
+    });
     (end > at).then_some(end)
 }
 
@@ -59,12 +54,9 @@ fn attributes(text: &[u8], mut at: usize) -> usize {
         if start == at || !named {
             return at;
         }
-        let mut end = start + 1;
-        while text.get(end).is_some_and(|byte| {
+        let mut end = past(text, start + 1, |byte| {
             byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b':' | b'-')
-        }) {
-            end += 1;
-        }
+        });
         let equals = blanks(text, end);
         if text.get(equals) == Some(&b'=') {
             match value(text, blanks(text, equals + 1)) {
@@ -93,23 +85,23 @@ pub(crate) fn tag(text: &[u8], at: usize) -> Option<usize> {
 /// The HTML that starts at `text[at]` (a `<`): where it ends.
 pub(crate) fn html(text: &[u8], at: usize) -> Option<usize> {
     let rest = text.get(at + 1..)?;
-    if rest.starts_with(b"!--") {
-        if rest.starts_with(b"!-->") {
-            return Some(at + 5);
+    for whole in [&b"!-->"[..], b"!--->"] {
+        if rest.starts_with(whole) {
+            return Some(at + 1 + whole.len());
         }
-        if rest.starts_with(b"!--->") {
-            return Some(at + 6);
+    }
+    let ends = [
+        (&b"!--"[..], &b"-->"[..]),
+        (b"?", b"?>"),
+        (b"![CDATA[", b"]]>"),
+    ];
+    for (open, close) in ends {
+        if rest.starts_with(open) {
+            return seek(text, at + 1 + open.len(), close);
         }
-        return seek(text, at + 4, b"-->").map(|end| end + 3);
-    }
-    if rest.starts_with(b"?") {
-        return seek(text, at + 2, b"?>").map(|end| end + 2);
-    }
-    if rest.starts_with(b"![CDATA[") {
-        return seek(text, at + 9, b"]]>").map(|end| end + 3);
     }
     if rest.starts_with(b"!") && rest.get(1).is_some_and(u8::is_ascii_alphabetic) {
-        return seek(text, at + 2, b">").map(|end| end + 1);
+        return seek(text, at + 2, b">");
     }
     tag(text, at)
 }

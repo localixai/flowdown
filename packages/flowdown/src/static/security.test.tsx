@@ -64,6 +64,55 @@ describe('the HTML text under attack', () => {
     expect(renderToHtml('[x](https://ok.example)')).toContain('<a href="https://ok.example">x</a>')
   })
 
+  test('an attribute named as something every object has is dropped', () => {
+    const names = [...Object.getOwnPropertyNames(Object.prototype), '__proto__']
+    for (const name of names)
+      for (const tag of ['b', 'a', 'img'])
+        expect(renderToHtml(`<${tag} ${name}="a:b">`, { html }), name).toContain(
+          tag === 'img' ? '<img/>' : `<${tag}></${tag}>`,
+        )
+  })
+
+  test('every address of a `srcset` passes `urlTransform`', () => {
+    const draw = (srcset: string, urlTransform?: (url: string) => string | null) =>
+      renderToHtml(`<picture><source srcset="${srcset}"><img src="ok.png"></picture>`, {
+        html,
+        ...(urlTransform && { urlTransform }),
+      })
+    expect(draw('https://a.example/x.png', () => null)).not.toContain('a.example')
+    const seen: string[] = []
+    const proxied = (url: string) => {
+      seen.push(url)
+      return url.startsWith('https://ok.example/') || !url.includes(':') ? `/proxy/${url}` : null
+    }
+    // A comma inside an address is part of it, as a browser reads it.
+    expect(
+      draw('https://ok.example/w_1,h_2/a.png 1x,https://ok.example/b.png 2x', proxied),
+    ).toContain(
+      'srcSet="/proxy/https://ok.example/w_1,h_2/a.png 1x, /proxy/https://ok.example/b.png 2x"',
+    )
+    expect(seen).toEqual(['https://ok.example/w_1,h_2/a.png', 'https://ok.example/b.png', 'ok.png'])
+    // One refused drops the list, and so does a list a browser could read otherwise.
+    for (const list of [
+      'a.png, https://evil.example/x 2x',
+      'a.png,\nhttps://evil.example/x',
+      'https://ok.example,@evil.example/x',
+      'a.png (,b),https://evil.example/x',
+      'a.png,,https://evil.example/x',
+      ' , ',
+    ])
+      expect(draw(list, proxied), list).not.toMatch(/srcSet|evil/)
+    expect(draw('a.png, b.png 1.5x, c.png 640w')).toContain(
+      'srcSet="a.png, b.png 1.5x, c.png 640w"',
+    )
+  })
+
+  test('the address of a long description passes `urlTransform`', () => {
+    const image = '<img src="a.png" longdesc="https://a.example/">'
+    expect(renderToHtml(image, { html })).toContain('longdesc="https://a.example/"')
+    expect(renderToHtml(image, { html, urlTransform: () => null })).not.toContain('longdesc')
+  })
+
   test('without the HTML pass, tags are left out', () => {
     for (const payload of PAYLOADS) {
       const page = renderToHtml(payload)

@@ -79,30 +79,12 @@ export const isEscapable = (code: number): boolean =>
   (code >= 91 && code <= 96) ||
   (code >= 123 && code <= 126)
 
-/** Characters a URL may hold as they are; everything else is percent-encoded. */
-const URL_SAFE = /[A-Za-z0-9;/?:@&=+$,\-_.!~*'()#]/
+/** A character no URL holds as it is; a `%` that starts an escape is one. */
+const reUnsafe = /%(?![\da-fA-F]{2})|[^\w%;/?:@&=+$,\-.!~*'()#]/gu
 
 /**
  * A link destination as it goes into `href`: percent-encoded, with escapes that are already
- * there kept.
+ * there kept. Half of a surrogate pair is no character, and goes as the one that stands for it.
  */
-export const normalizeUri = (uri: string): string => {
-  let out = ''
-  for (let index = 0; index < uri.length; index++) {
-    const code = uri.charCodeAt(index)
-    if (code === 37 /* % */ && /^[0-9a-f]{2}$/i.test(uri.slice(index + 1, index + 3))) {
-      out += uri.slice(index, index + 3)
-      index += 2
-    } else if (code < 128) {
-      const char = uri.charAt(index)
-      out += URL_SAFE.test(char) ? char : encodeURIComponent(char)
-    } else if (code >= 0xd800 && code <= 0xdfff) {
-      const next = uri.charCodeAt(index + 1)
-      if (code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) {
-        out += encodeURIComponent(uri.slice(index, index + 2))
-        index++
-      } else out += '%EF%BF%BD'
-    } else out += encodeURIComponent(uri.charAt(index))
-  }
-  return out
-}
+export const normalizeUri = (uri: string): string =>
+  uri.replace(reUnsafe, (char) => (/\p{Cs}/u.test(char) ? '%EF%BF%BD' : encodeURIComponent(char)))

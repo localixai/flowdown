@@ -37,12 +37,12 @@ function css(name: string, aliases: string[], sass: boolean): Grammar {
     { match: /\}/, pop: true },
     // A nested rule: a selector, then its own braces.
     {
-      match: /(?<=^\s*)(?:&|[.#:][\w-]|[A-Za-z][\w-]*(?=[^:;{}\n]*\{))[^;{}\n]*(?=\{)/,
+      match: /(?=\S)(?<=^\s*)(?:&|[.#:][\w-]|[A-Za-z][\w-]*(?=[^:;{}\n]*\{))[^;{}\n]*(?=\{)/,
       scope: (text) =>
         text[0] === '.' ? 'selector-class' : text[0] === '#' ? 'selector-id' : 'selector-tag',
     },
     { match: /\{/, push: 'block' },
-    { match: /(?<=^\s*|[{;(]\s*)-{0,2}[A-Za-z_][\w-]*(?=\s*:)/, scope: 'attribute' },
+    { match: /(?=\S)(?<=^\s*|[{;(]\s*)-{0,2}[A-Za-z_][\w-]*(?=\s*:)/, scope: 'attribute' },
     ...variables,
     CSS_STRING,
     { match: /@[\w-]+/, scope: 'keyword' },

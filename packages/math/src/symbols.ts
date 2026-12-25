@@ -27,6 +27,13 @@ export interface MathSymbol {
   limits?: boolean
 }
 
+/**
+ * A table read by a name from the formula: a map, since an object also answers to the names every
+ * object has (`\constructor`).
+ */
+export const named = <T>(entries: Record<string, T>): ReadonlyMap<string, T> =>
+  new Map(Object.entries(entries))
+
 const table = (kind: SymbolClass, pairs: string, limits?: boolean): [string, MathSymbol][] =>
   pairs
     .trim()
@@ -95,7 +102,7 @@ const OP_SIDE = `int ∫ iint ∬ iiint ∭ iiiint ⨌ oint ∮ oiint ∯ oiiint
 
 const OPEN = `lbrace { langle ⟨ lfloor ⌊ lceil ⌈ lvert | lVert ‖ lgroup ⟮ lmoustache ⎰ llbracket ⟦ lparen ( lbrack [`
 const CLOSE = `rbrace } rangle ⟩ rfloor ⌋ rceil ⌉ rvert | rVert ‖ rgroup ⟯ rmoustache ⎱ rrbracket ⟧ rparen ) rbrack ]`
-const FENCE = `vert | Vert ‖ |`
+const FENCE = `vert | Vert ‖`
 
 const DOTS = `dots … ldots … cdots ⋯ vdots ⋮ ddots ⋱ iddots ⋰ dotsb ⋯ dotsc … dotsi ⋯ dotsm ⋯ dotso …`
 
@@ -129,7 +136,7 @@ export const FUNCTIONS = new Map<string, boolean>([
     .map((name): [string, boolean] => [name, true]),
 ])
 // How a few of them are written: `\liminf` is "lim inf", `\argmax` is "arg max".
-export const FUNCTION_TEXT: Record<string, string> = {
+export const FUNCTION_TEXT = named<string>({
   liminf: 'lim inf',
   limsup: 'lim sup',
   argmax: 'arg max',
@@ -137,55 +144,23 @@ export const FUNCTION_TEXT: Record<string, string> = {
   injlim: 'inj lim',
   projlim: 'proj lim',
   plim: 'plim',
-}
+})
 
-/** One character a delimiter after `\left`, `\big` and the like may be named by. */
-export const DELIMITERS: Record<string, string> = {
-  '(': '(',
-  ')': ')',
-  '[': '[',
-  ']': ']',
-  '\\{': '{',
-  '\\}': '}',
-  '|': '|',
-  '\\|': '‖',
-  '/': '/',
-  '.': '',
-  '<': '⟨',
-  '>': '⟩',
-  '\\lbrace': '{',
-  '\\rbrace': '}',
-  '\\langle': '⟨',
-  '\\rangle': '⟩',
-  '\\lfloor': '⌊',
-  '\\rfloor': '⌋',
-  '\\lceil': '⌈',
-  '\\rceil': '⌉',
-  '\\vert': '|',
-  '\\Vert': '‖',
-  '\\lvert': '|',
-  '\\rvert': '|',
-  '\\lVert': '‖',
-  '\\rVert': '‖',
-  '\\uparrow': '↑',
-  '\\downarrow': '↓',
-  '\\updownarrow': '↕',
-  '\\Uparrow': '⇑',
-  '\\Downarrow': '⇓',
-  '\\backslash': '∖',
-  '\\lbrack': '[',
-  '\\rbrack': ']',
-  '\\lgroup': '⟮',
-  '\\rgroup': '⟯',
-  '\\llbracket': '⟦',
-  '\\rrbracket': '⟧',
-}
+/** The commands of `SYMBOLS` that `\left`, `\big` and the like take as a delimiter. */
+export const DELIMITERS = new Set(
+  `lbrace rbrace langle rangle lfloor rfloor lceil rceil vert Vert lvert rvert lVert rVert uparrow
+downarrow updownarrow Uparrow Downarrow backslash lbrack rbrack lgroup rgroup llbracket rrbracket`.split(
+    /\s+/,
+  ),
+)
 
 /** Accents over (and a few under) what they take: the character, and whether it stretches. */
-export const ACCENTS: Record<
-  string,
-  { char: string; stretchy: boolean; under?: boolean; small?: boolean }
-> = {
+export const ACCENTS = named<{
+  char: string
+  stretchy: boolean
+  under?: boolean
+  small?: boolean
+}>({
   // Spacing accents, each set with no room of its own (`mathml.ts`): a combining mark is drawn
   // beside its letter on Windows, and a mark outside the operator dictionary would take a quarter
   // em on each side and sit off its letter in every engine. A wide accent is the combining mark,
@@ -218,10 +193,10 @@ export const ACCENTS: Record<
   underparen: { char: '⏝', stretchy: true, under: true },
   overbracket: { char: '⎴', stretchy: true },
   underbracket: { char: '⎵', stretchy: true, under: true },
-}
+})
 
 /** Room a command leaves, in em. */
-export const SPACES: Record<string, number> = {
+export const SPACES = named<number>({
   ',': 3 / 18,
   thinspace: 3 / 18,
   ':': 4 / 18,
@@ -239,4 +214,4 @@ export const SPACES: Record<string, number> = {
   ' ': 0.25,
   '~': 0.25,
   nobreakspace: 0.25,
-}
+})

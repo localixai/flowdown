@@ -1,8 +1,8 @@
 ---
 title: Other targets
-description:
-  The same Markdown and dialect outside React — as HTML text on a server, on a page with no
-  framework, as a custom element for Vue, Svelte, Solid or Angular, and as the rows of a terminal.
+description: >-
+  The same Markdown and dialect outside React: as HTML text on a server, on a page with no
+  framework, as a custom element, or as the rows of a terminal.
 ---
 
 # Other targets
@@ -46,6 +46,28 @@ renderToHtml(reply, { html, math, highlight })
 ```
 
 Without `html`, tags in the text are left out. With it they are parsed and sanitized, as in React.
+
+Diagrams are the exception: `mermaid` is an option of `<Markdown>` alone, and `/static`, `/dom` and
+`/element` show a ` ```mermaid ` fence as its source. To draw it, pass `diagram`, a function that
+gives the element to show. [`@localix-ai/diagram`](diagrams.md#the-package-underneath), installed
+beside flowdown, needs no browser and writes the SVG:
+
+```ts
+import { toSVG } from '@localix-ai/diagram'
+import { renderToHtml, type VNode } from '@localix-ai/flowdown/static'
+
+function diagram(source: string, growing: boolean): VNode {
+  // Null for a text that is no diagram; a fence still being written is not read at all.
+  const svg = growing ? null : toSVG(source, { title: 'Diagram' })
+  if (svg === null) return { tag: 'pre', props: null, children: [source] }
+  return { tag: 'figure', props: { className: 'fd-diagram', innerHTML: svg }, children: [] }
+}
+
+renderToHtml(reply, { diagram })
+```
+
+`mount` and `defineMarkdownElement` take the same `diagram`. The toolbar and the viewer are
+`<Markdown>`'s own.
 
 ## A page with no framework
 
@@ -99,7 +121,9 @@ process.stdout.write(renderToAnsi(reply, { width: process.stdout.columns }) + '\
 ```
 
 Words are wrapped by the columns they take (a CJK character or an emoji takes two) and no row is
-wider than `width`. Escape sequences and other control characters in a reply are never passed on to
+wider than `width`. An emoji composed of several characters, such as a family or a skin tone, is
+counted as the one glyph a current terminal draws; a terminal that draws its parts side by side shows
+that row wider. Escape sequences and other control characters in a reply are never passed on to
 the terminal. `color: false` leaves the colours out, for a pipe or `NO_COLOR`.
 
 Each form is drawn the way a terminal draws that kind of thing:
@@ -174,7 +198,7 @@ becomes the symbol, a fraction a slash, a script the small letters Unicode has (
 the script as written where it has none (`e^(iπ)`); a command the terminal does not know stays as
 it was written.
 
-A formula on lines of its own (`$$`, a `math` fence, `$$ … $$` alone in a paragraph) is set on rows:
+A formula on lines of its own (`$$`, `\[…\]`, a `math` fence, `$$ … $$` alone in a paragraph) is set on rows:
 a fraction over its rule, a sum or a limit with its limits above and below it, a root's bar over what
 it takes, matrices and `cases` in brackets as tall as their rows, and brackets around something tall
 grown to its height:

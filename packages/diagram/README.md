@@ -38,7 +38,8 @@ drawDiagram(source, 80) // terminal rows, as styled spans
 
 ## Entries
 
-- `@localix-ai/diagram`: `toSVG(source, { columns, title })` and `drawDiagram(source, columns)`.
+- `@localix-ai/diagram`: `toSVG(source, { columns, title, colour })` (`colour` writes each colour as
+  the page asks: `(name, value) => 'var(--brand, ' + value + ')'`) and `drawDiagram(source, columns)`.
 - `@localix-ai/diagram/terminal`: `drawDiagram` alone, for a program that only draws in a terminal.
 
 ## Development

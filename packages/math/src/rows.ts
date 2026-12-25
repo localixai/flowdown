@@ -27,6 +27,17 @@ interface Box {
   width: number
 }
 
+/**
+ * The most cells a box is drawn on: 80 columns by 500 rows. Rows are filled out to the widest, so a
+ * short text can ask for its length squared (`&&&…` in one row of a matrix, then `\\\\\\…`).
+ */
+const MOST_CELLS = 40_000
+/** Thrown past it, before anything is drawn; `toRows` then writes the formula on one line. */
+class TooLarge extends Error {}
+function fits(rows: number, width: number): void {
+  if (rows * width > MOST_CELLS) throw new TooLarge()
+}
+
 const MARKS = /\p{M}/u
 /** Cells a text takes: a combining mark takes none. */
 export const cells = (text: string): number => {
@@ -49,17 +60,23 @@ function beside(boxes: Box[]): Box {
   if (live.length === 0) return flat('')
   const above = Math.max(...live.map((part) => part.base))
   const below = Math.max(...live.map((part) => part.rows.length - 1 - part.base))
+  const width = live.reduce((sum, part) => sum + part.width, 0)
+  fits(above + below + 1, Math.max(width, live.length))
   const rows = Array.from({ length: above + below + 1 }, () => '')
   for (const part of live) {
     for (let at = 0; at < rows.length; at++)
       rows[at] += pad(part.rows[at - above + part.base] ?? '', part.width)
   }
-  return { rows, base: above, width: live.reduce((sum, part) => sum + part.width, 0) }
+  return { rows, base: above, width }
 }
 
 /** Boxes one over another, centred (or as `align` says), the baseline on the row `base` names. */
 function over(boxes: Box[], base: number, align: 'center' | 'left' | 'right' = 'center'): Box {
   const width = Math.max(0, ...boxes.map((part) => part.width))
+  fits(
+    boxes.reduce((sum, part) => sum + part.rows.length, 0),
+    width,
+  )
   const rows: string[] = []
   let baseRow = 0
   boxes.forEach((part, at) => {
@@ -313,6 +330,7 @@ function scriptsBox(node: Extract<MathNode, { type: 'scripts' }>, variant: Varia
   }
   // Otherwise on rows of their own: above and to the right, below and to the right.
   const right = Math.max(sub?.width ?? 0, sup?.width ?? 0)
+  fits(base.rows.length + (sub?.rows.length ?? 0) + (sup?.rows.length ?? 0), base.width + right)
   const rows: string[] = []
   for (const text of sup?.rows ?? []) rows.push(' '.repeat(base.width) + pad(text, right))
   const baseTop = rows.length
@@ -324,6 +342,7 @@ function scriptsBox(node: Extract<MathNode, { type: 'scripts' }>, variant: Varia
 function tableBox(node: Extract<MathNode, { type: 'table' }>, variant: Variant | null): Box {
   const grid = node.rows.map((entries) => entries.map((cell) => box(cell, variant)))
   const columns = Math.max(0, ...grid.map((entries) => entries.length))
+  fits(grid.length, columns)
   const widths = Array.from({ length: columns }, (_, column) =>
     Math.max(0, ...grid.map((entries) => entries[column]?.width ?? 0)),
   )
@@ -367,17 +386,24 @@ function tableBox(node: Extract<MathNode, { type: 'table' }>, variant: Variant |
   ])
 }
 
+/** The formula on its rows, or null where they would take more than `MOST_CELLS`. */
+function drawn(tree: MathNode): Box | null {
+  try {
+    return box(tree, null)
+  } catch (error) {
+    if (error instanceof TooLarge) return null
+    throw error
+  }
+}
+
 /**
  * `tex` as rows no wider than `columns`, trailing spaces cut; one row (`toText`) when it has
  * nothing to set on rows, or does not fit. Reads any text and never throws.
  */
 export function toRows(tex: string, columns = 80): string[] {
   const tree = parse(tex)
-  const built = box(tree, null)
-  const rows = built.rows.map((text) => text.trimEnd())
-  if (built.width > columns || rows.length === 1) {
-    const single = line(tree, null).replace(/ {2,}/g, ' ').trim()
-    return [single]
-  }
-  return rows
+  const built = drawn(tree)
+  if (!built || built.width > columns || built.rows.length === 1)
+    return [line(tree, null).replace(/ {2,}/g, ' ').trim()]
+  return built.rows.map((text) => text.trimEnd())
 }

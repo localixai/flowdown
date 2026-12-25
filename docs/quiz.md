@@ -1,8 +1,8 @@
 ---
 title: Questions and cards
 description:
-  Questions, choices and flash cards written in the text, answered by the reader a step at a time,
-  checked at once, and handed to the page as data to keep, score or send back to a model.
+  Questions, choices and flash cards written in the text, answered by the reader a step at a
+  time, checked at once and handed to the page as data.
 ---
 
 # Questions and cards
@@ -124,7 +124,7 @@ interface QuizAnswer {
 | Prop | What it does |
 | --- | --- |
 | `onAnswer(answer, form)` | Every answer as it is given. |
-| `onComplete(result, form)` | A form answered to its end, with `right` and `total`. |
+| `onComplete(result, form)` | A form answered to its end: its `answers`, how many are `right` and the `total` checked. |
 | `answers` | Answers kept from before, by form id: forms show them and open where the reader stopped. |
 | `feedback` | `immediate` (default) marks each answer and shows its explanation; `none` marks nothing, for an exam. |
 | `layout` | `steps` (default) or `list`. |
@@ -142,7 +142,7 @@ interface QuizAnswer {
 import { answerText } from '@localix-ai/flowdown/quiz'
 
 <QuizProvider
-  onComplete={(_, form) => send(answerText(form, answersOf(form.id)))}
+  onComplete={(result, form) => send(answerText(form, result.answers))}
 />
 // - Which database should I set up?: Other: MySQL
 ```

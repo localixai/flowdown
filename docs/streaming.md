@@ -60,7 +60,8 @@ finished:
 | ` ```ts ` and lines of code   | a code block, growing                         |
 | `[text](https://exa`          | the link text                                 |
 | `![alt](https://exa`          | nothing until the URL is complete             |
-| `$\frac{a}{`                  | nothing from the `$` until the formula closes |
+| `$\frac{a}{`, where math is on | nothing from the `$` until the formula closes |
+| `\(\frac{a}{`, or `\[` and its lines, where math is on | nothing from the bracket until the formula closes |
 | a half-typed table row        | the rows that are complete                    |
 | `\|--` under a header row     | the header until its row of dashes ends       |
 | `See[^1`                      | nothing from the `[^` until the `]`           |
@@ -70,9 +71,16 @@ finished:
 | `- [x` or `- [ ]` alone       | nothing until the first word of the task      |
 | a `-` under a paragraph       | the paragraph, not a heading, until the item  |
 
-The completion is conservative: it closes what is clearly open and never guesses. A `*` in `*.ts` or
-`a * b`, an `_` in `snake_case`, a `$` in `$5` or `$HOME` are not emphasis or math, and are left
-alone. When `streaming` turns off, the final text is rendered exactly as written.
+The completion is conservative: it closes what is clearly open and never guesses. A `*` in `*.ts`,
+`src/**/*.ts` or `a * b`, an `_` in `snake_case`, a `$` in `$5`, `**$20**` or `$HOME` are not
+emphasis or math, and are left alone. Emphasis is paired by the parser's own rule, so a construct
+that has closed adds nothing to the text after it. A formula that starts with a number shows as
+text until its first sign only math writes (`$2x + 3 =`). A `$` that opens no formula is text from
+the second word after it, or from the end of its table cell.
+
+A component still being written (`<slider min=`, `{total`) is held back only on a page with an
+extension that reads components ([Generative Markdown](widgets.md)). On any other page a brace is
+text, and a half-typed HTML tag is held back. When `streaming` turns off, the final text is rendered exactly as written.
 
 ## Diagrams and code while streaming
 
@@ -182,6 +190,8 @@ import { closePartialMarkdown, splitBlocks } from '@localix-ai/flowdown/stream'
 
 // Complete the end of a reply that is still arriving. Never apply it to the final text.
 const stable = closePartialMarkdown(partialText)
+// A renderer with no math, or no components, waits for neither.
+const plain = closePartialMarkdown(partialText, { math: false, components: false })
 
 // Cut a document into blocks you can render and cache one by one.
 for (const block of splitBlocks(stable)) {
@@ -191,7 +201,7 @@ for (const block of splitBlocks(stable)) {
 
 | Export                         | What it does                                                                 |
 | ------------------------------ | ---------------------------------------------------------------------------- |
-| `closePartialMarkdown(text)`   | Completes or hides the constructs `text` ends inside.                        |
+| `closePartialMarkdown(text, options?)` | Completes or hides the constructs `text` ends inside. `{ math, components }`, both on by default, say what the renderer reads past Markdown. |
 | `splitBlocks(text)`            | Top-level blocks: `{ source, offset, line }`, cut where one parse would cut. |
 | `openFenceBody(text)`          | The body of the code fence `text` ends inside, or `null`.                    |
 | `isGrowingFence(body, source)` | Whether a fence's source is that growing body.                               |

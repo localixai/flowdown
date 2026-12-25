@@ -45,6 +45,28 @@ describe('toSVG', () => {
     expect(toSVG('pie\n "All" : 5')).toContain('fill-rule="evenodd"')
   })
 
+  test('writes each colour as the page asks, and every one of them', () => {
+    const asked = new Set<string>()
+    for (const [, source] of CORPUS) {
+      const svg = toSVG(source)!
+      expect(toSVG(source, { colour: (_, value) => value })).toBe(svg)
+      const own = toSVG(source, {
+        colour(name, value) {
+          asked.add(name)
+          return `var(--${name}, ${value})`
+        },
+      })!
+      expect(own.replace(/var\(--\w+, (#\w+)\)/g, '$1')).toBe(svg)
+      expect(own).not.toMatch(/ (?:fill|stroke|color)="#/)
+    }
+    for (const name of ['c0', 'c1', 'bar', 'cyan', 'magenta', 'green', 'red'])
+      expect(asked).toContain(name)
+    // A label that is a colour is a label.
+    const labelled = toSVG('flowchart LR\n A["#3e63dd"]', { title: '#3e63dd', colour: () => 'x' })
+    expect(labelled).toContain('aria-label="#3e63dd"')
+    expect(labelled).toContain('>#3e63dd</text>')
+  })
+
   test('names the diagram for a screen reader', () => {
     const svg = toSVG('flowchart TD\n A --> B', { title: 'Steps' })!
     expect(svg).toContain(' role="img" aria-label="Steps"')

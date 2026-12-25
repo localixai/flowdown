@@ -1,15 +1,16 @@
 //! The functions a reply may call by name or on `Math` (`range`, `round`, `min`, `sum`,
-//! `format`…) and the methods of numbers, texts and lists, each as JavaScript's does it, and
+//! `format`…) and the methods of numbers and texts (a list's: `eval/lists.rs`), each as JavaScript's does it, and
 //! each paying fuel for the items and characters it goes through.
 
 use std::sync::Arc;
 
-use super::{Eval, MAX_ITEMS, checked};
+use super::Eval;
+use super::budget::{MAX_ITEMS, checked};
 use crate::expr::Mistake;
 use crate::number::{count, places, to_fixed};
 use crate::show::MAX_TEXT;
 use crate::text::{len16, pad_start, slice, split, trim};
-use crate::value::{Value, same};
+use crate::value::Value;
 
 /// `x ** y` as JavaScript computes it, where it differs from IEEE's `pow`.
 pub(super) fn power(x: f64, y: f64) -> f64 {
@@ -61,77 +62,91 @@ impl Eval<'_> {
     pub(super) fn builtin(&mut self, name: &str, args: &[Value]) -> Result<Option<Value>, Mistake> {
         for arg in args {
             if let Value::List(items) = arg {
-                self.spend(count(items.len()))?;
+                self.budget.through(items.iter())?;
             }
         }
-        let num = |at: usize| args.get(at).map_or(0.0, Value::number);
         let list = |at: usize| match args.get(at) {
             Some(Value::List(items)) => Some(Arc::clone(items)),
             _ => None,
         };
-        let number = |n: f64| Ok(Some(Value::Number(n)));
-        match name {
-            "range" => self.range(args).map(Some),
-            "round" => {
-                let factor = power(10.0, args.get(1).map_or(0.0, Value::number));
-                number(round(num(0) * factor) / factor)
-            }
-            "min" | "max" => {
-                let numbers: Vec<f64> = match list(0) {
-                    Some(items) => items.iter().map(Value::number).collect(),
-                    None => args.iter().map(Value::number).collect(),
-                };
-                number(extreme(&numbers, name == "min"))
-            }
-            "sum" => number(
-                list(0).map_or_else(|| num(0), |items| items.iter().map(Value::number).sum()),
-            ),
-            "avg" => number(
-                list(0)
-                    .filter(|items| !items.is_empty())
-                    .map_or(0.0, |items| {
-                        items.iter().map(Value::number).sum::<f64>() / count(items.len())
-                    }),
-            ),
-            "abs" => number(num(0).abs()),
-            "floor" => number(num(0).floor()),
-            "ceil" => number(num(0).ceil()),
-            "sqrt" => number(num(0).sqrt()),
-            "pow" => number(power(num(0), num(1))),
-            "String" => Ok(Some(Value::Text(self.text_of(args.first())?))),
-            "Number" => number(num(0)),
+        let value = match name {
+            "range" => return self.range(args).map(Some),
+            "String" => return Ok(Some(Value::Text(self.text_of(args.first())?))),
             "format" => {
                 let digits = match args.get(1) {
                     None | Some(Value::Null) => 2.0,
-                    Some(d) => d.number(),
+                    Some(d) => self.number(d)?,
                 };
-                Ok(Some(Value::Text(to_fixed(
-                    num(0),
-                    places(digits).ok_or(Mistake)?,
-                ))))
+                let digits = places(digits).ok_or(Mistake)?;
+                let text = to_fixed(self.arg(args, 0)?, digits);
+                return Ok(Some(Value::Text(text)));
             }
-            _ => Ok(None),
-        }
+            "round" => {
+                let factor = power(10.0, self.arg(args, 1)?);
+                round(self.arg(args, 0)? * factor) / factor
+            }
+            "min" | "max" => {
+                let numbers = match list(0) {
+                    Some(items) => self.numbers(&items)?,
+                    None => self.numbers(args)?,
+                };
+                extreme(&numbers, name == "min")
+            }
+            "sum" => match list(0) {
+                Some(items) => self.numbers(&items)?.iter().sum(),
+                None => self.arg(args, 0)?,
+            },
+            "avg" => match list(0).filter(|items| !items.is_empty()) {
+                Some(items) => self.numbers(&items)?.iter().sum::<f64>() / count(items.len()),
+                None => 0.0,
+            },
+            "abs" => self.arg(args, 0)?.abs(),
+            "floor" => self.arg(args, 0)?.floor(),
+            "ceil" => self.arg(args, 0)?.ceil(),
+            "sqrt" => self.arg(args, 0)?.sqrt(),
+            "pow" => power(self.arg(args, 0)?, self.arg(args, 1)?),
+            "Number" => self.arg(args, 0)?,
+            _ => return Ok(None),
+        };
+        Ok(Some(Value::Number(value)))
+    }
+
+    /// The argument at `at` as a number, 0 when it is not given.
+    fn arg(&mut self, args: &[Value], at: usize) -> Result<f64, Mistake> {
+        args.get(at).map_or(Ok(0.0), |v| self.number(v))
+    }
+
+    fn numbers(&mut self, values: &[Value]) -> Result<Vec<f64>, Mistake> {
+        values.iter().map(|v| self.number(v)).collect()
+    }
+
+    /// What `slice(start, end)` was given.
+    pub(super) fn span(&mut self, args: &[Value]) -> Result<(f64, Option<f64>), Mistake> {
+        let end = args.get(1).map(|v| self.number(v)).transpose()?;
+        Ok((self.arg(args, 0)?, end))
     }
 
     fn range(&mut self, args: &[Value]) -> Result<Value, Mistake> {
-        let num = |at: usize| args.get(at).map_or(0.0, Value::number);
-        let (from, to, step) = match args.get(1) {
-            None => (0.0, num(0), 1.0),
-            Some(_) => (num(0), num(1), args.get(2).map_or(1.0, Value::number)),
+        let (from, to, step) = match args {
+            [_, _, step, ..] => (self.arg(args, 0)?, self.arg(args, 1)?, self.number(step)?),
+            [_, _] => (self.arg(args, 0)?, self.arg(args, 1)?, 1.0),
+            _ => (0.0, self.arg(args, 0)?, 1.0),
         };
         if step <= 0.0 || (to - from) / step > count(MAX_ITEMS) {
             return Err(Mistake);
         }
-        let steps = (to - from) / step;
-        self.spend(if steps.is_nan() { 0.0 } else { steps.max(0.0) })?;
+        self.spend((to - from) / step)?;
         let mut out = vec![];
         let mut x = from;
-        while x < to && out.len() <= MAX_ITEMS {
+        while x < to {
+            // A step too small for a number this large leaves it where it was, without end.
+            if x + step == x {
+                return Err(Mistake);
+            }
             out.push(Value::Number(x));
             x += step;
         }
-        Ok(Value::list(out))
+        checked(Value::list(out))
     }
 
     /// `target.name(args)`.
@@ -144,7 +159,7 @@ impl Eval<'_> {
         match target {
             Value::Number(n) => match name {
                 "toFixed" => {
-                    let d = args.first().map_or(0.0, Value::number);
+                    let d = self.arg(args, 0)?;
                     let d = if d.is_nan() { 0.0 } else { d.clamp(0.0, 20.0) };
                     Ok(Value::Text(to_fixed(*n, places(d).unwrap_or(0))))
                 }
@@ -156,7 +171,7 @@ impl Eval<'_> {
                 self.text_method(s, name, args)
             }
             Value::List(items) => {
-                self.spend(count(items.len()))?;
+                self.budget.through(items.iter())?;
                 self.list_method(items, name, args)
             }
             Value::Null
@@ -177,16 +192,14 @@ impl Eval<'_> {
 
     fn text_method(&mut self, s: &str, name: &str, args: &[Value]) -> Result<Value, Mistake> {
         let bool = |b: bool| Ok(Value::Bool(b));
-        let start = || args.first().map_or(0.0, Value::number);
         match name {
             "includes" => bool(s.contains(self.arg_text(args, 0, "")?.as_str())),
             "startsWith" => bool(s.starts_with(self.arg_text(args, 0, "")?.as_str())),
             "endsWith" => bool(s.ends_with(self.arg_text(args, 0, "")?.as_str())),
-            "slice" => Ok(Value::Text(slice(
-                s,
-                start(),
-                args.get(1).map(Value::number),
-            ))),
+            "slice" => {
+                let (start, end) = self.span(args)?;
+                Ok(Value::Text(slice(s, start, end)))
+            }
             "split" => {
                 let by = self.arg_text(args, 0, "")?;
                 checked(Value::list(
@@ -203,7 +216,7 @@ impl Eval<'_> {
                 self.join(&parts, &with)
             }
             "padStart" => {
-                let width = start();
+                let width = self.arg(args, 0)?;
                 if width > count(MAX_TEXT) {
                     return Err(Mistake);
                 }
@@ -220,7 +233,7 @@ impl Eval<'_> {
     }
 
     /// `items` as texts joined by `by`, failing once the text passes the limit.
-    fn join(&mut self, items: &[Value], by: &str) -> Result<Value, Mistake> {
+    pub(super) fn join(&mut self, items: &[Value], by: &str) -> Result<Value, Mistake> {
         let mut out = String::new();
         let mut length = 0;
         for (at, item) in items.iter().enumerate() {
@@ -236,87 +249,5 @@ impl Eval<'_> {
             }
         }
         Ok(Value::Text(out))
-    }
-
-    fn list_method(
-        &mut self,
-        items: &[Value],
-        name: &str,
-        args: &[Value],
-    ) -> Result<Value, Mistake> {
-        let f = args.first().cloned().unwrap_or(Value::Null);
-        let at = |i: usize| Value::Number(count(i));
-        match name {
-            "map" => {
-                let mut out = Vec::with_capacity(items.len());
-                for (i, x) in items.iter().enumerate() {
-                    out.push(self.call(&f, &[x.clone(), at(i)])?);
-                }
-                checked(Value::list(out))
-            }
-            "filter" | "find" | "some" | "every" => {
-                let mut kept = vec![];
-                for (i, x) in items.iter().enumerate() {
-                    let yes = self.call(&f, &[x.clone(), at(i)])?.truthy();
-                    match (name, yes) {
-                        ("find", true) => return Ok(x.clone()),
-                        ("some", true) => return Ok(Value::Bool(true)),
-                        ("every", false) => return Ok(Value::Bool(false)),
-                        ("filter", true) => kept.push(x.clone()),
-                        _ => {}
-                    }
-                }
-                Ok(match name {
-                    "find" => Value::Null,
-                    "some" => Value::Bool(false),
-                    "every" => Value::Bool(true),
-                    _ => Value::list(kept),
-                })
-            }
-            "reduce" => {
-                let mut acc = args.get(1).cloned().unwrap_or(Value::Null);
-                for (i, x) in items.iter().enumerate() {
-                    acc = self.call(&f, &[acc, x.clone(), at(i)])?;
-                }
-                Ok(acc)
-            }
-            "includes" => Ok(Value::Bool(items.iter().any(|x| same(x, &f)))),
-            "indexOf" => Ok(Value::Number(
-                items.iter().position(|x| same(x, &f)).map_or(-1.0, count),
-            )),
-            "slice" => {
-                let (from, to) = crate::text::bounds(
-                    items.len(),
-                    args.first().map_or(0.0, Value::number),
-                    args.get(1).map(Value::number),
-                );
-                Ok(Value::list(items.get(from..to).unwrap_or(&[]).to_vec()))
-            }
-            "join" => match args.first() {
-                None => self.join(items, ","),
-                Some(by) => {
-                    let by = self.text_of(Some(by))?;
-                    self.join(items, &by)
-                }
-            },
-            "concat" => {
-                let mut out = items.to_vec();
-                for arg in args {
-                    match arg {
-                        Value::List(more) => out.extend(more.iter().cloned()),
-                        other @ (Value::Null
-                        | Value::Bool(_)
-                        | Value::Number(_)
-                        | Value::Text(_)
-                        | Value::Record(_)
-                        | Value::Function(_)
-                        | Value::Action(_)) => out.push(other.clone()),
-                    }
-                }
-                checked(Value::list(out))
-            }
-            "reverse" => Ok(Value::list(items.iter().rev().cloned().collect())),
-            _ => Err(Mistake),
-        }
     }
 }

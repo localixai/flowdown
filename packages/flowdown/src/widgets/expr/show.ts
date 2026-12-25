@@ -3,6 +3,7 @@
  * a list of ten thousand long texts is shown as its first hundred thousand characters, never
  * joined whole first. A list reads `a, b`; a record reads as JSON, as `JSON.stringify` writes it.
  */
+import { isFn, isMadeAction } from './value'
 
 /** The characters a value is shown in at most. */
 export const MAX_TEXT = 100_000
@@ -10,6 +11,8 @@ export const MAX_TEXT = 100_000
 interface Out {
   parts: string[]
   left: number
+  /** The values gone through: a value nested deep is few characters. */
+  seen: number
 }
 
 /** Adds `text` to `out`; false once the limit is passed. */
@@ -19,10 +22,11 @@ function put(out: Out, text: string): boolean {
   return out.left >= 0
 }
 
-const isCallable = (v: unknown): boolean => typeof v === 'function'
+const isCallable = (v: unknown): boolean => typeof v === 'function' || isFn(v)
 
 /** `v` written as `JSON.stringify` writes it. */
 function json(v: unknown, out: Out): boolean {
+  out.seen++
   if (v === null || typeof v !== 'object') return put(out, JSON.stringify(v) ?? 'null')
   if (Array.isArray(v)) {
     if (!put(out, '[')) return false
@@ -46,6 +50,7 @@ function json(v: unknown, out: Out): boolean {
 
 /** `v` written as a value reads on the page. */
 function plain(v: unknown, out: Out): boolean {
+  out.seen++
   if (v === null || v === undefined) return true
   if (typeof v === 'number')
     return put(out, String(Number.isFinite(v) ? Number(v.toPrecision(12)) : v))
@@ -56,15 +61,19 @@ function plain(v: unknown, out: Out): boolean {
     return true
   }
   // A function or an action shows nothing; a record shows as JSON.
-  if (typeof v === 'object' && ('fn' in v || 'action' in v)) return true
+  if (isFn(v) || isMadeAction(v)) return true
   return json(v, out)
 }
 
 /**
- * `v` as text, at most `limit` characters; `whole` is false when it was cut there.
+ * `v` as text, at most `limit` characters; `whole` is false when it was cut there, `seen` how many
+ * values were gone through.
  */
-export function written(v: unknown, limit = MAX_TEXT): { text: string; whole: boolean } {
-  const out: Out = { parts: [], left: limit }
+export function written(
+  v: unknown,
+  limit = MAX_TEXT,
+): { text: string; whole: boolean; seen: number } {
+  const out: Out = { parts: [], left: limit, seen: 0 }
   const whole = plain(v, out)
-  return { text: out.parts.join(''), whole }
+  return { text: out.parts.join(''), whole, seen: out.seen }
 }

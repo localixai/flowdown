@@ -17,7 +17,7 @@ const keyword = words({ keyword: KEYWORDS, literal: 'true false' })
 
 /** Where a command's name stands: a line's start, after a prompt, an operator or a keyword. */
 const COMMAND_PLACE =
-  '(?<=(?:^[ \\t]*(?:\\$[ \\t]+)?|^[ \\t]*[^ \\t()]+\\)[ \\t]*|[|&;(`!][ \\t]*|\\$\\([ \\t]*|\\b(?:then|do|else|time|sudo|exec|xargs|env)[ \\t]+)(?:[A-Za-z_]\\w*=[^ \\t]*[ \\t]+)*)'
+  '(?=\\S)(?<=(?:^[ \\t]*(?:\\$[ \\t]+)?|^[ \\t]*[^ \\t()]+\\)[ \\t]*|[|&;(`!][ \\t]*|\\$\\([ \\t]*|\\b(?:then|do|else|time|sudo|exec|xargs|env)[ \\t]+)(?:[A-Za-z_]\\w*=[^ \\t]*[ \\t]+)*)'
 
 /** A command's name is drawn as a call is, as an editor draws it: `git`, `bun`, `echo`. */
 export const COMMAND = 'title function_'
@@ -45,9 +45,9 @@ const code: Rule[] = [
   BACKTICK,
   VARIABLE,
   // A case's pattern, `Darwin)`, is a pattern, not a command.
-  { match: /(?<=^[ \t]*)[^\s()|;&]+(?=\))/ },
-  { match: /(?<=\bfunction[ \t]+)[\w.:-]+/, scope: 'title function_' },
-  { match: /(?<=^[ \t]*)[\w.:-]+(?=[ \t]*\(\)[ \t]*\{?)/, scope: 'title function_' },
+  { match: /(?=\S)(?<=^[ \t]*)[^\s()|;&]+(?=\))/ },
+  { match: /(?=\S)(?<=\bfunction[ \t]+)[\w.:-]+/, scope: 'title function_' },
+  { match: /(?=\S)(?<=^[ \t]*)[\w.:-]+(?=[ \t]*\(\)[ \t]*\{?)/, scope: 'title function_' },
   {
     match: new RegExp(
       // Not a keyword or an assignment.
@@ -116,7 +116,7 @@ export const shellSession: Grammar = {
     command: {
       rules: [
         {
-          match: /(?<=^\S*[$#%❯][ \t]+(?:[A-Za-z_]\w*=[^ \t]*[ \t]+)*)[A-Za-z_./~][\w./+-]*/,
+          match: /(?=\S)(?<=^\S*[$#%❯][ \t]+(?:[A-Za-z_]\w*=[^ \t]*[ \t]+)*)[A-Za-z_./~][\w./+-]*/,
           scope: COMMAND,
         },
         ...code,

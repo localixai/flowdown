@@ -16,12 +16,13 @@ import {
 import { createListReader } from '../document/list'
 import { createQuoteReader } from '../document/quote'
 import { TABLE_ROWS, tableRows } from '../document/table'
+import { readsComponents } from '../engine/component'
 import { parse } from '../engine'
 import type { Extension, Node, References } from '../engine/types'
 import { defaultUrlTransform, type UrlTransform } from '../engine/url'
 import type { Factory, Props } from './factory'
 import { mergeLabels, type LabelOverrides, type MarkdownLabels } from './labels'
-import { type KeptNode, createRenderer } from './tree'
+import { type KeptNode, createRenderer, tableDirection } from './tree'
 import * as views from './views'
 import { expand, vnode, type Drawn, type DrawnElement, type VComponent, type VNode } from './vnode'
 
@@ -522,7 +523,7 @@ export function createView(options: ViewOptions = {}): View {
             bodyParts,
           ),
         )
-      return vnode.element(components.table!, null, [
+      return vnode.element(components.table!, tableDirection(rows.head), [
         tablePiece(0, rows.head, headParts),
         vnode.element('tbody', null, pieces),
       ])
@@ -553,6 +554,7 @@ export function createView(options: ViewOptions = {}): View {
       const state = doc.update(text, {
         streaming,
         math: Boolean(options.math),
+        components: readsComponents(options.extensions ?? []),
         headingIds: options.headingIds ?? false,
       })
       math = options.math && usesMath(state.blocks) ? options.math : null

@@ -7,9 +7,10 @@
  */
 import { composePrompt, answerFormatPrompt } from '../src/prompt'
 import { widgets, widgetPrompt, WIDGET_SECTIONS, type WidgetSection } from '../src/widgets'
-import { evaluate, isAction, type Value } from '../src/widgets/expr/evaluate'
+import { evaluate } from '../src/widgets/expr/evaluate'
 import { parseExpr } from '../src/widgets/expr/parse'
 import { written } from '../src/widgets/expr/show'
+import { isFn, isMadeAction, type Value } from '../src/widgets/expr/value'
 import {
   applyAction,
   actionOf,
@@ -50,8 +51,8 @@ export function encode(v: Value | undefined): Encoded {
   if (typeof v === 'boolean' || typeof v === 'string') return v
   if (typeof v === 'number') return { n: numberText(v) }
   if (Array.isArray(v)) return v.map(encode)
-  if ('fn' in v && v.fn === true) return { fn: true }
-  if (isAction(v)) return { action: encodeAction(v as never) }
+  if (isFn(v)) return { fn: true }
+  if (isMadeAction(v)) return { action: encodeAction(v as never) }
   return { rec: Object.entries(v).map(([key, item]) => [key, encode(item)]) }
 }
 

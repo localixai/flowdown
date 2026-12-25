@@ -2,7 +2,7 @@
 //! run with the nearest opening one it can close, by the rules of the CommonMark specification.
 
 use super::Inline;
-use crate::scan::{char_at, char_before, is_punct, is_whitespace};
+use crate::scan::{CLOSING, OPENING, char_at, char_before, is_punct, is_unspaced, is_whitespace};
 use crate::tree::{Kind, NONE, Span};
 
 /// No delimiter: the bottom of the stack, the end of its list.
@@ -22,12 +22,13 @@ pub(super) struct Delim {
 }
 
 /// Where the lowest opener a closer of this kind may still match is kept: a slot for each mark,
-/// whether the closer can also open, and its length modulo 3.
+/// whether the closer can also open, and its length modulo 3; for a tilde, its length.
 fn slot(delim: &Delim) -> usize {
     let base = match delim.mark {
         b'_' => 0,
         b'*' => 6,
-        _ => return 12,
+        // One tilde closes one, and two close two.
+        _ => return 11 + delim.first,
     };
     base + usize::from(delim.opens) * 3 + delim.first % 3
 }
@@ -49,9 +50,13 @@ impl Inline<'_, '_, '_> {
         let after = char_at(self.bytes, end).unwrap_or('\n');
         let (space_before, space_after) = (is_whitespace(before), is_whitespace(after));
         let (punct_before, punct_after) = (is_punct(before), is_punct(after));
-        let left = !space_after && (!punct_after || space_before || punct_before);
-        let right = !space_before && (!punct_before || space_after || punct_after);
-        let (opens, closes) = if mark == b'_' {
+        // `_` inside a word is a character of the word, and one `~` the sign of a range (`10~20`).
+        let word = mark == b'_' || (mark == b'~' && count == 1);
+        let parted_before = punct_before || (!word && is_unspaced(before, after, CLOSING));
+        let parted_after = punct_after || (!word && is_unspaced(after, before, OPENING));
+        let left = !space_after && (!punct_after || space_before || parted_before);
+        let right = !space_before && (!punct_before || space_after || parted_after);
+        let (opens, closes) = if word {
             (
                 left && (!right || punct_before),
                 right && (!left || punct_after),
@@ -124,7 +129,7 @@ impl Inline<'_, '_, '_> {
 
     /// The delimiters above `bottom` matched into emphasis, and taken off the stack.
     pub(super) fn process(&mut self, bottom: usize) {
-        let mut lowest = [bottom; 13];
+        let mut lowest = [bottom; 14];
         let mut closer = if bottom == NO { 0 } else { bottom + 1 };
         if closer >= self.stacks.delims.len() {
             closer = NO;

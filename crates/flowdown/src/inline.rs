@@ -105,7 +105,11 @@ impl Inline<'_, '_, '_> {
             let next = self.bytes.get(at + 1);
             match self.bytes[at] {
                 b'\n' => self.newline(),
-                b'\\' => self.backslash(),
+                b'\\' => {
+                    if next != Some(&b'(') || !self.bracketed() {
+                        self.backslash();
+                    }
+                }
                 b'`' => self.code(),
                 b'$' => self.math(),
                 mark @ (b'*' | b'_' | b'~') => self.delims(mark),

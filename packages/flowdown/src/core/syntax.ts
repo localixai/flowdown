@@ -1,14 +1,26 @@
+import { bracketEnd, readsAsProse } from '../engine/formula'
 import { inlineMathClose, isLiteralDollar } from './dollars'
 import { opensInlineMath } from './math-delimiters'
 import { isEscaped, markdownProseWithoutCode } from './prose'
 
 /**
  * Whether the prose holds a formula, so KaTeX is worth loading: a `$$…$$` pair, or a single-dollar
- * pair by the parser's rule (`math-delimiters.ts`). Prices, shell variables and code do not count.
+ * pair by the parser's rule (`math-delimiters.ts`), or `\(…\)` and `\[…\]` by theirs
+ * (`engine/formula.ts`). Prices, shell variables and code do not count.
  */
 export function hasMathSyntax(markdown: string): boolean {
-  if (!markdown.includes('$')) return false
+  if (!/\$|\\[([]/.test(markdown)) return false
   const text = markdownProseWithoutCode(markdown)
+
+  // Asked loosely, a word in brackets (`\[1\]`) aside: the stage it loads reads each exactly. A
+  // `\[` is looked for in code too, since a display formula ends the text a code span could be in.
+  for (const { 0: open, index } of markdown.matchAll(/\\[([]/g)) {
+    const inline = open === '\\('
+    const end = bracketEnd(markdown, index + 2, inline ? ')' : ']')
+    const inner = markdown.slice(index + 2, end)
+    if (end === -1 || readsAsProse(inner)) continue
+    if (inline ? text[index] === '\\' : !/^[^\W_]+$/.test(inner)) return true
+  }
 
   for (let index = text.indexOf('$'); index !== -1; index = text.indexOf('$', index + 1)) {
     if (isEscaped(text, index)) continue

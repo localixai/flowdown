@@ -13,12 +13,12 @@ says how documents are made, normalized, minimized and grouped, and holds the ve
 - markdown-it 15 (`html: true`) is shown as a third reading. It has tables but no task lists and
   no bare links as set up, so it settles CommonMark questions only.
 
-- **date:** 2026-11-16T00:13:50.607Z
-- **commit:** 82bae70 (with uncommitted changes under packages/flowdown/src)
+- **date:** 2026-12-24T11:23:31.450Z
+- **commit:** 42ab2f5 (with uncommitted changes under packages/flowdown/src)
 - **cpu:** Apple M5, 10 cores, darwin 25.6.0
-- **runtime:** bun 1.4.4
+- **runtime:** bun 1.4.5
 - **documents:** 50000, 12.5 MB, seed 1
-- **time:** 93.2 s, minimizing included
+- **time:** 130.6 s, minimizing included
 - **differ:** 18269 (36.5%), in 117 classes and 19 families; 0 families not judged; 0 crashed
 
 ## How a difference is named
@@ -47,7 +47,7 @@ the commonest judged causes are defused. Families gather classes of one cause.
 | line endings only | 283 | flowdown |
 | code span across an indented line | 173 | unsettled |
 | text after raw HTML, in documents with more than one cause | 166 | mixed |
-| table where a list item or paragraph comes first | 78 | micromark |
+| table whose header line is indented four | 78 | flowdown |
 | link reference definition in a list item | 73 | mixed |
 | task marker with nothing after it | 11 | unsettled |
 | rare ablations | 5 | mixed |
@@ -351,11 +351,11 @@ flowdown, micromark, markdown-it (normalized):
 "<ol><li>ß&lt;?p\nhttp://a.b/<em>x</em><span>\n=</li></ol>"
 ```
 
-### table where a list item or paragraph comes first
+### table whose header line is indented four
 
-78 documents. **Follows the spec:** micromark.
+78 documents. **Follows the spec:** flowdown.
 
-flowdown bug. (1) `a | b\n- | -`: the second line is a list item (`- ` then text), and cmark-gfm tries an extension's block (the table) only after every core block start, so the list item wins; the engine tries the table delimiter row first, in `startBlock` (engine/blocks.ts, the `container.type === "paragraph"` branch before the list-marker branch). (2) `|\n-|`: a header of a lone pipe has no cell, so it cannot match one delimiter cell; `splitRow` counts one empty cell for it (the `line === ""` case). micromark and markdown-it agree.
+A header row indented four or more under a line of its paragraph (`a\n    b | c\n-|-`). It cannot be indented code, which does not interrupt a paragraph, and a paragraph drops the indent of its lines (CommonMark 4.8), so GitHub's parser reads the header without it and makes a table: comrak 0.44, a port of cmark-gfm, does too. micromark and markdown-it keep a paragraph.
 
 Classes: `table, among others` (40), `table` (34), `li: <table> | text` (4).
 

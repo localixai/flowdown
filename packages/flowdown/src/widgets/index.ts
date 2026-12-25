@@ -35,7 +35,8 @@ export {
   type WidgetKind,
   type WidgetSpec,
 } from './catalog'
-export { evaluate, isAction, show, type Action, type Scope, type Value } from './expr/evaluate'
+export { evaluate, show } from './expr/evaluate'
+export { isAction, type Action, type Scope, type Value } from './expr/value'
 export { ExprError, parseExpr, type Expr } from './expr/parse'
 export type { WidgetEvent, WidgetHost, WidgetPolicy, WidgetVerdict } from './host'
 export { PRIMITIVES } from './primitives'

@@ -11,6 +11,13 @@
 /** Past this many characters a fence is code: a schematic is one or two kilobytes. */
 export const PICTURE_MAX_SOURCE = 16 * 1024
 
+/**
+ * Past this many drawings of a `<use>`, a mask or a clip path a fence is code. Each draws another
+ * element again, so one inside another multiplies: six levels of ten are a million drawings, from
+ * two kilobytes, and hold the page.
+ */
+const MAX_REDRAWN = 100
+
 /** A picture's size in CSS pixels, from its `width`, `height` and `viewBox`. */
 export interface PictureSize {
   width: number
@@ -63,7 +70,7 @@ const THEME = {
 const CLOSING = /\n {0,3}(?:`+|~+)$/
 
 const LOCAL = /^#[\w.:-]+$/
-const LOCAL_URL = /url\(\s*(['"]?)#[\w.:-]+\1\s*\)/gi
+const LOCAL_URL = /url\(\s*(['"]?)#([\w.:-]+)\1\s*\)/gi
 /**
  * The references XML has without a DTD: its five names and character numbers. Any other name
  * (`&deg;`) means nothing in an SVG, which a browser refuses whole; here it stays text.
@@ -139,6 +146,9 @@ export function readPicture(
   const source = fence.replace(CLOSING, '')
   /** The names of the tags open, the root first. */
   const open: string[] = []
+  /** The `id` of each, and what is drawn again within which of them (`''` is the whole picture). */
+  const ids: (string | undefined)[] = []
+  const redrawn: Redrawn[] = []
   /** How deep inside an element that is dropped (with all it holds) the text is; 0 outside. */
   let dropped = 0
   let size: PictureSize = { width: 160, height: 120 }
@@ -195,6 +205,8 @@ export function readPicture(
     else {
       out += openTag(name, read, root ? size : null)
       if (root) out += themeStyle(read, theme)
+      const within = new Set(['', ...ids.slice(0, open.length), read.get('id')])
+      for (const target of redrawnBy(name, read)) redrawn.push({ within, target })
       inTitle = name === 'title' && open.length === 1 && title === ''
     }
     if (selfClosing) {
@@ -203,8 +215,10 @@ export function readPicture(
       if (root) break
       continue
     }
+    ids[open.length] = read.get('id')
     open.push(name)
   }
+  if (drawings(redrawn) > MAX_REDRAWN) return null
   // After the root only space and comments.
   if (
     source
@@ -216,10 +230,40 @@ export function readPicture(
   return { done: true, svg: out, title: title.trim(), ...size }
 }
 
+const targetOf = (attributes: ReadonlyMap<string, string>) =>
+  (attributes.get('href') ?? attributes.get('xlink:href') ?? '').trim()
+
 /** `<use>` draws another element of the picture, never a file: kept only with a local `href`. */
 const keepUse = (name: string, attributes: ReadonlyMap<string, string>) =>
-  name !== 'use' ||
-  LOCAL.test((attributes.get('href') ?? attributes.get('xlink:href') ?? '').trim())
+  name !== 'use' || LOCAL.test(targetOf(attributes))
+
+/** The ids an element draws again: a `<use>`'s, and those of its masks and its clip path. */
+function redrawnBy(name: string, attributes: ReadonlyMap<string, string>): string[] {
+  const targets = name === 'use' ? [targetOf(attributes).slice(1)] : []
+  for (const key of ['mask', 'clip-path'])
+    for (const [, , id] of (attributes.get(key) ?? '').matchAll(LOCAL_URL)) targets.push(id!)
+  return targets
+}
+
+/** The `id` of an element drawn again, and the ids of all that stand round the place it is drawn. */
+interface Redrawn {
+  within: ReadonlySet<string | undefined>
+  target: string
+}
+
+/** How many times the picture draws an element again, all levels multiplied out; a loop has no end. */
+function drawings(redrawn: readonly Redrawn[], id = '', counted = new Map<string, number>()) {
+  let sum = counted.get(id)
+  if (sum === undefined) {
+    // What is met again while it is being counted draws itself.
+    counted.set(id, Infinity)
+    sum = 0
+    for (const { within, target } of redrawn)
+      if (within.has(id)) sum += 1 + drawings(redrawn, target, counted)
+    counted.set(id, sum)
+  }
+  return sum
+}
 
 /** An element's tag as the picture writes it: only the attributes it keeps. */
 function openTag(name: string, attributes: ReadonlyMap<string, string>, root: PictureSize | null) {

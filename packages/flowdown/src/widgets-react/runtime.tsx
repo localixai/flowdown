@@ -10,6 +10,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -17,7 +18,8 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { Action, Scope, Value } from '../widgets/expr/evaluate'
+import { ReplyFuel } from '../widgets/expr/budget'
+import { restored, type Action, type Scope, type Value } from '../widgets/expr/value'
 import { press, type WidgetHost } from '../widgets/host'
 import {
   actionOf,
@@ -38,6 +40,8 @@ interface Store {
   declared: Declarations
   run: (action: Action) => void
   items: ItemBudget
+  /** Not given outside a provider: no frame starts there. */
+  fuel?: ReplyFuel
 }
 
 const inert: Store = {
@@ -61,12 +65,13 @@ export interface WidgetsProviderProps extends WidgetHost {
 
 export function WidgetsProvider({ children, state, ...host }: WidgetsProviderProps) {
   const [declared] = useState<Declarations>(createDeclarations)
-  // A frame of the reply starts here: its `{#each}` blocks share one count of items.
+  // A frame of the reply starts here: its `{#each}` blocks share one count of items, and its
+  // expressions what they may spend.
   const [items] = useState(() => new ItemBudget())
+  const [fuel] = useState(() => new ReplyFuel())
   items.reset()
-  const [values, setValues] = useState<ReadonlyMap<string, Value>>(
-    () => new Map(Object.entries(state ?? {})),
-  )
+  fuel.reset()
+  const [values, setValues] = useState<ReadonlyMap<string, Value>>(() => restored(state))
   // What a press reads: the values as the last press left them, and the host as last drawn.
   const current = useRef(values)
   const hostRef = useRef(host)
@@ -83,8 +88,8 @@ export function WidgetsProvider({ children, state, ...host }: WidgetsProviderPro
     [declared],
   )
   const store = useMemo<Store>(
-    () => ({ values, declared, run, items }),
-    [values, declared, run, items],
+    () => ({ values, declared, run, items, fuel }),
+    [values, declared, run, items, fuel],
   )
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>
 }
@@ -93,7 +98,15 @@ export function WidgetsProvider({ children, state, ...host }: WidgetsProviderPro
 export function useScope(): Scope {
   const store = useContext(StoreContext)
   const local = useContext(LocalContext)
-  return useMemo(() => scopeOf(store.values, store.declared, local), [store, local])
+  const { fuel } = store
+  // What this component's expressions spend is its own: drawn again it starts anew, gone it frees it.
+  const id = useId()
+  fuel?.forget(id)
+  useEffect(() => () => fuel?.forget(id), [fuel, id])
+  return useMemo(
+    () => scopeOf(store.values, store.declared, local, undefined, fuel?.meter(id)),
+    [store, local, fuel, id],
+  )
 }
 
 /** A component's attributes with their expressions computed. */

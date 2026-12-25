@@ -156,6 +156,56 @@ describe('what a picture never keeps', () => {
   })
 })
 
+describe('how much a picture may ask for', () => {
+  const uses = (count: number, id: string) => `<use href="#${id}"/>`.repeat(count)
+
+  test('copies of copies are code: ten of ten of ten asks for a thousand shapes', () => {
+    const groups = `<g id="a"><rect width="1"/></g><g id="b">${uses(10, 'a')}</g>`
+    expect(read(`<svg>${groups}<g id="c">${uses(10, 'b')}</g></svg>`)).toBeNull()
+    // Wherever the copied group stands, and however deep in it the copy is.
+    expect(read(`<svg>${uses(10, 'b')}<g id="b"><g>${uses(10, 'a')}</g></g></svg>`)).toBeNull()
+    expect(read(`<svg id="s">${uses(1, 's')}</svg>`)).toBeNull()
+  })
+
+  test('a marker used again and again is a picture, up to a hundred times', () => {
+    const marker = '<defs><g id="m"><circle r="2"/></g></defs>'
+    const picture = (count: number) => `<svg>${marker}<g id="legend">${uses(count, 'm')}</g></svg>`
+    expect(read(picture(100))?.done).toBe(true)
+    expect(read(picture(101))).toBeNull()
+  })
+
+  /** Six levels, each element of one drawn through the whole level before it. */
+  const levels = (level: (i: number) => string) =>
+    Array.from({ length: 6 }, (_, i) => level(i + 1)).join('')
+  const shape = '<rect width="190" height="190"/>'
+
+  test.each([
+    ['mask', 'mask'],
+    ['clipPath', 'clip-path'],
+  ])('a <%s> of shapes that carry one multiplies as copies do', (tag, attribute) => {
+    const carried = (i: number) => `<rect width="9" ${attribute}="url( '#m${i}' )"/>`
+    const nested = levels((i) => `<${tag} id="m${i}">${carried(i - 1).repeat(10)}</${tag}>`)
+    expect(read(`<svg><${tag} id="m0">${shape}</${tag}>${nested}${carried(6)}</svg>`)).toBeNull()
+    expect(read(`<svg><${tag} id="m0">${carried(0)}</${tag}></svg>`)).toBeNull()
+  })
+
+  test('copies behind a mask are counted too, and every layer of a mask', () => {
+    const masked = (i: number, url: string) =>
+      `<mask id="m${i}">${uses(10, `g${i - 1}`)}</mask><g id="g${i}"><rect mask="${url}"/></g>`
+    const hidden = levels((i) => masked(i, `url(#m${i})`))
+    expect(read(`<svg><g id="g0">${shape}</g>${hidden}${uses(1, 'g6')}</svg>`)).toBeNull()
+    const layers = Array.from({ length: 101 }, () => 'url(#m)').join()
+    expect(read(`<svg><mask id="m">${shape}</mask><rect mask="${layers}"/></svg>`)).toBeNull()
+  })
+
+  test('a few levels that stay under a hundred drawings are a picture', () => {
+    const clip = `<clipPath id="c">${shape}</clipPath>`
+    const wheel = '<g id="wheel"><circle r="9" clip-path="url(#c)"/></g>'
+    const cart = `<g id="cart">${uses(2, 'wheel')}</g>`
+    expect(read(`<svg>${clip}${wheel}${cart}${uses(5, 'cart')}</svg>`)?.done).toBe(true)
+  })
+})
+
 describe('a picture still being written', () => {
   test('every beginning of a picture is one not finished, sized once its root tag is whole', () => {
     for (let end = 0; end < SAMPLE.length; end++) {

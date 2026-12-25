@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pictureSize } from './picture-size.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const server = fileURLToPath(new URL('../dist-ssr/', import.meta.url));
@@ -43,11 +44,22 @@ const missing = [...ssr.REPO_FILES].filter((path) => !existsSync(repo + path));
 if (missing.length > 0) {
   throw new Error(`The docs link to files the repository does not have:\n  ${missing.join('\n  ')}`);
 }
+// Each picture of the docs with its own sides, so the text under it stays where it is when it loads.
+const sides = new Map();
+for (const image of ssr.IMAGES) {
+  // A video takes the sides of its still.
+  if (!image.endsWith('.mp4')) sides.set(`${ssr.BASE}/${image}`, pictureSize(await readFile(repo + image), image));
+}
+const sized = (text) =>
+  text.replace(/<(?:img [^>]*?src|video [^>]*?poster)="([^"]+)"/g, (tag, src) => {
+    const side = sides.get(src);
+    return side ? `${tag} width="${side.width}" height="${side.height}" style="--ratio:${side.width} / ${side.height}"` : tag;
+  });
 const template = await readFile(`${dist}docs.html`, 'utf8');
 for (const route of [...ssr.DOCS_ROUTES, ...ssr.SOLO_ROUTES]) {
   const file = `${dist}${route.slice(1)}.html`;
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, ssr.renderDocsPage(route, template));
+  await writeFile(file, sized(ssr.renderDocsPage(route, template)));
 }
 await writeFile(`${dist}${ssr.SEARCH_INDEX.slice(1)}`, ssr.searchIndex());
 for (const { file, text } of ssr.markdownPages()) await writeFile(dist + file, text);

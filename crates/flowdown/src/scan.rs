@@ -50,6 +50,15 @@ pub(crate) fn is_whitespace(ch: char) -> bool {
     matches!(ch, '\t' | '\n' | '\x0c' | '\r') || (ch.is_whitespace() && !ch.is_control())
 }
 
+/// Whether `ch` is a full-width or CJK punctuation mark, the full-width space, or one from `—` to
+/// `…`, the curly quotes among them, which Chinese and Japanese write too: a sentence there goes on
+/// with one right after an address. The npm package's `reBareLink` has the same marks.
+pub(crate) const fn is_wide_mark(ch: char) -> bool {
+    matches!(ch, '\u{2014}'..='\u{2026}' | '\u{3000}'..='\u{3003}'
+        | '\u{3008}'..='\u{3011}' | '\u{3014}'..='\u{301f}' | '\u{ff01}'..='\u{ff0f}'
+        | '\u{ff1a}'..='\u{ff20}' | '\u{ff3b}'..='\u{ff40}' | '\u{ff5b}'..='\u{ff65}')
+}
+
 /// The character that ends right before `at`.
 pub(crate) fn char_before(text: &[u8], at: usize) -> Option<char> {
     let mut start = at.checked_sub(1)?;
@@ -86,6 +95,19 @@ pub(crate) fn trimmed(text: &[u8], mut start: usize, mut end: usize) -> (usize, 
     }
     (start, end)
 }
+
+/// Whether `outer`, a letter of Chinese, Japanese or Korean, parts a phrase as a space does where the
+/// phrase begins or ends with the mark `inner`: these languages put no space around a bold phrase.
+/// Not at a mark of `never`: one no phrase begins with (`CLOSING`), or none ends with (`OPENING`).
+pub(crate) fn is_unspaced(outer: char, inner: char, never: &str) -> bool {
+    matches!(outer, '\u{1100}'..='\u{11ff}' | '\u{3005}'..='\u{9fff}' | '\u{ac00}'..='\u{d7ff}'
+        | '\u{f900}'..='\u{faff}' | '\u{ff66}'..='\u{ffdc}' | '\u{20000}'..='\u{3ffff}')
+        && !never.contains(inner)
+}
+/// Closing brackets, quotes and marks of a sentence, and opening ones: the npm package's
+/// `flanking.ts` has the same.
+pub(crate) const CLOSING: &str = ")]},:;!?’”»…、。，．：；！？）］｝〉》」』】〕〗〙〛｠｣";
+pub(crate) const OPENING: &str = "([{‘“«（［｛〈《「『【〔〖〘〚｟｢";
 
 const ONES: u64 = 0x0101_0101_0101_0101;
 const TOPS: u64 = ONES << 7;
@@ -172,17 +194,6 @@ pub(crate) fn line_end_and(text: &[u8], from: usize, byte: u8) -> (Option<usize>
         Some(at) if text[at] == byte => (line_end(text, at + 1), Some(at)),
         end => (end, None),
     }
-}
-
-/// Where the run of bytes from `from` that are neither blank nor a `<` ends: a bare address.
-pub(crate) fn unbroken(text: &[u8], from: usize) -> usize {
-    const OPEN: u64 = ONES * 0x3c;
-    // Marks every byte below 0x21, the blanks among them, and every `<`.
-    let marks = |word: u64| {
-        let differs = word ^ OPEN;
-        (word.wrapping_sub(ONES * 0x21) & !word | differs.wrapping_sub(ONES) & !differs) & TOPS
-    };
-    first(text, from, marks, |byte| is_blank(byte) || byte == b'<').unwrap_or(text.len())
 }
 
 /// What the inline pass reads beyond CommonMark, so the bytes it stops at.

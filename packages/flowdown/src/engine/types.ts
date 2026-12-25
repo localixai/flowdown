@@ -127,6 +127,18 @@ export interface InlineRule {
   parse: (state: InlineState) => boolean
 }
 
+/**
+ * Reads a display formula written `\[ … \]`: `at` is where its `\[` stands in `input`, `lineStart`
+ * where that line starts, and `offset` how much of the line the quotes and items that hold it take.
+ * The formula and where it ends, after its `\]`; null when the bracket is text.
+ */
+export type DisplayRule = (
+  input: string,
+  lineStart: number,
+  offset: number,
+  at: number,
+) => { value: string; end: number } | null
+
 /** A fenced block an extension draws its own way: ```` ```tree ````, ```` ```mermaid ````. */
 export type FenceRule = (node: Node) => Node | null | undefined
 
@@ -140,6 +152,8 @@ export interface Extension {
   inline?: InlineRule[]
   /** Reads a `$$` line as the fence of a display formula: a `math` node with the lines between. */
   mathFences?: boolean
+  /** Reads a line that opens with `\[` as a display formula: a `math` node. */
+  display?: DisplayRule
   /** Fenced blocks by language: the rule gets the `code` node and returns what replaces it. */
   fences?: Record<string, FenceRule>
   /**

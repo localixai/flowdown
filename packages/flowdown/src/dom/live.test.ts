@@ -323,6 +323,23 @@ describe('the page itself', () => {
 })
 
 describe('<flow-down>', () => {
+  test('keeps the text it was given before it was defined', () => {
+    defineMarkdownElement()
+    const element = document.createElement('flow-down') as MarkdownElement
+    // Set before the class was there, each is a property of the element's own, which the upgrade
+    // leaves over the class's accessor.
+    for (const [key, value] of Object.entries({ markdown: 'Now **arriving', streaming: true }))
+      Object.defineProperty(element, key, { value, configurable: true, writable: true })
+    document.body.append(element)
+    expect(element.querySelector('strong')!.textContent).toBe('arriving')
+    expect(element.hasAttribute('streaming')).toBe(true)
+
+    element.markdown = '# Done'
+    element.streaming = false
+    expect(element.querySelector('h1')!.textContent).toBe('Done')
+    expect(element.hasAttribute('streaming')).toBe(false)
+  })
+
   test('shows the text written inside it, then the text it is given', () => {
     defineMarkdownElement()
     defineMarkdownElement()

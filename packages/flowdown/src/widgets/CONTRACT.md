@@ -85,6 +85,13 @@ under "Widgets".
 
 - An expression throws `ExprError` (never another error) when it runs out of fuel, nests too
   deep, or makes a text over 100,000 characters or a list over 10,000 items.
+- Its fuel, and the 200 steps it may have inside one another, are shared by everything it reaches:
+  the `<let>`s it names, the functions it calls. A value it makes nests at most 64 deep and holds
+  at most 200,000 values, 64 characters of text counted as one. The Rust crate has the same limits.
+- The expressions of a reply spend at most twenty times that fuel in a frame, a drawing of the
+  whole reply; past it each has no value.
+- An action is what an action expression made, or what a host restored with the reply's state. A
+  record the reply writes is never one, whatever its keys.
 - `{#each}` draws at most 1,000 items, and a reply at most 10,000 in all, nested or not.
 - No expression reaches a global, a constructor or a prototype.
 

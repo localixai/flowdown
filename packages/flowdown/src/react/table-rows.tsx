@@ -4,6 +4,7 @@ import type { References } from '../engine/types'
 import { draw, type BlockOptions } from './draw'
 
 import { TABLE_ROWS } from '../document/table'
+import { tableDirection } from '../render/tree'
 
 export { tableRows } from '../document/table'
 
@@ -77,7 +78,7 @@ export function TableRows({
     )
   return createElement(
     options.components.table as never,
-    null,
+    tableDirection(head),
     <Piece source={head} options={headParts} refs={refs} />,
     <tbody>{pieces}</tbody>,
   )

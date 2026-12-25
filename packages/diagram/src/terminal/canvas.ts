@@ -8,7 +8,7 @@
  * wider than the grid, whatever is written over what.
  */
 import { merged, PLAIN, type Line, type Span, type Style } from '../style'
-import { charWidth } from '../width'
+import { charWidth, glyphs } from '../width'
 
 export const UP = 1
 export const RIGHT = 2
@@ -99,7 +99,7 @@ export class Canvas {
     if (y < 0 || y >= this.height) return
     let column = x
     let last = -1
-    for (const char of text) {
+    for (const char of glyphs(text)) {
       const own = charWidth(char)
       if (own === 0) {
         // A mark sits on the character before it, in that character's cell.

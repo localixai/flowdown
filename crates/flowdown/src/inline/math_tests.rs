@@ -38,6 +38,23 @@ fn a_formula_between_single_dollars_is_its_latex() {
     assert_eq!(formulas("$AB = CD$"), ["AB = CD"]);
 }
 
+/// The npm package reads the same texts (`core/dollars.test.tsx`).
+#[test]
+fn an_address_in_angle_brackets_keeps_its_dollar() {
+    for (address, dest) in [
+        (
+            "https://a.b/users?$filter=name",
+            "https://a.b/users?$filter=name",
+        ),
+        ("a$b@c.d", "mailto:a$b@c.d"),
+    ] {
+        assert_eq!(
+            read(&format!("See <{address}>, for $5.")),
+            format!("See <a href=\"{dest}\">{address}</a>, for $5.")
+        );
+    }
+}
+
 #[test]
 fn nothing_inside_a_formula_is_markdown() {
     assert_eq!(formulas("$a*b* `c` [d](e)$"), ["a*b* `c` [d](e)"]);

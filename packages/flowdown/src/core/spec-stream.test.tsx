@@ -25,7 +25,9 @@ const sameIds = (markup: string) => markup.replace(/_R_[0-9a-z]+_/g, '_R_')
 
 /** The document as ONE parse draws it: the reference a block-by-block render must match. */
 function whole(markdown: string, { streaming = false, withMath = false, headingIds = false } = {}) {
-  const healed = streaming ? closePartialMarkdown(markdown) : markdown
+  const healed = streaming
+    ? closePartialMarkdown(markdown, { math: withMath, components: false })
+    : markdown
   const source = withMath ? escapeLiteralDollars(healed) : healed
   return sameIds(
     renderToStaticMarkup(

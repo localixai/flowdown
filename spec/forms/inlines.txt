@@ -1,0 +1,286 @@
+---
+title: Where flowdown reads past the specifications
+...
+
+# Where flowdown reads past the specifications
+
+The few places where flowdown reads text past CommonMark's and GitHub's rules, since a reply means
+something else by the same characters. Both of flowdown's parsers are held to it, and every example
+of the two specifications still reads as they say.
+
+## A single tilde inside a word
+
+One `~` between two letters or digits is a character of the word, as `_` is: it is the sign of a
+range in Chinese, Japanese and Korean, and of "about" everywhere.
+
+```````````````````````````````` example strikethrough
+from 10~20 to 30~40
+.
+<p>from 10~20 to 30~40</p>
+````````````````````````````````
+
+```````````````````````````````` example strikethrough
+价格 10~20元，30~40元
+.
+<p>价格 10~20元，30~40元</p>
+````````````````````````````````
+
+```````````````````````````````` example strikethrough
+월 3~5회, 주 2~3회
+.
+<p>월 3~5회, 주 2~3회</p>
+````````````````````````````````
+
+It neither opens nor closes there, and strikes at the edge of a word.
+
+```````````````````````````````` example strikethrough
+~Hi~ and a~b~ and ~c~d
+.
+<p><del>Hi</del> and a~b~ and ~c~d</p>
+````````````````````````````````
+
+```````````````````````````````` example strikethrough
+(~old~), **~older~**
+.
+<p>(<del>old</del>), <strong><del>older</del></strong></p>
+````````````````````````````````
+
+Two tildes strike inside a word as well.
+
+```````````````````````````````` example strikethrough
+这~~删~~了 but 这~不~了
+.
+<p>这<del>删</del>了 but 这~不~了</p>
+````````````````````````````````
+
+One tilde that closes nothing does not keep two from closing.
+
+```````````````````````````````` example strikethrough
+~~a b~ c~~
+.
+<p><del>a b~ c</del></p>
+````````````````````````````````
+
+## Emphasis beside Chinese, Japanese and Korean
+
+These languages put no space around a bold phrase, so by the specification's rule a phrase that ends
+or begins with a mark kept its asterisks. Beside `*`, `**` and `~~`, a Chinese, Japanese or Korean
+letter on the outer side counts as a space does where the inner side is a mark.
+
+```````````````````````````````` example emphasis
+这是**重点：**内容
+.
+<p>这是<strong>重点：</strong>内容</p>
+````````````````````````````````
+
+```````````````````````````````` example emphasis
+これは**「太字」**です。
+.
+<p>これは<strong>「太字」</strong>です。</p>
+````````````````````````````````
+
+```````````````````````````````` example emphasis
+**API(接口)**是
+.
+<p><strong>API(接口)</strong>是</p>
+````````````````````````````````
+
+```````````````````````````````` example emphasis
+**100%**가 ~~50%~~가
+.
+<p><strong>100%</strong>가 <del>50%</del>가</p>
+````````````````````````````````
+
+```````````````````````````````` example emphasis
+函数**`parse()`**的*（注）*说
+.
+<p>函数<strong><code>parse()</code></strong>的<em>（注）</em>说</p>
+````````````````````````````````
+
+```````````````````````````````` example emphasis
+**「一」**と**「二」**、***「三」***です
+.
+<p><strong>「一」</strong>と<strong>「二」</strong>、<em><strong>「三」</strong></em>です</p>
+````````````````````````````````
+
+Where no mark is inside, the rule is the specification's, which reads these.
+
+```````````````````````````````` example emphasis
+これは**重要**です
+.
+<p>これは<strong>重要</strong>です</p>
+````````````````````````````````
+
+A mark that closes begins no phrase, and one that opens ends none: an asterisk after a word is a
+footnote's, and emphasis inside brackets is where it was.
+
+```````````````````````````````` example emphasis
+苹果*，香蕉*，橙子*。
+.
+<p>苹果*，香蕉*，橙子*。</p>
+````````````````````````````````
+
+```````````````````````````````` example emphasis
+*（*重点*）*
+.
+<p><em>（<em>重点</em>）</em></p>
+````````````````````````````````
+
+Nothing changes beside any other letter, for `_`, nor for the single `~`.
+
+```````````````````````````````` example emphasis
+a**(b)**c 重点__：__内容 约“10”~二十，“30”~四十
+.
+<p>a**(b)**c 重点__：__内容 约“10”~二十，“30”~四十</p>
+````````````````````````````````
+
+## Formulas in LaTeX's brackets
+
+Many models write a formula between LaTeX's own brackets, `\(…\)` in a line and `\[…\]` on lines of
+its own. They are read where formulas are (the examples marked `math`), beside the dollars GitHub
+reads. A formula in a line is written without the padding at its ends.
+
+```````````````````````````````` example math
+Euler \(e^{i\pi} = -1\), and \( x \) with \(2n\) terms.
+.
+<p>Euler <span class="math">e^{i\pi} = -1</span>, and <span class="math">x</span> with <span class="math">2n</span> terms.</p>
+````````````````````````````````
+
+```````````````````````````````` example math
+\[
+x^2 + y^2
+= z^2
+\]
+.
+<div class="math">x^2 + y^2
+= z^2</div>
+````````````````````````````````
+
+`\(` and `\[` are also how Markdown writes a bracket that is only text. In a line a formula holds no
+prose, and has a sign only math writes or no word at all.
+
+```````````````````````````````` example math
+\(optional\) and \(see the foo_bar page\), \(note\_that\)
+.
+<p>(optional) and (see the foo_bar page), (note_that)</p>
+````````````````````````````````
+
+```````````````````````````````` example math
+\(\text{if even}\) and \(\frac{a}{b}\)
+.
+<p><span class="math">\text{if even}</span> and <span class="math">\frac{a}{b}</span></p>
+````````````````````````````````
+
+A display formula opens a line and closes one. Written on one line, or with text beside its `\[`, it
+has a sign only math writes; with its `\[` alone on a line it needs none. Prose it never is.
+
+```````````````````````````````` example math
+\[ x^2 = 1 \]
+
+\[1\]
+
+\[x\] a task
+
+so \[ x^2 \]
+.
+<div class="math">x^2 = 1</div>
+<p>[1]</p>
+<p>[x] a task</p>
+<p>so [ x^2 ]</p>
+````````````````````````````````
+
+```````````````````````````````` example math
+\[
+42
+\]
+
+\[
+only some words
+\]
+.
+<div class="math">42</div>
+<p>[
+only some words
+]</p>
+````````````````````````````````
+
+Its lines are LaTeX, not Markdown: `=` underlines no heading, `-` starts no list, `\\[2pt]` opens
+nothing. It interrupts a paragraph.
+
+```````````````````````````````` example math
+so
+\[
+a
+=
+- b \\[2pt]
++ c
+\]
+then
+.
+<p>so</p>
+<div class="math">a
+=
+- b \\[2pt]
++ c</div>
+<p>then</p>
+````````````````````````````````
+
+It stands in a quote or an item, every line of it inside.
+
+```````````````````````````````` example math
+> \[
+> x
+> \]
+
+- one:
+  \[
+  y
+  \]
+.
+<blockquote>
+<div class="math">x</div>
+</blockquote>
+<ul>
+<li>one:
+<div class="math">y</div>
+</li>
+</ul>
+````````````````````````````````
+
+```````````````````````````````` example math
+> \[
+x
+\]
+.
+<blockquote>
+<p>[
+x
+]</p>
+</blockquote>
+````````````````````````````````
+
+No blank line is in a formula, and one that nothing closes is the escaped bracket it was.
+
+```````````````````````````````` example math
+\[
+x
+
+y
+\]
+
+and \(x
+.
+<p>[
+x</p>
+<p>y
+]</p>
+<p>and (x</p>
+````````````````````````````````
+
+Code is left as written, and an escaped backslash opens nothing.
+
+```````````````````````````````` example math
+`\(x\)` and \\(x\\)
+.
+<p><code>\(x\)</code> and \(x\)</p>
+````````````````````````````````

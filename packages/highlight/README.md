@@ -111,6 +111,9 @@ Every figure is from `bun run bench` ([bench/results/latest.md](https://github.c
 Only the language a name gives is read: a name it does not know gives `null` (or escaped text,
 from `highlightCode`). Guessing mislabels as often as it helps.
 
+A line past 5,000 characters comes back escaped, without colours, and the line after it is read from
+the state it began in.
+
 ## API
 
 | Export | What it is |

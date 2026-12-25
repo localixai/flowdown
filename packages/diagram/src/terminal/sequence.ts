@@ -16,7 +16,7 @@ import { MOST_ROWS, sequenceOutline } from './outline'
 import type { Sequence, Step, Tip } from './sequence-parse'
 import { widest, wrapLines } from './text'
 import { BOLD, CODE, DIM, PLAIN, type Line } from '../style'
-import { width } from '../width'
+import { glyphs, width } from '../width'
 
 /** Past these a diagram is written as an outline. */
 const MOST_PARTICIPANTS = 40
@@ -189,7 +189,7 @@ function heavier(line: Line, column: number): Line {
     if (column < from || column >= at) return part
     let own = from
     let text = ''
-    for (const char of part.text) {
+    for (const char of glyphs(part.text)) {
       text += own === column ? (HEAVIER[char] ?? char) : char
       own += width(char)
     }

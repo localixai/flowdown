@@ -1,15 +1,14 @@
 ---
 title: Introduction
-description:
-  A lightweight, high-performance Markdown renderer for streaming AI replies, in React and the terminal. GitHub Markdown plus steps, tabs, stats, pros
-  and cons, callouts, folded sections, sources, file trees, diagrams and math, rendered while it
-  streams.
+description: >-
+  A lightweight, high-performance Markdown renderer for streaming AI replies, in React and the
+  terminal: GitHub Markdown plus steps, tabs, diagrams and math.
 ---
 
 # Introduction
 
 A lightweight, high-performance Markdown renderer for streaming AI replies, in React and the terminal: its own parser, no
-dependencies, 40 KB gzipped, and [the fastest to stream](comparison.md) of six React renderers. It renders GitHub Markdown, plus a small dialect
+dependencies, 42 KB gzipped, and [the fastest to stream](comparison.md) of six React renderers. It renders GitHub Markdown, plus a small dialect
 of forms a model can write and a reader can scan: steps, tabs, headline figures, the case for and
 against, callouts, folded sections, sources, file trees, diagrams and math. It renders while the text is still arriving,
 without flicker or raw syntax showing.
@@ -76,7 +75,7 @@ quote line and a list. Nothing is lost by writing it.
 
 > [!STATS]
 - **1** block re-parsed per token while streaming
-- **5** forms beyond GitHub Markdown
+- **7** marked forms beyond GitHub Markdown
 - **0** dependencies: the parser is its own
 
 What sets it apart:
@@ -95,8 +94,8 @@ What sets it apart:
   [Highlighting](highlighting.md).
 - **Plain CSS.** One stylesheet on `--fd-*` custom properties, light and dark built in, no Tailwind
   required. See [Styling](styling.md).
-- **Safe by default.** Raw HTML is sanitized, unsafe URLs are dropped and diagrams run in Mermaid's
-  strict mode. See [Security](security.md).
+- **Safe by default.** Raw HTML is sanitized, unsafe URLs are dropped, and the
+  built-in diagrams are SVG with no script, handler or link in them. See [Security](security.md).
 - **Not only React.** The same package draws a reply as HTML text on a server, on a page with no
   framework, as a custom element and in a terminal. See [Other targets](targets.md). The dialect is
   also a remark plugin for a pipeline of your own: [Extensions and remark](remark.md).

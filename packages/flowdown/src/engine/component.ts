@@ -8,6 +8,11 @@
  * one with blank lines in it. An expression's braces and a value's quotes are skipped while the
  * tags are counted, so `value={a > b}` does not end a tag.
  */
+import type { Extension } from './types'
+
+/** Whether an extension of a page reads components or values in braces. */
+export const readsComponents = (extensions: readonly Extension[]): boolean =>
+  extensions.some(({ tags, logic }) => tags !== undefined || logic === true)
 
 export interface TagScan {
   name: string
@@ -16,7 +21,6 @@ export interface TagScan {
   inTag: 0 | 1 | 2
   braces: number
   quote: number
-  opened: boolean
   /** The last character of the tag read so far that was not a space: `/` before `>` closes it. */
   last: number
   /** The fence of a code block the component holds, while in it: its tags are code. */
@@ -39,7 +43,6 @@ export const startScan = (name: string): TagScan => ({
   inTag: 0,
   braces: 0,
   quote: 0,
-  opened: false,
   last: 0,
   fence: '',
 })
@@ -61,8 +64,7 @@ export function inFence(scan: TagScan, line: string): boolean {
   return true
 }
 
-const nameEnds = (code: number) =>
-  code !== code || code === 32 || code === 9 || code === 47 || code === 62
+const nameEnds = (char: string) => /[ \t/>]|^$/.test(char)
 
 /** Reads one line of a component: where its outermost tag closed on it (after the `>`), or -1. */
 export function scanLine(scan: TagScan, line: string): number {
@@ -71,17 +73,12 @@ export function scanLine(scan: TagScan, line: string): number {
     const code = line.charCodeAt(at)
     if (scan.inTag === 0) {
       if (code !== 60) continue
-      if (line.startsWith(name, at + 1) && nameEnds(line.charCodeAt(at + 1 + name.length))) {
-        scan.inTag = 1
+      const closing = line.charCodeAt(at + 1) === 47
+      const from = at + (closing ? 2 : 1)
+      if (line.startsWith(name, from) && nameEnds(line.charAt(from + name.length))) {
+        scan.inTag = closing ? 2 : 1
         scan.last = 0
-        at += name.length
-      } else if (
-        line.charCodeAt(at + 1) === 47 &&
-        line.startsWith(name, at + 2) &&
-        nameEnds(line.charCodeAt(at + 2 + name.length))
-      ) {
-        scan.inTag = 2
-        at += name.length + 1
+        at = from + name.length - 1
       }
       continue
     }
@@ -96,7 +93,6 @@ export function scanLine(scan: TagScan, line: string): number {
     else if (code === 62 && scan.braces === 0) {
       if (scan.inTag === 2) scan.depth = Math.max(0, scan.depth - 1)
       else if (scan.last !== 47) scan.depth = Math.min(MAX_DEPTH, scan.depth + 1)
-      scan.opened = true
       scan.inTag = 0
       if (scan.depth === 0) return at + 1
       continue

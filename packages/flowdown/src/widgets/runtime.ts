@@ -8,8 +8,10 @@
  */
 import { createBoundedCache } from '../core/bounded-cache'
 import type { RawAttribute } from './tag'
-import { evaluate, isAction, type Action, type Scope, type Value } from './expr/evaluate'
+import { fits, metered, type Meter } from './expr/budget'
+import { evaluate } from './expr/evaluate'
 import { parseExpr, type Expr } from './expr/parse'
+import { pressable, type Action, type Scope, type Value } from './expr/value'
 
 /** What a reply declared as it was drawn: first values, and the expressions of `<let>`. */
 export interface Declarations {
@@ -52,14 +54,17 @@ export function valueOf(source: string, scope: Scope): Value | undefined {
 
 /**
  * What a name means: an item of a loop, a value the reader set, a declared one, a `<let>`. A
- * `<let>` that reaches itself has no value, instead of recursing. `missed` hears of a name that
- * means nothing yet: one declared later changes what was drawn with it.
+ * `<let>` that reaches itself as it is computed has no value; one that holds a function which calls
+ * itself ends at the budget, which it shares with whatever names it (`expr/budget.ts`). `missed`
+ * hears of a name that means nothing yet: one declared later changes what was drawn with it. `meter`
+ * is what the reply's expressions may still spend in this frame.
  */
 export function scopeOf(
   values: ReadonlyMap<string, Value>,
   declared: Declarations,
   local: Readonly<Record<string, Value>> = {},
   missed?: (name: string) => void,
+  meter?: Meter,
 ): Scope {
   const busy = new Set<string>()
   const scope: Scope = (name) => {
@@ -78,7 +83,7 @@ export function scopeOf(
       busy.delete(name)
     }
   }
-  return scope
+  return meter ? metered(scope, meter) : scope
 }
 
 /** The component a node of the tree is, as the parser left it. */
@@ -139,7 +144,7 @@ export function actionOf(node: UiNode | undefined, key: string, scope: Scope): A
   const raw = rawAttributes(node)[key]
   if (raw === undefined || !('expr' in raw)) return undefined
   const value = valueOf(raw.expr, scope)
-  return isAction(value) ? value : undefined
+  return pressable(value) ? value : undefined
 }
 
 /**
@@ -164,7 +169,9 @@ export function applyAction(
       return
     case 'push': {
       const list = current(action.name)
-      values.set(action.name, [...(Array.isArray(list) ? list : []), action.value].slice(-10_000))
+      const pushed = [...(Array.isArray(list) ? list : []), action.value].slice(-10_000)
+      // A list pushed into itself, press after press, stops growing at the limits.
+      if (fits(pushed)) values.set(action.name, pushed)
       return
     }
     case 'send':

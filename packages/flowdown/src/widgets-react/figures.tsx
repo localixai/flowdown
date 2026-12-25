@@ -4,7 +4,8 @@
  * data. A chart is data, never a drawing a model made: its line follows the values as they change.
  */
 import { isColor, PALETTE } from '../widgets/catalog'
-import { show, type Value } from '../widgets/expr/evaluate'
+import { show } from '../widgets/expr/evaluate'
+import type { Value } from '../widgets/expr/value'
 import type { UiProps } from './layout'
 import { Rolling } from './rolling'
 import { useAttributes } from './runtime'

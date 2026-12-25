@@ -2,7 +2,7 @@
 //! GitHub does a bare `https://…` or `www.…`.
 
 use super::Inline;
-use crate::scan::{is_blank, unbroken};
+use crate::scan::{char_at, is_blank, is_wide_mark};
 use crate::tag;
 use crate::tree::{Kind, Span};
 
@@ -108,12 +108,20 @@ impl Inline<'_, '_, '_> {
         }
     }
 
-    /// Where the address that starts at `at` ends, its trailing punctuation left out. A `)` is
-    /// left out while the address closes more brackets than it opens. The brackets are counted
-    /// once, when a `)` first ends it, and the count kept as the end moves back: a long run of
-    /// them stays linear, and an address with none is never counted.
+    /// Where the address that starts at `at` ends: at a blank or a `<`, or at a wide mark
+    /// when it is ASCII so far, its trailing punctuation left out. A `)` is left out while the
+    /// address closes more brackets than it opens. The brackets are counted once, when a `)` first
+    /// ends it, and the count kept as the end moves back: a long run of them stays linear, and an
+    /// address with none is never counted.
     fn address(&self, at: usize, prefix: usize) -> usize {
-        let mut end = unbroken(self.bytes, at + prefix);
+        let run = |from: usize, own: fn(&u8) -> bool| {
+            let own = |byte: &&u8| own(byte) && !is_blank(**byte) && **byte != b'<';
+            from + self.bytes[from..].iter().take_while(own).count()
+        };
+        let mut end = run(at + prefix, u8::is_ascii);
+        if !char_at(self.bytes, end).is_some_and(is_wide_mark) {
+            end = run(end, |_| true);
+        }
         // How many more `)` than `(` the address holds, once a `)` asks.
         let mut unopened: Option<isize> = None;
         loop {
@@ -149,35 +157,27 @@ impl Inline<'_, '_, '_> {
         }
     }
 
-    /// A bare address, as GitHub links one: `http://`, `https://`, `ftp://` or `www.` after a
-    /// break in the text, outside any link's own text. The scan stops at the colon of a scheme
-    /// (its letters are behind it) and at a `w`.
+    /// A bare address, as GitHub links one, outside any link's own text: `http://`, `https://` or
+    /// `ftp://` after anything but a letter or a `<`, or `www.` after a break in the text. The scan
+    /// stops at the colon of a scheme (its letters are behind it) and at a `w`.
     pub(super) fn bare(&mut self) {
         let here = self.pos;
         let rest = &self.bytes[here..];
         let before = &self.bytes[self.from.min(here)..here];
-        let (at, prefix) = if rest.starts_with(b"www.") {
-            (here, 4)
-        } else if !rest.starts_with(b"://") {
-            (here, 0)
-        } else if before.ends_with(b"https") {
-            (here - 5, 8)
-        } else if before.ends_with(b"http") {
-            (here - 4, 7)
-        } else if before.ends_with(b"ftp") {
-            (here - 3, 6)
+        let scheme = [b"https".as_slice(), b"http", b"ftp"]
+            .into_iter()
+            .find(|scheme| rest.starts_with(b"://") && before.ends_with(scheme))
+            .map_or(0, <[u8]>::len);
+        let at = here - scheme;
+        let last = at.checked_sub(1).map_or(b' ', |last| self.bytes[last]);
+        let (prefix, starts) = if scheme > 0 {
+            let angle = last == b'<' || self.bytes[..at].ends_with(b"&lt;");
+            (scheme + 3, !last.is_ascii_alphabetic() && !angle)
         } else {
-            (here, 0)
+            let starts = is_blank(last) || b"*_~(".contains(&last);
+            (4, starts && rest.starts_with(b"www."))
         };
-        if prefix == 0 {
-            self.pos += 1;
-            return;
-        }
-        let breaks = at.checked_sub(1).is_none_or(|before| {
-            is_blank(self.bytes[before]) || b"*_~(".contains(&self.bytes[before])
-        });
-        let linked = self.stacks.brackets.links();
-        let end = if breaks && !linked {
+        let end = if starts && !self.stacks.brackets.links() {
             self.address(at, prefix)
         } else {
             at
@@ -189,7 +189,7 @@ impl Inline<'_, '_, '_> {
         self.flush(at);
         self.moved(at);
         let text = self.span(at, end);
-        let dest = if prefix == 4 {
+        let dest = if scheme == 0 {
             let address = self.text.get(at..end).unwrap_or_default();
             self.written(|out| {
                 out.push_str("http://");

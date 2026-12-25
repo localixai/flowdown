@@ -4,14 +4,18 @@
 //! it, so a reply behaves the same in a terminal as on a page. Values in, values out: nothing here
 //! keeps time or touches a screen.
 
+mod head;
+
 use std::sync::Arc;
 
 use flowdown::{Attribute, Kind, Node};
 
-use crate::eval::{Busy, Names, evaluate};
+use crate::eval::{Budget, Busy, Names, Spent, evaluate, fits};
 use crate::expr::{Expr, parse};
 use crate::number::parse_js;
 use crate::value::{Action, Value};
+pub use head::binding;
+use head::each_head;
 
 /// The most items a `{#each}` draws.
 const MAX_ITEMS: usize = 1000;
@@ -81,6 +85,8 @@ pub struct Reply {
     values: Vec<(String, Value)>,
     /// Items the reply's `{#each}` blocks drew in this frame.
     drawn: usize,
+    /// What its expressions spent in this frame.
+    spent: Spent,
 }
 
 /// A reply's names as an expression sees them from where it stands.
@@ -90,7 +96,7 @@ struct Scope<'r> {
 }
 
 impl Names for Scope<'_> {
-    fn name(&self, name: &str, busy: Option<&Busy<'_>>) -> Option<Value> {
+    fn name(&self, name: &str, busy: Option<&Busy<'_>>, budget: &mut Budget) -> Option<Value> {
         if let Some(v) = self.locals.get(name) {
             return Some(v.clone());
         }
@@ -106,19 +112,8 @@ impl Names for Scope<'_> {
             return None;
         }
         let inner = Busy { name, up: busy };
-        Some(evaluate(expr, self, Some(&inner)).unwrap_or(Value::Null))
+        Some(evaluate(expr, self, Some(&inner), budget).unwrap_or(Value::Null))
     }
-}
-
-/// A name a bound field may set: a variable's, never a path or an expression.
-#[must_use]
-pub fn binding(value: &Value) -> Option<&str> {
-    let name = value.as_text()?;
-    let mut chars = name.chars();
-    let first = chars.next()?;
-    let starts = first.is_ascii_alphabetic() || first == '_' || first == '$';
-    let rest = chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$');
-    (starts && rest).then_some(name)
 }
 
 impl Reply {
@@ -128,9 +123,12 @@ impl Reply {
         Self::default()
     }
 
-    /// A new frame: the reply's `{#each}` blocks have drawn nothing yet.
+    /// A new frame: the reply's `{#each}` blocks have drawn nothing yet, and its expressions have
+    /// spent nothing. A host calls it each time it draws the reply: what the expressions of a frame
+    /// may do in all is bounded, and past that each is a blank.
     pub fn begin(&mut self) {
         self.drawn = 0;
+        self.spent = Spent::default();
     }
 
     fn set_value(&self, name: &str) -> Option<&Value> {
@@ -145,14 +143,13 @@ impl Reply {
     #[must_use]
     pub fn value(&self, expression: &str, locals: &Locals) -> Option<Value> {
         let expr = parse(expression).ok()?;
-        evaluate(
-            &expr,
-            &Scope {
-                reply: self,
-                locals,
-            },
-            None,
-        )
+        let scope = Scope {
+            reply: self,
+            locals,
+        };
+        (self
+            .spent
+            .on(|budget| evaluate(&expr, &scope, None, budget)))
         .ok()
     }
 
@@ -293,7 +290,11 @@ impl Reply {
                     .unwrap_or_default();
                 list.push(value.clone());
                 let cut = list.len().saturating_sub(MAX_PUSHED);
-                self.set(name, Value::list(list.split_off(cut)));
+                let list = Value::list(list.split_off(cut));
+                // A list pushed into itself, press after press, stops growing at the limits.
+                if fits(&list) {
+                    self.set(name, list);
+                }
             }
             Action::Send { text, data } => effects.push(Effect::Send {
                 text: text.clone(),
@@ -314,12 +315,11 @@ impl Reply {
     /// The value of `name`: the reader's, else the declared one, else a `<let>`'s; `null` for none.
     #[must_use]
     pub fn get(&self, name: &str) -> Value {
-        Scope {
+        let scope = Scope {
             reply: self,
             locals: &Locals::default(),
-        }
-        .name(name, None)
-        .unwrap_or(Value::Null)
+        };
+        (self.spent.on(|budget| scope.name(name, None, budget))).unwrap_or(Value::Null)
     }
 
     /// `name` set to `value`, as a bound field sets it.
@@ -335,41 +335,6 @@ impl Reply {
     pub fn values(&self) -> &[(String, Value)] {
         &self.values
     }
-}
-
-/// `list as item, i` read: the list's source, the item's name and the place's.
-fn each_head(head: &str) -> Option<(&str, &str, Option<&str>)> {
-    let name = |s: &str| {
-        let mut chars = s.chars();
-        chars
-            .next()
-            .is_some_and(|c| c.is_ascii_alphabetic() || c == '_' || c == '$')
-            && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
-    };
-    let spaced = crate::text::is_space;
-    let mut from = 0;
-    while let Some(at) = head
-        .get(from..)
-        .and_then(|rest| rest.find("as"))
-        .map(|i| i + from)
-    {
-        from = at + 2;
-        let before = head.get(..at).unwrap_or("");
-        let after = head.get(at + 2..).unwrap_or("");
-        let list = before.trim_end_matches(spaced);
-        if list.len() == before.len() || !after.starts_with(spaced) {
-            continue;
-        }
-        let tail = after.trim_matches(spaced);
-        let (item, index) = match tail.split_once(',') {
-            Some((item, index)) => (item.trim_matches(spaced), Some(index.trim_matches(spaced))),
-            None => (tail, None),
-        };
-        if name(item) && index.is_none_or(name) {
-            return Some((list, item, index));
-        }
-    }
-    None
 }
 
 #[cfg(test)]

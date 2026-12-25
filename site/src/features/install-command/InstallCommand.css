@@ -17,6 +17,7 @@
   border-bottom: 1px solid var(--line-strong);
 }
 .install-tabs {
+  --tab-pad: 0.75rem;
   display: flex;
   min-width: 0;
   overflow-x: auto;
@@ -27,7 +28,7 @@
   position: relative;
   flex: none;
   min-height: 2.75rem;
-  padding: 0 0.75rem;
+  padding: 0 var(--tab-pad);
   border: 0;
   background: none;
   color: var(--muted);
@@ -38,7 +39,7 @@
 .install-tabs button::after {
   content: '';
   position: absolute;
-  inset: auto 0.75rem 0;
+  inset: auto var(--tab-pad) 0;
   height: 2px;
   border-radius: 2px 2px 0 0;
   background: var(--white);
@@ -67,9 +68,23 @@
   font: 400 clamp(0.8125rem, 0.76rem + 0.2vw, 0.9375rem) / 1.55 var(--mono);
   white-space: pre-wrap;
 }
+.install code .tk-prompt {
+  flex: none;
+  white-space: pre;
+}
 .install-line {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+/* A flag broken at its hyphens reads as two. */
+.install-line .tk-flag {
+  white-space: nowrap;
+}
+/* On a phone every tab's word fits beside Copy. */
+@media (max-width: 34rem) {
+  .install-tabs {
+    --tab-pad: 0.5rem;
+  }
 }
 .install-tabs button:focus-visible {
   outline-offset: -3px;

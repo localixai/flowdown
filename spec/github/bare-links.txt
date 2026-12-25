@@ -1,12 +1,13 @@
 ---
-title: Bare links, as cmark-gfm ends them
+title: Bare links
 ...
 
-# Bare links, as cmark-gfm ends them
+# Bare links
 
 flowdown's own cases of GitHub's bare links, where GitHub's specification shows less than
-cmark-gfm does: which characters at an address's end are let go of. Each is what cmark-gfm
-writes, and both of flowdown's parsers are held to it.
+cmark-gfm does: which characters at an address's end are let go of, and what an address may
+follow. Each is what cmark-gfm writes, but where a section says that it goes past it, and both of
+flowdown's parsers are held to it.
 
 ## What trails an address
 
@@ -50,6 +51,178 @@ https://a.b/c?!
 www.a.b/c...
 .
 <p><a href="http://www.a.b/c">www.a.b/c</a>...</p>
+````````````````````````````````
+
+## Where an address starts
+
+A scheme may follow anything but a letter or a `<`: a quote, an equals sign, a word of a language
+written without spaces.
+
+```````````````````````````````` example autolink
+"https://a.b/c"
+.
+<p>&quot;<a href="https://a.b/c">https://a.b/c</a>&quot;</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+url=https://a.b/c
+.
+<p>url=<a href="https://a.b/c">https://a.b/c</a></p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+See：https://a.b/c
+.
+<p>See：<a href="https://a.b/c">https://a.b/c</a></p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+2https://a.b/c
+.
+<p>2<a href="https://a.b/c">https://a.b/c</a></p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+xhttps://a.b/c
+.
+<p>xhttps://a.b/c</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+<https://a.b/c d>
+.
+<p>&lt;https://a.b/c d&gt;</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+&lt;https://a.b/c&gt;
+.
+<p>&lt;https://a.b/c&gt;</p>
+````````````````````````````````
+
+`www.` starts a word: after a blank, a `*`, a `_`, a `~` or a `(`.
+
+```````````````````````````````` example autolink
+"www.a.b/c"
+.
+<p>&quot;www.a.b/c&quot;</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+(www.a.b/c)
+.
+<p>(<a href="http://www.a.b/c">www.a.b/c</a>)</p>
+````````````````````````````````
+
+## An address in Chinese or Japanese text
+
+This goes past cmark-gfm, which takes the rest of the sentence into the address. An address that is
+ASCII so far ends at the first full-width or CJK punctuation mark, or one of those named below.
+
+```````````````````````````````` example autolink
+https://a.b/c。Then more
+.
+<p><a href="https://a.b/c">https://a.b/c</a>。Then more</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+（https://a.b/c），then
+.
+<p>（<a href="https://a.b/c">https://a.b/c</a>），then</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+「https://a.b/c.」
+.
+<p>「<a href="https://a.b/c">https://a.b/c</a>.」</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+www.a.b/c、www.d.e
+.
+<p><a href="http://www.a.b/c">www.a.b/c</a>、www.d.e</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+https://a.b/c、https://d.e/f！
+.
+<p><a href="https://a.b/c">https://a.b/c</a>、<a href="https://d.e/f">https://d.e/f</a>！</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+https://a.b/c　Then
+.
+<p><a href="https://a.b/c">https://a.b/c</a>　Then</p>
+````````````````````````````````
+
+The curly quotes, the ellipsis and the dash are marks of Chinese and Japanese text too, though
+Unicode keeps them outside the CJK blocks and other languages write them: every mark from U+2014 to
+U+2026 ends an address.
+
+```````````````````````````````` example autolink
+“https://a.b/c”。Then
+.
+<p>“<a href="https://a.b/c">https://a.b/c</a>”。Then</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+‘https://a.b/c’，then
+.
+<p>‘<a href="https://a.b/c">https://a.b/c</a>’，then</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+https://a.b/c“Then”
+.
+<p><a href="https://a.b/c">https://a.b/c</a>“Then”</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+https://a.b/c‘Then’
+.
+<p><a href="https://a.b/c">https://a.b/c</a>‘Then’</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+https://a.b/c……Then
+.
+<p><a href="https://a.b/c">https://a.b/c</a>……Then</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+https://a.b/c——Then
+.
+<p><a href="https://a.b/c">https://a.b/c</a>——Then</p>
+````````````````````````````````
+
+```````````````````````````````` example autolink
+https://a.b/c‥Then
+.
+<p><a href="https://a.b/c">https://a.b/c</a>‥Then</p>
+````````````````````````````````
+
+The en dash is none: titles in an address hold it.
+
+```````````````````````````````` example autolink
+https://a.b/1–2
+.
+<p><a href="https://a.b/1%E2%80%932">https://a.b/1–2</a></p>
+````````````````````````````````
+
+One with a letter past ASCII before the mark is taken whole, as cmark-gfm takes it.
+
+```````````````````````````````` example autolink
+https://a.b/é。c
+.
+<p><a href="https://a.b/%C3%A9%E3%80%82c">https://a.b/é。c</a></p>
+````````````````````````````````
+
+A scheme with nothing before the mark is no address.
+
+```````````````````````````````` example autolink
+https://。c
+.
+<p>https://。c</p>
 ````````````````````````````````
 
 <!-- END TESTS -->

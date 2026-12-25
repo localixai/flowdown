@@ -65,8 +65,8 @@ holds in both themes; to give each theme its own value, use `light-dark()` as we
 | `--fd-fg` | Body text; panels are mixed from it. |
 | `--fd-fg-soft` | Secondary text: a step's body, a quote. |
 | `--fd-fg-faint` | Annotations: a step's "when", a tree comment, a code language. |
-| `--fd-bg` | The ground the Markdown sits on; diagrams mix their fills over it. |
-| `--fd-bg-solid` | What shows through a translucent `--fd-bg` (a glass panel); white when unset. Set it when your ground has alpha, or a dark glass panel draws light diagrams. |
+| `--fd-bg` | The ground the Markdown sits on. Diagrams drawn by Mermaid's own engine mix their fills over it. |
+| `--fd-bg-solid` | What shows through a translucent `--fd-bg` (a glass panel); white when unset. Set it when your ground has alpha, or Mermaid's own engine draws light diagrams on a dark glass panel. |
 | `--fd-border`, `--fd-border-subtle`, `--fd-border-strong` | Table rules, tab underlines, tree guides. |
 | `--fd-veil`, `--fd-veil-strong` | Panels: callouts, stats, code blocks. Mixed from `--fd-fg`. |
 | `--fd-link` | Links. |
@@ -98,9 +98,11 @@ These colour glyphs and marks only, never a fill.
 ### Diagrams
 | Token | Used for |
 | --- | --- |
-| `--fd-chart-1` … `--fd-chart-8` | Diagram series, in order: pie slices, chart lines, git branches. |
+| `--fd-chart-1` … `--fd-chart-8` | Diagram series, in order: pie slices, chart lines, git branches. Not set by the stylesheet: a diagram keeps its [own colours](diagrams.md#colours-and-themes) until you set one. |
 
-Diagrams read these tokens when they are drawn, so a diagram matches the page it sits on.
+Mermaid's own engine (`mermaid={() => import('mermaid')}`) is given these tokens. The built-in
+diagrams do not read them: they take the text colour, and classes such as `fd-diagram-c0` where they
+need more. [Diagrams](diagrams.md#colours-and-themes) lists the classes and shows how to set them.
 
 ### Shape and type
 | Token | Used for |
@@ -144,6 +146,18 @@ The root carries `data-streaming` while a reply streams, and `data-caret` while 
 The stylesheet is not in a cascade layer on purpose: a page's own reset for `button` or `ul`, in
 no layer, would then win over the tabs and the lists. To replace an element outright rather than
 restyle it, see [Components](components.md).
+
+## Right to left
+
+Arabic, Hebrew and Persian need nothing from the page. The stylesheet sets each paragraph, heading and
+list item in the direction of its first letter (`unicode-bidi: plaintext`), so an English paragraph
+under an Arabic one stays on the left. A list, a quote, a form or a table that starts in such a script is
+written with `dir="rtl"`: its markers, its rule and its first column stand on the right. Your own
+[components](components.md) get that `dir` among their properties. Code, formulas and diagrams do not
+turn.
+
+The first letter decides, so an Arabic paragraph that opens with an English word reads from the left; a
+code span at its start does not count.
 
 ## Without the stylesheet
 

@@ -15,6 +15,8 @@ pub(crate) const MAX_TEXT: usize = 100_000;
 struct Out {
     text: String,
     left: isize,
+    /// The values gone through: a value nested deep is few characters.
+    seen: usize,
 }
 
 impl Out {
@@ -32,14 +34,16 @@ impl Out {
     }
 }
 
-/// `value` as a page shows it, at most `limit` units, and whether it is whole.
-pub(crate) fn written(value: &Value, limit: usize) -> (String, bool) {
+/// `value` as a page shows it, at most `limit` units; whether it is whole, and how many values were
+/// gone through.
+pub(crate) fn written(value: &Value, limit: usize) -> (String, bool, usize) {
     let mut out = Out {
         text: String::new(),
         left: isize::try_from(limit).unwrap_or(isize::MAX),
+        seen: 0,
     };
     let whole = plain(value, &mut out);
-    (out.text, whole)
+    (out.text, whole, out.seen)
 }
 
 /// `value` written whole as `JSON.stringify` writes it.
@@ -47,12 +51,14 @@ pub(crate) fn json_whole(value: &Value) -> String {
     let mut out = Out {
         text: String::new(),
         left: isize::MAX,
+        seen: 0,
     };
     json(value, &mut out);
     out.text
 }
 
 fn plain(value: &Value, out: &mut Out) -> bool {
+    out.seen += 1;
     match value {
         Value::Null | Value::Function(_) | Value::Action(_) => true,
         Value::Number(n) => out.put(&js(if n.is_finite() {
@@ -75,6 +81,7 @@ fn plain(value: &Value, out: &mut Out) -> bool {
 }
 
 fn json(value: &Value, out: &mut Out) -> bool {
+    out.seen += 1;
     match value {
         Value::Null | Value::Function(_) => out.put("null"),
         Value::Bool(b) => out.put(if *b { "true" } else { "false" }),

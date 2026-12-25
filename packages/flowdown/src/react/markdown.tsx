@@ -7,6 +7,7 @@ import { createDocument, usesHtml, usesMath, usesRareEntity } from '../document'
 import { createListReader } from '../document/list'
 import { createQuoteReader } from '../document/quote'
 import { grownOf } from '../document/grown'
+import { readsComponents } from '../engine/component'
 import type { KeptNode } from '../render/tree'
 import { parse } from '../engine'
 import { flowdownDialect } from '../core/remark-answer-blocks'
@@ -431,7 +432,12 @@ export function Markdown({
     closer,
     growing: endsInFence,
     headingIds: ids,
-  } = doc.update(text, { streaming, math: Boolean(mathOption), headingIds })
+  } = doc.update(text, {
+    streaming,
+    math: Boolean(mathOption),
+    components: readsComponents(extensions),
+    headingIds,
+  })
 
   const math = useStage(mathOption, mathOption !== null && usesMath(blocks))
   // Whether the document has HTML is decided for the whole of it, not per block: a tag still

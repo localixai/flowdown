@@ -6,7 +6,8 @@ export default defineConfig({
   platform: 'neutral',
   target: 'es2022',
   dts: true,
-  sourcemap: true,
+  // The build is the source with its types taken off, comments and names as written: it needs no map.
+  sourcemap: false,
   clean: true,
   exports: false,
   publint: false,

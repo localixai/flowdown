@@ -6,6 +6,7 @@ import { html as rawHtml } from '@localix-ai/flowdown/html';
 import { extractHeadings, splitBlocks } from '@localix-ai/flowdown/remark';
 import { widgets } from '@localix-ai/flowdown/widgets';
 import { WidgetsProvider, widgetsComponents } from '@localix-ai/flowdown/widgets/react';
+import { videoOf } from './films';
 
 /** A heading of a page, for its table of contents. */
 export type Heading = { depth: number; id: string; text: string };
@@ -67,6 +68,14 @@ const COMPONENTS: MarkdownComponents = {
     if (isCodeBlock(props.children, props.className)) return <Code {...props} />;
     return <code>{childrenToText(props.children).split(/(\s+)/).map(unbroken)}</code>;
   },
+  // Loaded as the reader comes near it; its size is written by scripts/prerender.mjs.
+  // A film is its still until the reader plays it: nothing of the video is fetched before, and
+  // nothing moves unasked.
+  img: ({ node: _node, ...props }: ComponentProps<'img'> & { node?: unknown }) => {
+    const video = videoOf(props.src ?? '');
+    if (video === undefined) return <img loading="lazy" {...props} />;
+    return <video controls muted playsInline preload="none" poster={props.src} src={video} aria-label={props.alt} />;
+  },
 };
 
 /** flowdown at build time: GitHub's markdown and its own forms (callouts, steps, tabs, file
@@ -92,10 +101,8 @@ function draw(markdown: string, rewrite: Rewrite, className = ''): string {
       </Markdown>
     </WidgetsProvider>
   );
-  // React hoists a preload for every picture: a docs page loads its pictures as it reaches them.
   // A static page has nothing to download a block with: only Copy stays in a code block's bar.
   return renderToStaticMarkup(page)
-    .replace(/<link rel="preload"[^>]*>/g, '')
     .replace(/<button type="button" class="fd-code-download".*?<\/button>/g, '')
     .replace(/(<span class="fd-code-language">)([^<]+)/g, (_, open: string, name: string) => `${open}${LANGUAGES[name] ?? name.toUpperCase()}`);
 }
@@ -103,7 +110,7 @@ function draw(markdown: string, rewrite: Rewrite, className = ''): string {
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'", '#39': "'" };
 
 /** A block of markdown as plain text, whitespace collapsed: the words alone, whatever marks them. */
-function plain(markdown: string): string {
+export function plain(markdown: string): string {
   return draw(markdown, (href) => href)
     .replace(/<[^>]+>/g, '')
     .replace(/&(#?\w+);/g, (all, name: string) => ENTITIES[name] ?? all)
@@ -153,11 +160,11 @@ export function read(markdown: string): Read {
     if (heading.depth > depth + 1) throw new Error(`"${heading.text}" skips a heading level (h${depth} to h${heading.depth})`);
     depth = heading.depth;
   }
-  // The description is the paragraph that opens the page, before its first section.
+  // The summary is the paragraph that opens the page, before its first section.
   const section = blocks.findIndex((block, at) => at > 0 && /^#{2,}\s/.test(block.source));
   const opening = blocks.slice(1, section < 0 ? undefined : section);
   const summary = plain(opening.find((block) => /^(?!```|~~~)[^\s#>|<!-]/.test(block.source))?.source ?? '');
-  if (!summary) throw new Error('a doc opens with a paragraph after its title: its description');
+  if (!summary) throw new Error('a doc opens with a paragraph after its title');
   return { title: title.text, titleId: title.id, summary, headings, body };
 }
 

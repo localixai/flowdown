@@ -42,6 +42,9 @@ with its allowed attributes, so there is no markup for a reply to break out of. 
 written after the sanitizer, so their MathML is not stripped and nothing in a reply can disguise
 itself as a formula's.
 
+Elements nest at most 100 deep. A tag past that is dropped and the text in it stays, so a reply of
+thousands of open tags cannot overflow the stack.
+
 Turn HTML off where replies have no reason to contain it:
 
 ```tsx
@@ -50,7 +53,8 @@ Turn HTML off where replies have no reason to contain it:
 
 ## Links and images
 
-Every link and image URL goes through `urlTransform`. The default, `defaultUrlTransform`, is the check
+Every link and image URL goes through `urlTransform`, each address of a `<source srcset>` included
+(with the key `src`; one refused drops the whole list). The default, `defaultUrlTransform`, is the check
 react-markdown made familiar: relative URLs, fragments and the protocols `http`, `https`, `mailto`, `irc`, `ircs` and `xmpp` are kept; any
 other URL (`javascript:`, `data:`, `vbscript:`, but also `tel:`) is refused. A refused URL is
 dropped, not left empty: the link keeps its text and has no `href`, the image has no `src`, and an
@@ -78,8 +82,9 @@ Two things the defaults do not do:
 - **Links open in the same tab**, with no `rel`. A page that opens them elsewhere overrides `a`; see
   [Components](components.md).
 - **Images load from any `http` or `https` address.** A reply can show a remote image, and loading
-  it tells that server the reader's address. Override `img` to proxy images or allow only your
-  own hosts, or set a Content Security Policy (`img-src`).
+  it tells that server the reader's address. Pass a `urlTransform` that proxies images or allows only
+  your own hosts, or override `img`, and `source` with it: raw HTML can hold a `<picture>`, whose
+  `<source srcset>` the browser loads in place of the `img`. Or set a Content Security Policy (`img-src`).
 
 ## Code
 
@@ -104,7 +109,10 @@ characters escaped, and the SVG holds no script, no event handler, no link, no `
 `<foreignObject>`; `click` lines and `href`s in a diagram are read as nothing. Its tests feed it
 markup and handlers in labels and check none comes out. Mermaid itself, when you pass its loader
 instead, runs with `securityLevel: 'strict'`: HTML in labels is encoded as text, and `click`
-handlers are off.
+handlers are off. That mode does not stop a request: Mermaid's code loads the picture of an image
+shape (`A@{ img: "https://…" }`) while it draws, so a reply can make the page call an address it
+names. If that matters, limit `img-src` with a Content Security Policy, or keep the built-in
+diagrams, which load nothing.
 
 ## Pictures
 
@@ -120,6 +128,9 @@ page as markup. flowdown reads it with its own parser and writes it out again, k
   attribute not on the list is dropped.
 - **References:** an `href` only to `#an-id` of the picture; a `url()` only as `url(#an-id)`; a
   value with a backslash, which CSS could read as an escaped `url(`, is dropped.
+- **Copies:** a `<use>`, a `mask` and a `clip-path` each draw another element again, and one inside
+  another multiplies until the browser cannot draw them. Multiplied out, a picture may ask for 100
+  such drawings; one that asks for more, or whose element draws itself, shows as code.
 
 A DOCTYPE, an entity declaration, a CDATA section, markup that is not well-formed and a fence over
 16 KB are not pictures: they show as code. Only XML's own references are read (`&amp;`, `&#176;`);

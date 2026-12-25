@@ -53,13 +53,14 @@ export interface SplitOptions {
   refs?: boolean
 }
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/
-const INNER_FENCE = /^[ \t]*(`{3,}|~{3,})(.*)$/
+export const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/
+/** A fence's line however far it is indented: under a list item. */
+export const FENCE_LINE = /^[ \t]*(`{3,}|~{3,})(.*)$/
 const ITEM = /^( {0,3})([-+*]|\d{1,9}[.)])(.*)$/
 /** A list item that may interrupt a paragraph: a bullet, or the number 1, with text after it. */
 const INTERRUPTING_ITEM = /^ {0,3}(?:[-+*]|1[.)]) +\S/
-const RULE = /^ {0,3}(?:(?:-[ \t]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})$/
-const HEADING = /^ {0,3}(#{1,6})(?:[ \t]|$)/
+export const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/
+export const HEADING = /^ {0,3}(#{1,6})(?:[ \t]|$)/
 const UNDERLINE = /\n {0,3}(?:=+|-+)[ \t]*(?:\n|$)/
 const QUOTE = /^ {0,3}>[ \t]?(.*)$/
 /** HTML blocks that a blank line does not end: how each opens, and what closes it. */
@@ -93,21 +94,21 @@ const DOUBLE_DOLLAR = /(?<!\\)\$\$/g
 const whole = (markdown: string): MarkdownBlock[] => [{ source: markdown, offset: 0, line: 1 }]
 
 /** The run of marks a fence line opens with, or null: a backtick fence has no backtick after it. */
-const fenceRun = (fence: RegExpExecArray | null): string | null =>
-  fence && !(fence[1]![0] === '`' && fence[2]!.includes('`')) ? fence[1]! : null
-
-/** Whether `line` closes the fence `run` opened: as many of its marks or more, and nothing else. */
-const closesFence = (line: string, run: string, pattern = FENCE): boolean => {
-  const closing = pattern.exec(line)
-  return (
-    closing !== null &&
-    closing[1]![0] === run[0] &&
-    closing[1]!.length >= run.length &&
-    closing[2]!.trim() === ''
-  )
+export const fenceRun = (line: string, pattern = FENCE): string | null => {
+  const [, run = null, rest = ''] = pattern.exec(line) ?? []
+  return run?.[0] === '`' && rest.includes('`') ? null : run
 }
 
-/** What the scan knows after a line: only what decides where a top-level block can end. */
+/** Whether `line` closes the fence `run` opened: as many of its marks or more, and nothing else. */
+export const closesFence = (line: string, run: string, pattern = FENCE): boolean => {
+  const [, closing = '', rest = ''] = pattern.exec(line) ?? []
+  return closing.startsWith(run) && rest.trim() === ''
+}
+
+/**
+ * What the scan knows after a line: only what decides where a top-level block can end. What is not
+ * set yet is not so.
+ */
 interface Scan {
   /** The opening run of the top-level fence the text is inside. */
   fence: string | null
@@ -116,61 +117,43 @@ interface Scan {
   /** The content column of the open top-level list item; 0 outside a list. */
   list: number
   /** The list may already be over: a line left of the item that was a lazy continuation or not. */
-  unsure: boolean
+  unsure?: boolean
   /**
    * The open item has no text yet: its marker line had nothing after it. Such an item holds at
    * most one blank line, so a blank line now ends it (`ended`), and the next line, however far it
    * is indented, is not in it: the next item, or a block after the list.
    */
-  empty: boolean
-  ended: boolean
+  empty?: boolean
+  ended?: boolean
   /** The lines since the last blank one may be an HTML block, where a fence line is not a fence. */
-  markup: boolean
+  markup?: boolean
   /** The next line starts a block: the last one was blank or closed a fence, or there was none. */
   fresh: boolean
   /** An odd number of `$$` so far in this block: a display formula may be open. */
-  odd: boolean
+  odd?: boolean
   /** A `[label` that has not closed yet: it may turn out to be a link definition. */
-  label: boolean
+  label?: boolean
   /**
    * The last line with text was indented four or more: code, or the rest of a paragraph. The
    * parser still has indented code open when it reads the next line, and reads it as one that
    * interrupts: `2. two` or an empty `-` is then text, not a list. The line after is never cut.
    */
-  indented: boolean
+  indented?: boolean
   /** The last line with text closed a top-level fence: whatever comes next is a new block. */
-  closed: boolean
+  closed?: boolean
   /** Text follows a closed fence in the same piece: that piece is not only a fence. */
-  mixed: boolean
+  mixed?: boolean
   /** The opening run of a fence inside the open list item. */
   inner: string | null
   /** A line with text has been read: blank lines at the very start belong to the first block. */
-  seen: boolean
+  seen?: boolean
   /** The scan cannot tell what the next lines are: no more cuts. */
-  stuck: boolean
+  stuck?: boolean
   /** A definition that resolves across blocks: the document stays one block. */
-  whole: boolean
+  whole?: boolean
 }
 
-const start = (): Scan => ({
-  fence: null,
-  html: null,
-  list: 0,
-  unsure: false,
-  empty: false,
-  ended: false,
-  markup: false,
-  fresh: true,
-  odd: false,
-  label: false,
-  closed: false,
-  indented: false,
-  mixed: false,
-  inner: null,
-  seen: false,
-  stuck: false,
-  whole: false,
-})
+const start = (): Scan => ({ fence: null, html: null, list: 0, fresh: true, inner: null })
 
 /** The column a line's text starts at, tabs to the next multiple of four; -1 for a blank line. */
 function indentOf(line: string): number {
@@ -214,7 +197,7 @@ function step(scan: Scan, line: string, refs: boolean): boolean {
   const cut = advance(scan, line, refs)
   // A line with text right after a fence that did not start a block: the scan was stuck on it.
   if (closed && !scan.closed && !cut) scan.mixed = true
-  return cut && seen
+  return cut && seen === true
 }
 
 function advance(scan: Scan, line: string, refs: boolean): boolean {
@@ -228,6 +211,8 @@ function advance(scan: Scan, line: string, refs: boolean): boolean {
     return false
   }
   if (scan.html) {
+    // Opened on a line of another HTML block, it is that block's text, which this blank line ends.
+    if (scan.markup && line.trim() === '') return stick(scan)
     if (scan.html.test(line)) scan.html = null
     return false
   }
@@ -261,7 +246,7 @@ function advance(scan: Scan, line: string, refs: boolean): boolean {
   if (line.includes('$$') && (line.match(DOUBLE_DOLLAR)?.length ?? 0) % 2 === 1) scan.odd = !odd
 
   // A backtick fence has no backtick in its info string: ```` ```a``` ```` is inline code.
-  const run = fenceRun(FENCE.exec(line))
+  const run = fenceRun(line)
   const opensFence = run !== null
   // Inside a formula or an HTML block a fence line is text, and which of the two it is here
   // cannot be told from the lines alone.
@@ -272,9 +257,10 @@ function advance(scan: Scan, line: string, refs: boolean): boolean {
       scan.empty = false
       // In the item, if the list is still open; a top-level fence if it is not.
       if (opensFence && scan.unsure) return stick(scan)
+      if (scan.unsure && HTML_START.test(line)) scan.markup = true
       if (scan.inner) {
-        if (closesFence(line, scan.inner, INNER_FENCE)) scan.inner = null
-      } else scan.inner = fenceRun(INNER_FENCE.exec(line))
+        if (closesFence(line, scan.inner, FENCE_LINE)) scan.inner = null
+      } else scan.inner = fenceRun(line, FENCE_LINE)
       return false
     }
     // A fence in the item that a line left of the item ends: where its last blank lines go
@@ -300,9 +286,7 @@ function advance(scan: Scan, line: string, refs: boolean): boolean {
       // Left of the item after a blank line, or a block that cannot be a lazy continuation: the
       // list is over, and the line is read as a top-level one below.
       scan.list = 0
-      scan.unsure = false
-      scan.empty = false
-      scan.ended = false
+      scan.unsure = scan.empty = scan.ended = false
     } else {
       // A lazy continuation of the item's paragraph, or, if the item did not end in a paragraph,
       // the first line after the list.
@@ -415,7 +399,7 @@ function group(
     const lines = body.split('\n')
     let at = 0
     while (at < lines.length && lines[at]!.trim() === '') at += 1
-    const run = fenceRun(FENCE.exec(lines[at] ?? ''))
+    const run = fenceRun(lines[at] ?? '')
     if (run === null) return body
     while (++at < lines.length)
       if (closesFence(lines[at]!, run)) return lines.slice(at + 1).join('\n')
@@ -608,6 +592,15 @@ interface Progress {
 
 const MARKS = 3
 
+/** What a scan found: the offsets where it cut, and what the next one can go on from. */
+interface Pieces {
+  starts: number[]
+  progress: Progress
+  mixed: boolean | undefined
+  /** The text ends inside a top-level fence, the last piece. */
+  open: boolean
+}
+
 /**
  * The pieces of `text` from `from` on: the offsets where the scan cut, or null when a definition
  * keeps the document whole. `progress` and `mark` are where an earlier scan of the same start
@@ -619,7 +612,7 @@ function pieces(
   progress: Progress | null,
   mark: Mark | null,
   refs: boolean,
-): { starts: number[]; progress: Progress; mixed: boolean } | null {
+): Pieces | null {
   const scan = mark ? { ...mark.scan } : start()
   const starts = progress && mark ? progress.starts.slice(0, mark.count) : [from]
   const marks = progress && mark ? progress.marks.filter((kept) => kept.at <= mark.at) : []
@@ -636,7 +629,9 @@ function pieces(
   const next: Progress = { from, starts: [...starts], marks: marks.slice(-MARKS) }
   // The last line is still being written: read, but not remembered.
   if (at < text.length && step(scan, text.slice(at), refs) && at > from) starts.push(at)
-  return scan.whole ? null : { starts, progress: next, mixed: scan.mixed }
+  return scan.whole
+    ? null
+    : { starts, progress: next, mixed: scan.mixed, open: scan.fence !== null }
 }
 
 /**
@@ -658,13 +653,32 @@ function markerFrom(text: string, at: number, free: Free): number {
   return found === -1 ? Infinity : found
 }
 
-/** The blocks of `text` that the pieces at `cuts` make, the first on line `line`. */
+/**
+ * `text` in characters of its own. A slice is a view into the string it was cut from and keeps all
+ * of it: a block of a reply that streams would hold the whole reply as it was at that token, and
+ * every block another one. Joined from an array: an engine writes that out at once, where it keeps
+ * `a + b` as its two parts, and a slice of it as a slice of one of them.
+ */
+const own = (text: string): string => [text.slice(0, 1), text.slice(1)].join('')
+
+/** How many lines `text` ends. */
+const linesIn = (text: string): number => {
+  let lines = 0
+  for (let at = text.indexOf('\n'); at !== -1; at = text.indexOf('\n', at + 1)) lines += 1
+  return lines
+}
+
+/**
+ * The blocks of `text` that its pieces make, the first on line `line`. `before`: the blocks the
+ * last text had from there on; one that reads the same is handed back as the same object, with
+ * what was worked out from it.
+ */
 function build(
   text: string,
-  cuts: readonly number[],
+  { starts: cuts, mixed, open }: Pieces,
   line: number,
-  mixed: boolean,
   refs: boolean,
+  before: readonly MarkdownBlock[] = [],
   free?: Free,
 ): MarkdownBlock[] {
   const starts = group(text, cuts, refs, free)
@@ -675,18 +689,25 @@ function build(
     const offset = starts[index]!
     const end = starts[index + 1] ?? text.length
     const source = text.slice(offset, end)
-    const block = { source, offset, line: current }
-    while (cuts[piece]! < offset) piece += 1
-    // One piece that opens with a fence line is that fence and the blank lines after it: the scan
-    // cuts before a top-level fence and after the line that closes it.
-    // (When the scan got stuck after a fence, the last piece holds more than that fence.)
-    if ((cuts[piece + 1] ?? text.length) === end && !(mixed && end === text.length)) {
-      if (fenceRun(FENCE.exec(lineAt(text, offset)))) fenced.add(block)
+    const same = before[index]
+    if (same && same.offset === offset && same.source === source) blocks.push(same)
+    else {
+      // A fence that grows is not copied on every token: it is once its last line is written, and
+      // until then it is one block, holding one text.
+      const growing = open && end === text.length
+      const block = { source: growing ? source : own(source), offset, line: current }
+      while (cuts[piece]! < offset) piece += 1
+      // One piece that opens with a fence line is that fence and the blank lines after it: the scan
+      // cuts before a top-level fence and after the line that closes it.
+      // (When the scan got stuck after a fence, the last piece holds more than that fence.)
+      if ((cuts[piece + 1] ?? text.length) === end && !(mixed && end === text.length)) {
+        if (fenceRun(lineAt(text, offset))) fenced.add(block)
+      }
+      blocks.push(block)
     }
-    blocks.push(block)
     // The last block's lines place nothing: a fence that grows is not counted on every token.
     if (index + 1 === starts.length) break
-    for (let at = source.indexOf('\n'); at !== -1; at = source.indexOf('\n', at + 1)) current += 1
+    current += linesIn(source)
   }
   return blocks
 }
@@ -696,7 +717,7 @@ export function splitBlocks(input: string, { refs = false }: SplitOptions = {}):
   const markdown = normalizeLineEndings(input)
   if (!markdown) return whole(markdown)
   const cut = pieces(markdown, 0, null, null, refs)
-  return cut ? build(markdown, cut.starts, 1, cut.mixed, refs) : whole(markdown)
+  return cut ? build(markdown, cut, 1, refs) : whole(markdown)
 }
 
 /**
@@ -737,13 +758,6 @@ export function createBlockSplitter({ refs = false }: SplitOptions = {}): BlockS
     },
     split(input, grown) {
       const markdown = normalizeLineEndings(input)
-      if (!markdown) {
-        text = ''
-        blocks = []
-        progress = null
-        free = { from: 0, to: 0 }
-        return whole(markdown)
-      }
       let kept = blocks.slice(0, Math.max(0, blocks.length - REOPENED))
       let last = kept.at(-1)
       let from = last ? last.offset + last.source.length : 0
@@ -764,7 +778,7 @@ export function createBlockSplitter({ refs = false }: SplitOptions = {}): BlockS
         }
       }
       lexed += markdown.length - (mark ? mark.at : from)
-      const cut = pieces(markdown, from, mark ? progress : null, mark, refs)
+      const cut = markdown ? pieces(markdown, from, mark ? progress : null, mark, refs) : null
       // Where the last text had no `[!`, as far as this one is the same as it (a `[!` starting
       // at the last character the two share may end in what is new): a fence still being written
       // is then searched for a marker only in what it gained.
@@ -772,28 +786,14 @@ export function createBlockSplitter({ refs = false }: SplitOptions = {}): BlockS
       free = { from: free.from, to: Math.min(free.to, same - 1) }
       text = markdown
       if (!cut) {
-        // A definition arrived: what was cut before it is one block with it now.
+        // No text, or a definition arrived: what was cut before it is one block with it now.
         blocks = []
         progress = null
         return whole(markdown)
       }
       progress = cut.progress
-      let line = 1
-      if (last) {
-        line = last.line
-        for (let at = last.source.indexOf('\n'); at !== -1; at = last.source.indexOf('\n', at + 1))
-          line += 1
-      }
-      const rest = build(markdown, cut.starts, line, cut.mixed, refs, free)
-      // A block that reads the same as last time is the same object, with what was worked out
-      // from it.
-      for (let index = 0; index < rest.length; index += 1) {
-        const before = blocks[kept.length + index]
-        const after = rest[index]!
-        if (before && before.offset === after.offset && before.source === after.source) {
-          rest[index] = before
-        }
-      }
+      const line = last ? last.line + linesIn(last.source) : 1
+      const rest = build(markdown, cut, line, refs, blocks.slice(kept.length), free)
       blocks = [...kept, ...rest]
       return blocks
     },

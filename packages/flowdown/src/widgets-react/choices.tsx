@@ -6,7 +6,8 @@
  * what it already knows into `<state>`, so a reader corrects instead of typing from nothing.
  */
 import { createContext, useContext, useId, useState, type FormEvent } from 'react'
-import { show, type Value } from '../widgets/expr/evaluate'
+import { show } from '../widgets/expr/evaluate'
+import type { Value } from '../widgets/expr/value'
 import type { UiProps } from './layout'
 import { bindingOf as nameOf } from '../widgets/runtime'
 import { useActions, useAttributes, useScope } from './runtime'

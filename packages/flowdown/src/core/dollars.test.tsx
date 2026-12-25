@@ -20,6 +20,18 @@ describe('isLiteralDollar', () => {
 })
 
 describe('escapeLiteralDollars', () => {
+  test('an address in angle brackets reads the same with formulas on and off', () => {
+    // The Rust crate reads the same texts (`inline/math_tests.rs`).
+    for (const address of ['https://a.b/users?$filter=name', 'a$b@c.d']) {
+      const reply = `See <${address}>, for $5.`
+      expect(escapeLiteralDollars(reply)).toBe(`See <${address}>, for \\$5.`)
+      expect(render(reply, { math })).toBe(render(reply))
+      expect(render(reply)).toContain(`${address}"`)
+    }
+    // An escaped angle bracket starts none, so its dollar is prose.
+    expect(escapeLiteralDollars('\\<https://a.b?$c> and $5')).toBe('\\<https://a.b?\\$c> and \\$5')
+  })
+
   test('a formula may start with a number: it closes and holds a sign only math writes', () => {
     expect(render('Sum: $2 + 2 = 4$.', { math }).match(/class="fd-math"/g)).toHaveLength(1)
     expect(render('A step: $3 \\cdot 4$ here.', { math }).match(/class="fd-math"/g)).toHaveLength(1)

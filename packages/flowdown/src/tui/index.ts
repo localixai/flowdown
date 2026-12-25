@@ -34,6 +34,7 @@ import {
 import { createListReader } from '../document/list'
 import { createQuoteReader } from '../document/quote'
 import { TABLE_ROWS, tableRows, type TableRows } from '../document/table'
+import { readsComponents } from '../engine/component'
 import { parse } from '../engine'
 import type { Extension, Node, References } from '../engine/types'
 import { codeRows, codeRowsOfHtml, createCodeDrawer, isColoured, type Highlighter } from './code'
@@ -135,6 +136,7 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
   const diagrams = options.diagrams ?? null
   const components = options.components ?? null
   const extensions = [flowdownForms, ...(math ? [mathSyntax] : []), ...(options.extensions ?? [])]
+  const tagged = readsComponents(extensions)
   const highlight = options.highlight ?? null
   const code = createCodeDrawer(highlight)
   const doc = createDocument({ refs: true })
@@ -309,7 +311,7 @@ export function createTerminalView(options: TerminalOptions = {}): TerminalView 
         drawn = new WeakMap()
         memo = createRowMemo()
       }
-      const state = doc.update(text, { streaming, math })
+      const state = doc.update(text, { streaming, math, components: tagged })
       const last = state.blocks.length - 1
       let from = 0
       while (from < placed.length && from < last && placed[from]!.block === state.blocks[from])

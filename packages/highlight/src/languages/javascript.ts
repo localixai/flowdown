@@ -24,7 +24,7 @@ const TS_TYPES = 'any bigint boolean never number object string symbol unknown v
 /** Where a `/` starts a regular expression, not a division: after an operator or a keyword. */
 const REGEX: Rule = {
   match:
-    /(?<=(?:^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|do|else|in|of|new|delete|void|throw|yield|await))\s*)\/(?![*/])(?:[^/\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\/[dgimsuyv]*/,
+    /(?=\S)(?<=(?:^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|do|else|in|of|new|delete|void|throw|yield|await))\s*)\/(?![*/])(?:[^/\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\/[dgimsuyv]*/,
   scope: 'regexp',
 }
 
@@ -32,7 +32,7 @@ const REGEX: Rule = {
 const JSX_OPEN: Rule = {
   // Not a generic's parameters: `<T,>(x: T)`, `<T extends A>`, `<T = any>`, `<T>(x)`.
   match:
-    /(?<=(?:^|[(,=:?{}[]|&&|\|\||=>|\breturn)\s*)<(?=[A-Za-z>])(?![A-Za-z_$][\w$]*\s*(?:,|=|\bextends\b)|[A-Za-z_$][\w$]*>\s*\()/,
+    /(?=\S)(?<=(?:^|[(,=:?{}[]|&&|\|\||=>|\breturn)\s*)<(?=[A-Za-z>])(?![A-Za-z_$][\w$]*\s*(?:,|=|\bextends\b)|[A-Za-z_$][\w$]*>\s*\()/,
   scope: 'tag',
   push: 'tag',
 }
@@ -96,8 +96,8 @@ function grammar(name: string, aliases: string[], typescript: boolean): Grammar 
       REGEX,
       ...(typescript ? [{ match: /@[A-Za-z_$][\w$.]*/, scope: 'meta' }] : []),
       // A method's name after `.` is a call or a property, never a keyword (`promise.catch()`).
-      { match: /(?<=\.\s*)[A-Za-z_$][\w$]*(?=\s*\()/, scope: 'title function_' },
-      { match: /(?<=\.\s*)[A-Za-z_$][\w$]*/ },
+      { match: /(?=\S)(?<=\.\s*)[A-Za-z_$][\w$]*(?=\s*\()/, scope: 'title function_' },
+      { match: /(?=\S)(?<=\.\s*)[A-Za-z_$][\w$]*/ },
     ],
   }
   const code = codeRules(options)

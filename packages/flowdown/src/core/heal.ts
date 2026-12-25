@@ -11,10 +11,10 @@
  */
 import { closingBrace, openingTag } from '../engine/component'
 import { parseContainerMarker } from '../dialect'
-import { inlineMathClose, isLiteralDollar } from './dollars'
-import { openFence } from './fence-scan'
-import { opensInlineMath } from './math-delimiters'
-import { isEscaped } from './prose'
+import { closingLine, openBody, openFence } from './fence-scan'
+import { bracketEnd, readsAsProse } from '../engine/formula'
+import { completeInline } from './heal-inline'
+import { codeSpanEnd, maskCode } from './prose'
 
 /** Whether a stabilized fence is the one incomplete body still being written. */
 export function isGrowingFence(growing: string | null, source: string): boolean {
@@ -30,51 +30,74 @@ export function isGrowingFence(growing: string | null, source: string): boolean 
  */
 export function openFenceBody(text: string): string | null {
   const fence = openFence(text)
-  return fence ? text.slice(fence.bodyStart) : null
-}
-
-/** A trailing half-written image (`![alt](partial-url`, `![alt]` or `![alt`) is hidden — a
- * broken-image flash is worse than a beat of nothing. So is the `[` of the link it stands in,
- * when it is a badge (`[![alt](src)](href)`); and a badge whose image is written and whose link
- * is not, `[![alt](src)` or `[![alt](src)]`, is drawn as its image, without the brackets that
- * make it a link a few tokens later. */
-function dropTrailingPartialImage(tail: string): string {
-  return tail
-    .replace(/\[?!\[[^\]]*(\](\([^)]*)?)?$/, '')
-    .replace(/\[(!\[[^\]]*\]\([^)]*\))\]?$/, '$1')
+  return fence ? openBody(text, fence) : null
 }
 
 /**
- * A footnote reference still being typed (`[^`, `[^note`) is hidden until its `]`: `[^` opens
- * nothing but a reference, so the text it hides was never prose. Inside an open code span it is
+ * What the paragraph ends inside and shows nothing of until it is whole. In a code span each is
  * code, and stays.
+ *
+ * - An image (`![alt](partial-url`, `![alt]` or `![alt`): a broken-image flash is worse than a
+ *   beat of nothing. So is the `[` of the link it stands in, when it is a badge
+ *   (`[![alt](src)](href)`); and a badge whose image is written and whose link is not,
+ *   `[![alt](src)` or `[![alt](src)]`, is drawn as its image, without the brackets that make it a
+ *   link a few tokens later.
+ * - A colour still being named (`[words]{.bl`), where components are read: its words are drawn
+ *   plain until the `}`.
+ * - A footnote reference (`[^`, `[^note`): `[^` opens nothing else, so it was never prose.
  */
-function dropTrailingPartialFootnote(tail: string): string {
-  const open = /\[\^[^\]\s]*$/.exec(tail)
-  const before = open ? tail.slice(0, open.index) : tail
-  // An odd number of backticks before it: an open code span.
-  return before.split('`').length % 2 ? before : tail
+function dropTrailingPartial(tail: string, components: boolean): string {
+  const drop = (pattern: RegExp, keep = false) => {
+    const { plain, open } = maskCode(tail)
+    const found = open === -1 && pattern.exec(plain)
+    if (!found) return
+    const from = found.index + 1
+    tail = tail.slice(0, from - 1) + (keep ? tail.slice(from, from + found[1]!.length) : '')
+  }
+  if (!tail.includes('[')) return tail
+  drop(/\[?!\[[^\]]*(?:\](?:\([^)]*)?)?$/)
+  drop(/\[(!\[[^\]]*\]\([^)]*\))\]?$/, true)
+  if (components) drop(/\[([^[\]\n]*)\]\{[^}\n]*$/, true)
+  drop(/\[\^[^\]\s]*$/)
+  return tail
 }
+
+/**
+ * An HTML tag that ends the line unfinished (its name, attributes with values, one half-typed), or
+ * an address in angle brackets.
+ */
+const PARTIAL_HTML =
+  /<\/?(?:[a-z][\w+.-]*(?:[:@][^\s<>]*|(?:\s+[^\s"'=<>`]+=(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))*(?:\s+[^\s"'=<>`]*(?:=(?:"[^"]*|'[^']*|[^\s"'=<>`]*))?)?))?$/y
 
 /**
  * A tag or a block marker still being written on the last line (`<slider bind="fl`, `</car`,
  * `{#each items as`) is hidden until its `>` or `}`: drawn raw for a few tokens, then gone, it
  * would shift everything under it twice. A tag counts where a line opens with it, right after
  * another tag closes (`<grid-item><button …`) or after a space; a closing tag and a value count
- * anywhere. Quotes and braces inside a tag are its attributes', so a `>` in them closes nothing.
+ * anywhere. Quotes and braces inside a tag are its attributes', so a `>` in them closes nothing,
+ * and in a code span each is code. Where nothing reads components, a brace is a character and a
+ * `<` opens HTML at most: it is held while it reads as a tag of attributes with values, which
+ * `if a <b then` stops doing a word later.
  */
-function dropTrailingPartialTag(text: string): string {
+function dropTrailingPartialTag(text: string, components: boolean): string {
   if (text.endsWith('\n')) return text
   const start = text.lastIndexOf('\n') + 1
   const line = text.slice(start)
-  if (/^ {0,3}\{[#/:]/.test(line) && !line.includes('}')) return text.slice(0, start)
+  if (components && /^ {0,3}\{[#/:]/.test(line) && !line.includes('}')) return text.slice(0, start)
   // A tag's name may not have arrived yet: a `<` or `</` that ends the text is held too.
   const named = (at: number) => at >= line.length || /[a-z]/.test(line[at]!)
   for (let at = 0; at < line.length; at++) {
     const code = line.charCodeAt(at)
     const starts = at === 0 || /[\s>}]/.test(line[at - 1]!)
     let end = at
-    if (code === 60 && (line[at + 1] === '/' ? named(at + 2) : starts && named(at + 1)))
+    if (code === 92) end = at + 1
+    else if (code === 96) {
+      end = codeSpanEnd(line, at) - 1
+      if (end < at) return text
+    } else if (!components) {
+      PARTIAL_HTML.lastIndex = at
+      if (code === 60 && (starts || line[at + 1] === '/') && PARTIAL_HTML.test(line)) end = -1
+    } else if (code === 60 && (line[at + 1] === '/' ? named(at + 2) : starts && named(at + 1)))
       end = (openingTag(line.slice(at))?.end ?? 0) + at - 1
     // A value anywhere (`**{goal - done}**`, `{a}/{b}`); after a `]` the braces are a colour's.
     else if (code === 123 && line[at - 1] !== ']' && /^$|[\w$("'`[!-]/.test(line[at + 1] ?? ''))
@@ -83,128 +106,6 @@ function dropTrailingPartialTag(text: string): string {
     at = end
   }
   return text
-}
-
-/** A colour still being named (`[τον]{.bl`): its words are drawn plain until the `}`, not the syntax. */
-function dropTrailingPartialColour(tail: string): string {
-  return tail.replace(/\[([^[\]\n]*)\]\{[^}\n]*$/, '$1')
-}
-
-/** A trailing `[text](partial-url` gets its `)` so the anchor text renders as a
- * link immediately instead of flashing raw syntax until the URL completes. The text may be a
- * badge's image. */
-function closeTrailingLink(tail: string): string {
-  return /(^|[^!])\[(?:[^\]]*|!\[[^\]]*\]\([^)]*\))\]\([^)]*$/.test(tail) ? `${tail})` : tail
-}
-
-/**
- * Code spans and CLOSED formulas blanked to spaces, positions kept. Emphasis has no meaning
- * inside either, and the balancers below would otherwise read `$a*b$` or `$x_i$` as an open
- * emphasis and append a stray `*` or `_` to the streaming tail.
- */
-function maskInert(tail: string): string {
-  const blank = (span: string) => ' '.repeat(span.length)
-  return tail.replace(/`[^`]*`/g, blank).replace(/\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g, blank)
-}
-
-/**
- * A formula still being typed is withheld from its opening `$` until the closing one arrives.
- * Math is typeset while a reply streams, so a half-typed `$\frac{a}{` would otherwise print as
- * raw LaTeX and then jump into a formula. Dollars are paired by the renderer's own rule
- * (`literalDollars`, `math-delimiters.ts`), so the two never disagree about one `$`: a price, a
- * shell variable or a `$` with a space after it (`5$ and`) opens nothing and hides nothing.
- *
- * Only the first `$` left open is withheld, and only while no `$` follows it: a `$` that came and
- * did not close it (the shell line `$(seq 1 12); do printf "%s" $i`) shows these dollars are text.
- */
-function withholdPartialMath(tail: string): string {
-  const code = tail.replace(/`[^`]*`/g, (span) => ' '.repeat(span.length))
-  const displays: number[] = []
-  for (let index = code.indexOf('$$'); index !== -1; index = code.indexOf('$$', index + 2)) {
-    if (!isEscaped(code, index)) displays.push(index)
-  }
-  if (displays.length % 2 === 1) return tail.slice(0, displays.at(-1)).trimEnd()
-
-  const inline = code.replace(/\$\$[\s\S]*?\$\$/g, (span) => ' '.repeat(span.length))
-  for (let index = inline.indexOf('$'); index !== -1; index = inline.indexOf('$', index + 1)) {
-    if (isEscaped(inline, index) || isLiteralDollar(inline, index)) continue
-    // The last character: the one after it, which says whether it opens, is not written yet.
-    const last = index === inline.length - 1
-    if (!last && !opensInlineMath(inline, index)) continue
-    const close = last ? -1 : inlineMathClose(inline, index)
-    if (close !== -1) {
-      index = close
-      continue
-    }
-    return inline.includes('$', index + 1) ? tail : tail.slice(0, index).trimEnd()
-  }
-  return tail
-}
-
-/** Balance inline code: an odd number of backticks means an open span. A bare
- * trailing opener is stripped (closing it would render an empty span as
- * literal ``` `` ```); an opener with content gets closed. */
-function balanceInlineCode(tail: string): string {
-  const count = (tail.replace(/\\`/g, '').match(/`/g) ?? []).length
-  if (count % 2 === 0) return tail
-  return tail.endsWith('`') ? tail.slice(0, -1) : `${tail}\``
-}
-
-/** Balance a two-char emphasis delimiter (`**` / `~~`). Occurrences inside
- * inline code spans are ignored. A bare trailing opener is stripped (closing
- * an empty pair would render four literal characters); one with content after
- * it gets closed. */
-function balanceDoubleDelimiter(tail: string, delim: string): string {
-  const stripped = maskInert(tail)
-  let count = 0
-  for (let i = 0; (i = stripped.indexOf(delim, i)) !== -1; i += delim.length) count += 1
-  if (count % 2 === 0) return tail
-  return tail.endsWith(delim) ? tail.slice(0, -delim.length) : `${tail}${delim}`
-}
-
-const WORD_RE = /\w/
-
-/**
- * Balance a single-char emphasis delimiter (`*` or `_`) — the most common
- * mid-stream flash after `**`: `*italic` shows the literal `*` until the model
- * closes it, then pops into italics. We append the missing closer so it renders
- * as emphasis immediately.
- *
- * The danger is false positives — a wrongly appended `*`/`_` italicises text the
- * author never marked up. So we count ONLY "emphasis-capable" lone delimiters:
- *   - runs of length ≥ 2 are skipped (they belong to `**`/`__`/`~~` handling);
- *   - inside inline code is masked out;
- *   - `*` counts only when it touches a word char on one side — excludes globs
- *     (`*.ts`), multiplication (`a * b`) and bullets (`* item`), where the `*` is
- *     flanked by whitespace/punctuation;
- *   - `_` additionally requires the word char to be on the OPENING side only —
- *     so intraword underscores (`file_name`, `__init__`, `snake_case`) never
- *     count, matching CommonMark's "no intraword `_` emphasis" rule.
- * An odd active count ⇒ a trailing opener is dangling: append one closer (or
- * strip a bare trailing opener, mirroring the double-delimiter rule).
- */
-function balanceSingleEmphasis(tail: string, char: '*' | '_'): string {
-  const masked = maskInert(tail)
-  let active = 0
-  let i = 0
-  while (i < masked.length) {
-    if (masked[i] !== char) {
-      i += 1
-      continue
-    }
-    let j = i
-    while (j < masked.length && masked[j] === char) j += 1
-    if (j - i === 1) {
-      const prevWord = WORD_RE.test(masked[i - 1] ?? '')
-      const nextWord = WORD_RE.test(masked[j] ?? '')
-      const counts =
-        char === '*' ? prevWord || nextWord : (!prevWord && nextWord) || (prevWord && !nextWord)
-      if (counts) active += 1
-    }
-    i = j
-  }
-  if (active % 2 === 0) return tail
-  return tail.endsWith(char) ? tail.slice(0, -1) : `${tail}${char}`
 }
 
 const ROW_START = /^\s{0,3}\|/
@@ -220,19 +121,19 @@ function dropTrailingPartialTableRow(text: string): string {
 
   // Up the lines above, one at a time: the rows of the table, to the row of dashes under its
   // header. The reply is not cut into its lines; a long one would be on every token of a row.
-  for (let end = nl; end > 0;) {
+  // The first line of the text has no header above it.
+  for (let end = nl; ;) {
     const start = text.lastIndexOf('\n', end - 1) + 1
-    // The first line of the text has no header above it.
-    if (start === 0) break
     const line = text.slice(start, end)
-    if (DELIMITER_ROW.test(line)) {
-      const above = start === 1 ? 0 : text.lastIndexOf('\n', start - 2) + 1
-      return ROW_START.test(text.slice(above, start - 1)) ? text.slice(0, nl) : text
-    }
-    if (!ROW_START.test(line)) break
+    if (start === 0) return text
+    const dashes = DELIMITER_ROW.test(line)
+    if (!dashes && !ROW_START.test(line)) return text
     end = start - 1
+    if (dashes) {
+      const above = text.slice(text.lastIndexOf('\n', end - 1) + 1, end)
+      return ROW_START.test(above) ? text.slice(0, nl) : text
+    }
   }
-  return text
 }
 
 /** A row of dashes under a header still being typed: pipes, colons, dashes and space, one pipe. */
@@ -257,9 +158,8 @@ function dropTrailingPartialDelimiterRow(text: string): string {
  */
 function dropTrailingPartialCalloutMarker(text: string): string {
   const nl = text.lastIndexOf('\n')
-  const lastLine = text.slice(nl + 1)
-  if (!/^\s{0,3}>[ \t]?\[(?:!\w*)?$/.test(lastLine)) return text
-  return nl === -1 ? '' : text.slice(0, nl)
+  const partial = /^\s{0,3}>[ \t]?\[(?:!\w*)?$/.test(text.slice(nl + 1))
+  return partial ? text.slice(0, Math.max(nl, 0)) : text
 }
 
 /**
@@ -272,8 +172,7 @@ function dropTrailingBareFormMarker(text: string): string {
   const trimmed = text.trimEnd()
   const nl = trimmed.lastIndexOf('\n')
   const quoted = /^\s{0,3}>[ \t]?(.*)$/.exec(trimmed.slice(nl + 1))
-  if (!quoted || !parseContainerMarker(quoted[1]!.trim())) return text
-  return nl === -1 ? '' : trimmed.slice(0, nl + 1)
+  return quoted && parseContainerMarker(quoted[1]!.trim()) ? trimmed.slice(0, nl + 1) : text
 }
 
 /**
@@ -299,37 +198,73 @@ function dropTrailingBareBlockMarker(text: string): string {
 /** A bullet item's first line: one ends the paragraph above it, whatever that paragraph holds. */
 const BULLET_LINE = /^ {0,3}[-*+][ \t]+\S/
 
+/** A line that is a fence of code: with no fence left open, the last one closes its block. */
+const FENCE_LINE = /[ \t>]*(?:`{3,}[^`\n]*|~{3,}.*)(?:\n|$)/y
+
 /**
- * Where the last paragraph of `text` starts: after its last blank line, or at its last line that
- * starts a bullet item, which no inline construct runs across. A long list with no blank line in
- * it is one run of lines; read from the item being written, a token costs that item, not the list.
+ * Where the last paragraph of `text` starts: after its last blank line or its last closed fence, or
+ * at its last line that starts a bullet item, which no inline construct runs across. A long list
+ * with no blank line in it is one run of lines; read from the item being written, a token costs
+ * that item, not the list.
  */
 function lastParagraph(text: string): number {
   const blank = text.lastIndexOf('\n\n')
   const from = blank === -1 ? 0 : blank + 2
-  for (let at = text.lastIndexOf('\n'); at >= from; at = text.lastIndexOf('\n', at - 1)) {
+  for (let at = text.lastIndexOf('\n'); at >= from - 1; at = text.lastIndexOf('\n', at - 1)) {
+    FENCE_LINE.lastIndex = at + 1
+    if (FENCE_LINE.test(text)) return FENCE_LINE.lastIndex
     if (BULLET_LINE.test(text.slice(at + 1, at + 16))) return at + 1
-    if (at === 0) break
+    if (at <= 0) break
   }
   return from
 }
 
-export function closePartialMarkdown(text: string): string {
+/** A display formula's `\[` where it opens its line, in whatever quotes and items hold it. */
+const DISPLAY = /^[ \t>\d.)*+-]*\\\[/gm
+
+/** How far back an open display formula is looked for: a long list is one paragraph, read on every token. */
+const MAX_DISPLAY = 4000
+
+/**
+ * Where the display formula that the text ends inside opens; -1 when it is in none. It is waited for
+ * until it reads as prose or a blank line ends it.
+ */
+function openDisplay(text: string): number {
+  const near = text.slice(-MAX_DISPLAY)
+  if (!near.includes('\\[')) return -1
+  const from = near.lastIndexOf('\n\n') + 1
+  const last = [...near.slice(from).matchAll(DISPLAY)].at(-1)
+  if (!last) return -1
+  const at = from + last.index + last[0].length
+  return bracketEnd(near, at, ']') === -1 && !readsAsProse(near.slice(at))
+    ? text.length - near.length + at - 2
+    : -1
+}
+
+/** What the renderer of a text reads past Markdown: only that is held back while it is written. */
+export interface HealOptions {
+  /** `$…$` and `\(…\)` are typeset: a formula is withheld until it is whole. On by default. */
+  math?: boolean
+  /** Components and their values (`<slider …>`, `{total}`) are read. On by default. */
+  components?: boolean
+}
+
+export function closePartialMarkdown(text: string, options?: HealOptions): string {
   if (!text) return text
 
   // Inside an unterminated fence: close it and skip inline fixes — everything
   // after the opener is code, where emphasis/link syntax has no meaning.
   const fence = openFence(text)
-  if (fence) return `${text}${text.endsWith('\n') ? '' : '\n'}${fence.indent}${fence.marker}`
-  return closePartialProse(text)
+  if (fence) return text + closingLine(text, fence)
+  return closePartialProse(text, options)
 }
 
 /**
  * `closePartialMarkdown` for a text known to end outside a fenced code block: the renderer asks
  * its own scanner about the fence, and comes here with the answer.
  */
-export function closePartialProse(text: string): string {
-  return healProse(text).text
+export function closePartialProse(text: string, options?: HealOptions): string {
+  return healProse(text, options).text
 }
 
 /**
@@ -338,29 +273,39 @@ export function closePartialProse(text: string): string {
  * what is above is the same; a document that checked the text against the last one knows, from
  * this, how much of what it splits it checked too.
  */
-export function healProse(text: string): { text: string; kept: number } {
+export function healProse(
+  text: string,
+  options: HealOptions = {},
+  untagged = false,
+): { text: string; kept: number } {
   if (!text) return { text, kept: 0 }
-  const cut = (healed: string) => ({ text: healed, kept: healed.length })
+  const { math = true, components = true } = options
 
-  // A half-typed table row is its own kind of flash — hide it. The active edit
-  // is that row, so there's nothing else to stabilize this frame.
-  const detabled = dropTrailingPartialTableRow(text)
-  if (detabled !== text) return cut(detabled)
-  // The row of dashes that would make a table of the line above it, still being typed.
-  const delimited = dropTrailingPartialDelimiterRow(text)
-  if (delimited !== text) return healProse(delimited)
-  // Same for a callout marker still being typed on its quote line.
-  const unmarked = dropTrailingPartialCalloutMarker(text)
-  if (unmarked !== text) return cut(unmarked)
-  const bare = dropTrailingBareFormMarker(text)
-  if (bare !== text) return cut(bare)
-  // The text above a marker held back may itself end mid-construct (`**bold` on the line before).
-  const held = dropTrailingBareBlockMarker(text)
-  if (held !== text) return healProse(held)
+  // A half-typed table row, a callout marker still being typed on its quote line and a form's with
+  // nothing under it are each their own kind of flash: hidden, and nothing else to stabilize.
+  for (const drop of [
+    dropTrailingPartialTableRow,
+    dropTrailingPartialCalloutMarker,
+    dropTrailingBareFormMarker,
+  ]) {
+    const left = drop(text)
+    if (left !== text) return { text: left, kept: left.length }
+  }
+  // The row of dashes that would make a table of the line above it, or a block's marker with no word
+  // yet: the text above may itself end mid-construct (`**bold` on the line before).
+  for (const drop of [dropTrailingPartialDelimiterRow, dropTrailingBareBlockMarker]) {
+    const left = drop(text)
+    if (left !== text) return healProse(left, options, untagged)
+  }
 
   // A component's tag or a block of logic still being written: the rest is healed without it.
-  const untagged = dropTrailingPartialTag(text)
-  if (untagged !== text) return healProse(untagged)
+  // Once: the tag before it (`<a <a <a`) is text.
+  const whole = untagged ? text : dropTrailingPartialTag(text, components)
+  if (whole !== text) return healProse(whole, options, true)
+
+  // A display formula is drawn once it is whole; its lines (`- b`, `= c`) are no blocks meanwhile.
+  const display = math ? openDisplay(text) : -1
+  if (display !== -1) return healProse(text.slice(0, display), options, untagged)
 
   // Inline constructs cannot span a blank line, so only the last paragraph can
   // be dangling — operate on it alone and keep the rest byte-identical.
@@ -376,21 +321,17 @@ export function healProse(text: string): { text: string; kept: number } {
   const after = end === tail.length ? '' : tail.slice(end)
   if (after) tail = tail.slice(0, end)
 
-  tail = dropTrailingPartialImage(tail)
-  tail = dropTrailingPartialColour(tail)
-  tail = dropTrailingPartialFootnote(tail)
-  tail = withholdPartialMath(tail)
-  tail = closeTrailingLink(tail)
-  tail = balanceInlineCode(tail)
-  tail = balanceDoubleDelimiter(tail, '**')
-  tail = balanceDoubleDelimiter(tail, '~~')
-  tail = balanceSingleEmphasis(tail, '*')
-  tail = balanceSingleEmphasis(tail, '_')
+  tail = completeInline(dropTrailingPartial(tail, components), math, after !== '')
   tail += after
   // Nothing to complete: the very text, so a long reply is not copied on every token.
   if (head.length + tail.length === text.length && text.endsWith(tail))
     return { text, kept: text.length }
-  // What was hidden may leave a marker bare (`- *` is `- `): it is held back as one typed so.
+  // What was hidden may leave a marker bare (`- *` is `- `): it is held back as one typed so, and
+  // with it a form's marker above that has nothing else yet.
   const healed = dropTrailingBareBlockMarker(head + tail)
-  return { text: healed, kept: Math.min(splitAt, healed.length) }
+  const again = healed === head + tail ? null : healProse(healed, options, true)
+  return {
+    text: again?.text ?? healed,
+    kept: Math.min(splitAt, healed.length, again?.kept ?? splitAt),
+  }
 }

@@ -72,6 +72,11 @@ describe.each(packages)('packages/%s', (name) => {
     expect(manifest.files).toContain('dist')
   })
 
+  // The files are the source with its types taken off, which a debugger reads as they are.
+  test('ships no source maps', () => {
+    expect(readFileSync(join(dir, 'tsdown.config.ts'), 'utf8')).toContain('sourcemap: false')
+  })
+
   test('reads no clock and no randomness of its own', () => {
     const offenders = sources(join(dir, 'src'))
       .map((path) => relative(root, path))

@@ -85,7 +85,15 @@
 /* On a phone: the brand stays on the left, the first link and the action on the right. */
 @media (max-width: 34rem) {
   .nav-links > a.label:not(:first-of-type),
+  .nav-tooled > a.label,
   .nav-bar:has(.nav-brand) .nav-support {
+    display: none;
+  }
+}
+/* A page's tool (the docs' search) takes the first link's place, and on a narrow phone the
+   parent's too: without this the button lies over the product's name. */
+@media (max-width: 24.35rem) {
+  .nav-bar:has(.nav-tooled) :is(.nav-parent, .nav-sep) {
     display: none;
   }
 }

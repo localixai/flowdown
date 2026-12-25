@@ -17,7 +17,11 @@
 export type Scope = string
 
 export interface Rule {
-  /** A pattern with no capturing group and no flags: a state's rules become one alternation. */
+  /**
+   * A pattern with no capturing group and no flags: a state's rules become one alternation. It is
+   * tried at every character, so one that looks back over spaces begins with `(?=\S)`: from each
+   * space of a run it would read those before it again, the run's length squared.
+   */
   match: RegExp
   /** The token's kind, or a function of its text (a word list). None: the state's fill. */
   scope?: Scope | ((text: string) => Scope | undefined) | undefined
@@ -75,6 +79,12 @@ export interface Line {
 
 /** How deep states nest (`${` in a template in a `${`…): past it, an opener is read as text. */
 const DEPTH = 24
+/**
+ * Past this many characters a line is not coloured. A rule may look over the rest of its line, or
+ * back over it, from every character, so a line costs up to its length squared, again each time
+ * the line still being written is read. This holds whatever the grammar's rules are.
+ */
+const LONGEST_LINE = 5000
 
 interface Compiled {
   search: RegExp
@@ -157,8 +167,12 @@ export class Tokenizer {
     return compiled
   }
 
-  /** One line (no `\n` in it), read from `start`: its HTML and the state it ends in. */
+  /**
+   * One line (no `\n` in it), read from `start`: its HTML and the state it ends in. A line past
+   * `LONGEST_LINE` is its text escaped, and ends in the state it started in.
+   */
   line(text: string, start: string = this.start): Line {
+    if (text.length > LONGEST_LINE) return { html: escapeHtml(text), end: start }
     const stack = start.split(' ')
     const top = stack[stack.length - 1]!
     const embedding = this.state(top)

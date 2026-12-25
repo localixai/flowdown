@@ -149,11 +149,11 @@ impl Blocks<'_, '_> {
             } else {
                 (line_end(self.bytes, start), Angle::Unknown)
             };
-            let end = end.unwrap_or(len);
             self.angle = angle;
-            let crlf =
-                self.bytes.get(end) == Some(&b'\r') && self.bytes.get(end + 1) == Some(&b'\n');
-            self.line(start, end);
+            self.line(start, end.unwrap_or(len));
+            // A formula takes the lines up to its `\]` with its first.
+            let end = self.end;
+            let crlf = self.bytes[end..].starts_with(b"\r\n");
             start = self.fenced_lines((end + 1 + usize::from(crlf)).min(len));
         }
         while self.tip != 0 {

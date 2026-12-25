@@ -1,3 +1,4 @@
+import { reAutolink, reEmailAutolink } from '../engine/autolink'
 import { closingBrace } from '../engine/component'
 import { closesInlineMath, opensInlineMath } from './math-delimiters'
 import { isEscaped, markdownProseWithoutCode } from './prose'
@@ -17,13 +18,14 @@ import { isEscaped, markdownProseWithoutCode } from './prose'
 /** A currency amount: digits, an optional magnitude, then a non-math character (`/` for a price per
  * unit, `$5/GB`) or the end. */
 const CURRENCY = /^\d[\d.,]*(?:[kKmMbB])?(?=[\s.,;:!?)\]'"`–—/-]|$)/
-/** A shell or environment variable: an upper-case name, ended by a path or list separator. */
-const VARIABLE = /^[A-Z_][A-Z0-9_]+(?=[/:.,;)\]'"`]|$)/
-/** A longer upper-case name also ends at a space (`$PATH before`); `$AB = CD$` stays math. */
-const LONG_VARIABLE = /^[A-Z_][A-Z0-9_]{2,}(?=\s)/
+/**
+ * A shell or environment variable: an upper-case name, ended by a path or list separator; one of
+ * three characters or more also by a space (`$PATH before`), so `$AB = CD$` stays math.
+ */
+const VARIABLE = /^[A-Z_][A-Z0-9_]+(?:(?=[/:.,;)\]'"`]|$)|(?<=...)(?=\s))/
 
 /** A sign only math writes: what a formula that starts with a number shows itself by. */
-const MATH_SIGN = /[=^_\\{}<>]/
+export const MATH_SIGN = /[=^_\\{}<>]/
 
 /**
  * Whether the `$` at `index` is a dollar sign: a price or a shell variable by its own look. A
@@ -46,11 +48,10 @@ export function isLiteralDollar(text: string, index: number): boolean {
 
 /** A dollar sign by its own look: a price or a variable, whatever follows in the paragraph. */
 function looksLiteral(text: string, index: number): boolean {
-  if (text[index] !== '$' || isEscaped(text, index)) return false
   // `$$` is display math, never a dollar sign.
-  if (text[index - 1] === '$' || text[index + 1] === '$') return false
+  if (!isSingleDollar(text, index)) return false
   const after = text.slice(index + 1, index + 48)
-  return CURRENCY.test(after) || VARIABLE.test(after) || LONG_VARIABLE.test(after)
+  return CURRENCY.test(after) || VARIABLE.test(after)
 }
 
 /** A single `$`, neither escaped nor part of a `$$` run. */
@@ -126,10 +127,11 @@ export function escapeLiteralDollars(markdown: string): string {
 }
 
 /**
- * `prose` with its tags blanked, newlines kept: a tag is not prose, so a `$` in it (an attribute
- * of a component, `<metric value="$5" />`, or of HTML) is left as written and pairs with no `$`
- * around it. A tag is read as the parser reads one: a `>` in quotes or braces does not end it.
- * One still being written ends the blanking: what follows it is read as prose.
+ * `prose` with its tags and its addresses in angle brackets blanked, newlines kept: neither is
+ * prose, so a `$` in one (an attribute of a component, `<metric value="$5" />`, or of HTML, a
+ * query's `<https://a.b/users?$filter=name>`) is left as written and pairs with no `$` around it.
+ * A tag is read as the parser reads one: a `>` in quotes or braces does not end it. One still
+ * being written ends the blanking: what follows it is read as prose.
  */
 function withoutTags(prose: string): string {
   if (!prose.includes('<')) return prose
@@ -137,8 +139,9 @@ function withoutTags(prose: string): string {
   let kept = 0
   for (const opener of prose.matchAll(TAG_OPENS)) {
     const from = opener.index
-    if (from < kept) continue
-    const to = tagEnd(prose, from + opener[0].length)
+    if (from < kept || isEscaped(prose, from)) continue
+    const after = from + opener[0].length
+    const to = prose[after - 1] === '>' ? after : tagEnd(prose, after)
     if (to === -1) break
     out += prose.slice(kept, from) + prose.slice(from, to).replace(/[^\n]/g, ' ')
     kept = to
@@ -146,7 +149,11 @@ function withoutTags(prose: string): string {
   return kept === 0 ? prose : out + prose.slice(kept)
 }
 
-const TAG_OPENS = /<[a-z][a-z0-9-]*(?=[\s/>])/g
+/** A whole address in angle brackets, or how a tag opens. */
+const TAG_OPENS = new RegExp(
+  `${reAutolink.source}|${reEmailAutolink.source}|<[a-z][a-z0-9-]*(?=[\\s/>])`,
+  'g',
+)
 
 /** Where a tag whose name ends at `at` ends, after its `>`; -1 when it does not end. */
 function tagEnd(text: string, at: number): number {

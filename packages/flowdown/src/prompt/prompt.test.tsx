@@ -18,6 +18,16 @@ function examplesIn(prompt: string): string[] {
   return examples
 }
 
+test('docs/prompting.md says how long the prompt is', () => {
+  const page = readFileSync(new URL('../../../../docs/prompting.md', import.meta.url), 'utf8')
+  const said = (call: string) => page.split('\n').find((line) => line.startsWith(`| \`${call}\``))
+  const length = (prompt: string) => `| ${prompt.length.toLocaleString('en-US')} `
+  expect(said('answerFormatPrompt()')).toContain(length(answerFormatPrompt()))
+  expect(said('answerFormatPrompt({ math: true, diagrams: true })')).toContain(
+    length(answerFormatPrompt({ math: true, diagrams: true })),
+  )
+})
+
 describe('the prompt teaches only what the page renders', () => {
   test('every example it shows renders as its form, with no marker left as text', () => {
     const examples = examplesIn(answerFormatPrompt())

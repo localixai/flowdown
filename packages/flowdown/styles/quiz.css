@@ -79,7 +79,7 @@
   background: var(--fd-danger);
 }
 .flowdown .fd-quiz-step {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 0.85em;
   color: var(--fd-fg-faint);
   font-variant-numeric: tabular-nums;
@@ -118,7 +118,7 @@
   padding: 0.5rem 0.7rem;
   font: inherit;
   color: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition:
     border-color var(--fd-duration) ease,
@@ -221,8 +221,8 @@
 .flowdown .fd-explain {
   display: block;
   margin-top: 0.6rem;
-  border-left: 2px solid var(--fd-border);
-  padding-left: 0.7rem;
+  border-inline-start: 2px solid var(--fd-border);
+  padding-inline-start: 0.7rem;
   color: var(--fd-fg-soft);
 }
 

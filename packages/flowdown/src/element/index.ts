@@ -62,6 +62,14 @@ export function defineMarkdownElement(name = 'flow-down', options: MountOptions 
 
     connectedCallback(): void {
       if (this.#mounted) return
+      // What the page set before the element was defined is a property of its own, over the
+      // accessor: taken off and set again, it reaches the accessor, and so does every later one.
+      for (const key of ['streaming', 'markdown'] as const) {
+        if (!Object.hasOwn(this, key)) continue
+        const value = this[key]
+        delete (this as Partial<MarkdownElement>)[key]
+        Object.assign(this, { [key]: value })
+      }
       // What the page wrote inside the element is its first text.
       if (this.#text === null) this.#text = this.textContent ?? ''
       this.textContent = ''

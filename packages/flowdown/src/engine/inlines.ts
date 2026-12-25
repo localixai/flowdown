@@ -4,8 +4,10 @@
  * links). One pass over the text; the parser's state lives in the module, since a block's text
  * is read from start to end before the next one begins.
  */
+import { reAutolink, reEmailAutolink } from './autolink'
 import { decodeEntity, ENTITY, isEscapable, normalizeUri, unescapeString } from './entities'
-import type { InlineRule, InlineState, Node, Reference } from './types'
+import { CAN_CLOSE, CAN_OPEN, flanking, isWhitespace } from './flanking'
+import type { DisplayRule, InlineRule, InlineState, Node, Reference } from './types'
 import { toText } from './visit'
 
 /** The definitions a parse knows: what it reads of a map. */
@@ -20,6 +22,8 @@ export interface InlineContext {
   gfm: boolean
   /** Whether `$$` alone on a line fences a display formula. */
   math: boolean
+  /** Reads a line that opens with `\[` as a display formula. */
+  display?: DisplayRule | undefined
   /** Extension rules by the ASCII code of the character that starts them. */
   rules: (InlineRule['parse'][] | undefined)[]
   /** 1 for every ASCII character that can start something other than plain text. */
@@ -107,22 +111,20 @@ const HTMLTAG = `(?:${OPENTAG}|${CLOSETAG}|<!-->|<!--->|<!--[\\s\\S]*?-->|[<][?]
 
 const reHtmlTag = new RegExp(HTMLTAG, 'y')
 const reEntity = new RegExp(ENTITY, 'iy')
-// The specification's own character classes name control characters.
-// oxlint-disable-next-line no-control-regex
-const reAutolink = /<([A-Za-z][A-Za-z0-9.+-]{1,31}:[^<>\x00-\x20]*)>/y
-const reEmailAutolink =
-  /<([a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)>/y
 const reLinkLabel = /\[(?:[^\\[\]]|\\[\s\S]){0,1000}\]/y
+// The specification's own character class names a control character.
 // oxlint-disable-next-line no-control-regex
 const reLinkDestinationBraces = /<(?:[^<>\n\\\x00]|\\.)*>/y
 const reLinkTitle = /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\((?:\\[\s\S]|[^()\\])*\)/y
 const reSpaceAtEndOfLine = /[ \t]*(?:\n|$)/y
 const reFootnoteReference = /\[\^([^\]\s]+)\]/y
-const reUnicodeSpace = /\p{Zs}/u
-const reUnicodePunctuation = /[\p{P}\p{S}]/u
-/** Bare addresses: a URL with a scheme, one that starts `www.`, or an email address. */
+/**
+ * Bare addresses: a URL with a scheme, one that starts `www.`, or an email address. A URL that is
+ * ASCII so far ends at a full-width or CJK punctuation mark, or at one from `—` to `…`, the curly
+ * quotes among them, which Chinese and Japanese write too: the sentence goes on without a space.
+ */
 const reBareLink =
-  /(?:(?:https?|ftp):\/\/|www\.)[^\s<]*|(mailto:|xmpp:)?[A-Za-z0-9._+-]+@[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+(\/[A-Za-z0-9@.]+)?/g
+  /(?:(?:https?|ftp):\/\/|www\.)(?:[^\s<\x80-\uffff]*(?![^\s<\u2014-\u2026\u3001-\u3003\u3008-\u3011\u3014-\u301f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65])|[^\s<]*)|(mailto:|xmpp:)?[\w.+-]+@[\w-]+(?:\.[\w-]+)+(\/[A-Za-z0-9@.]+)?/g
 
 /** Whether the text may hold a bare address: three searches for a few characters, no regex. */
 const mayHoldBareLink = (text: string): boolean =>
@@ -204,17 +206,6 @@ const spnl = (): void => {
   }
 }
 
-const isWhitespace = (code: number): boolean =>
-  code === 32 ||
-  code === 10 ||
-  code === 9 ||
-  code === 13 ||
-  code === 12 ||
-  (code >= 128 && reUnicodeSpace.test(String.fromCodePoint(code)))
-
-const isPunctuation = (code: number): boolean =>
-  code < 128 ? isEscapable(code) : reUnicodePunctuation.test(String.fromCodePoint(code))
-
 const parseNewline = (): void => {
   pos++
   const last = root.last
@@ -285,25 +276,9 @@ const parseDelimiters = (cc: number): void => {
     text(subject.slice(start, pos))
     return
   }
-  let before = C_NEWLINE
-  if (start > 0) {
-    before = subject.charCodeAt(start - 1)
-    if (before >= 0xdc00 && before <= 0xdfff && start > 1)
-      before = subject.codePointAt(start - 2) ?? before
-  }
-  const after = pos < end ? (subject.codePointAt(pos) ?? C_NEWLINE) : C_NEWLINE
-  const afterIsWhitespace = isWhitespace(after)
-  const afterIsPunctuation = isPunctuation(after)
-  const beforeIsWhitespace = isWhitespace(before)
-  const beforeIsPunctuation = isPunctuation(before)
-  const leftFlanking =
-    !afterIsWhitespace && (!afterIsPunctuation || beforeIsWhitespace || beforeIsPunctuation)
-  const rightFlanking =
-    !beforeIsWhitespace && (!beforeIsPunctuation || afterIsWhitespace || afterIsPunctuation)
-  const canOpen =
-    cc === C_UNDERSCORE ? leftFlanking && (!rightFlanking || beforeIsPunctuation) : leftFlanking
-  const canClose =
-    cc === C_UNDERSCORE ? rightFlanking && (!leftFlanking || afterIsPunctuation) : rightFlanking
+  const can = flanking(subject, start, pos, end, cc)
+  const canOpen = (can & CAN_OPEN) !== 0
+  const canClose = (can & CAN_CLOSE) !== 0
   const node = text(subject.slice(start, pos))
   if (!canOpen && !canClose) return
   const delimiter: Delimiter = {
@@ -330,22 +305,7 @@ const removeDelimiter = (delimiter: Delimiter): void => {
 const processEmphasis = (bottom: Delimiter | null): void => {
   // The lowest opener worth looking at, by what kind of closer is asking: `_` and `*` by whether
   // the closer can open and its length modulo three, `~` by its length.
-  const bottoms: (Delimiter | null)[] = [
-    bottom,
-    bottom,
-    bottom,
-    bottom,
-    bottom,
-    bottom,
-    bottom,
-    bottom,
-    bottom,
-    bottom,
-    bottom,
-    bottom,
-    bottom,
-    bottom,
-  ]
+  const bottoms = Array<Delimiter | null>(14).fill(bottom)
   let closer = delimiters
   while (closer !== null && closer.prev !== bottom) closer = closer.prev
   while (closer !== null) {
@@ -756,21 +716,9 @@ const findBareLinks = (run: string): Span[] => {
         continue
     }
     const host = www ? 0 : link.indexOf('://') + 3
-    let hostEnd = host
-    while (hostEnd < link.length) {
-      const code = link.charCodeAt(hostEnd)
-      if (
-        code < 128 &&
-        !isAlphanumeric(code) &&
-        code !== 45 &&
-        code !== 46 &&
-        code !== C_UNDERSCORE
-      )
-        break
-      hostEnd++
-    }
-    const segments = link.slice(host, hostEnd).split('.')
-    if (hostEnd === host || (www && (segments.length < 2 || link.length < 5))) continue
+    const domain = link.slice(host).split(/[^\w.\x80-\uffff-]/, 1)[0] ?? ''
+    const segments = domain.split('.')
+    if (domain === '' || (www && (segments.length < 2 || link.length < 5))) continue
     // The last two parts of a domain hold no underscore.
     if (segments.slice(-2).some((segment) => segment.indexOf('_') !== -1)) continue
     link = trimBareLink(link)

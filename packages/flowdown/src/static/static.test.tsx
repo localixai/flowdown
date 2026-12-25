@@ -161,3 +161,24 @@ test('a task list box is named, in the words the page gives when it gives them',
     comparable(translated),
   )
 })
+
+test('what reads from right to left has `dir` where it has a side, in both, and nothing else has', () => {
+  const both = (markdown: string): string => {
+    const [react, own] = WAYS.whole!
+    const written = own(markdown)
+    expect(comparable(written)).toBe(comparable(react(markdown)))
+    return written
+  }
+  const word = '\u05e9\u05dc\u05d5\u05dd'
+  expect(both(`- ${word}\n- b`)).toContain('<ul dir="rtl">')
+  expect(both(`1. \`npm i\` ${word}`)).toContain('<ol dir="rtl">')
+  expect(both(`> ${word}`)).toContain('<blockquote dir="rtl">')
+  expect(both(`> [!NOTE]\n> ${word}`)).toMatch(/<aside[^>]* dir="rtl"/)
+  expect(both(`> [!STEPS]\n1. **${word}**`)).toMatch(/<ol[^>]* dir="rtl"/)
+  // A table read a piece of rows at a time, and one read whole inside a quote.
+  expect(both(`| \`a\` ${word} | b |\n|---|---|\n| 1 | 2 |`)).toContain('<table dir="rtl">')
+  expect(both(`> a\n>\n> | ${word} | b |\n> |---|---|\n> | 1 | 2 |`)).toContain('<table dir="rtl">')
+  // The style sheet turns text; the first letter decides, whatever comes after it.
+  for (const text of [`${word}`, `## ${word}`, `- a ${word}`, `> 1. a\n> 2. ${word}`, '- 1\n- 2'])
+    expect(both(text), text).not.toContain('dir=')
+})

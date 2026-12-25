@@ -2,7 +2,8 @@
 
 use super::{Blocks, Data, Start, html};
 use crate::entity::{escaped, unescape};
-use crate::scan::{is_space, trimmed};
+use crate::formula::display;
+use crate::scan::{is_space, line_end, trimmed};
 use crate::tree::{Kind, Span, pos};
 use crate::widgets::tags::{Scan, logic_open, opener};
 
@@ -33,6 +34,7 @@ impl Blocks<'_, '_> {
             b'#' => self.heading(),
             b'`' | b'~' => self.fence(),
             b'$' if self.reads.math => self.fence(),
+            b'\\' if self.reads.math && self.byte(self.next + 1) == b'[' => self.display(),
             b'[' if self.reads.gfm => self.footnote(),
             b'<' => self.html(container),
             b'{' if self.reads.widgets.is_some() => self.logic(),
@@ -104,6 +106,31 @@ impl Blocks<'_, '_> {
         } else {
             Span::new(pos(start), pos(end))
         };
+        self.advance_to_end();
+        Start::Leaf
+    }
+
+    /// A formula in `\[` and `\]`: its lines are taken at once, and the pass goes on after them.
+    fn display(&mut self) -> Start {
+        let before = self.src.get(..self.offset).unwrap_or_default();
+        let line = before.rfind(['\n', '\r']).map_or(0, |at| at + 1);
+        let prefix = before.get(line..).unwrap_or_default();
+        let Some((tex, end)) = display(self.src, prefix, self.next) else {
+            return Start::None;
+        };
+        self.close_unmatched();
+        let node = self.add(Kind::MathBlock);
+        self.doc.room();
+        let from = self.bytes.len() + self.doc.own.len();
+        self.doc.own.push_str(&tex);
+        self.doc.raw_mut(node).span = Span::new(pos(from), pos(from + tex.len()));
+        while let Some(ending) = line_end(self.bytes, self.end).filter(|at| *at < end) {
+            let crlf = self.bytes[ending..].starts_with(b"\r\n");
+            self.end = ending + 1 + usize::from(crlf);
+            self.number += 1;
+        }
+        self.end = line_end(self.bytes, end).unwrap_or(self.bytes.len());
+        self.finalize(node, self.number);
         self.advance_to_end();
         Start::Leaf
     }

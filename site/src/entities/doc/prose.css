@@ -84,6 +84,22 @@
 .prose a > code {
   text-decoration: inherit;
 }
+/* A picture alone in its paragraph keeps its room before it loads (its sides are in its tag). The
+   library's stylesheet caps its height at 28rem: the width is held to match, or it would stretch. */
+.prose p > img[style*='--ratio']:only-child {
+  max-width: min(100%, 28rem * var(--ratio));
+  height: auto;
+}
+/* A film, held as a picture is; the frame says where the dark still ends on a dark page. */
+.prose video {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(36rem * var(--ratio));
+  height: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
 .prose .nobr {
   white-space: nowrap;
 }

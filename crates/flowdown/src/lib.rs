@@ -9,6 +9,7 @@
 mod blocks;
 mod entity;
 mod forms;
+mod formula;
 mod inline;
 mod link;
 mod node;

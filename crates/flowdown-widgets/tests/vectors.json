@@ -640,6 +640,76 @@
    "shown": "NaN"
   },
   {
+   "source": "+[-0]",
+   "value": {
+    "n": "0"
+   },
+   "shown": "0"
+  },
+  {
+   "source": "+[nil]",
+   "value": {
+    "n": "0"
+   },
+   "shown": "0"
+  },
+  {
+   "source": "+[yes]",
+   "value": {
+    "n": "NaN"
+   },
+   "shown": "NaN"
+  },
+  {
+   "source": "+[\"7\"]",
+   "value": {
+    "n": "7"
+   },
+   "shown": "7"
+  },
+  {
+   "source": "+[[[\"7\"]]]",
+   "value": {
+    "n": "7"
+   },
+   "shown": "7"
+  },
+  {
+   "source": "+[[]]",
+   "value": {
+    "n": "0"
+   },
+   "shown": "0"
+  },
+  {
+   "source": "+[rec]",
+   "value": {
+    "n": "NaN"
+   },
+   "shown": "NaN"
+  },
+  {
+   "source": "+[\"\"]",
+   "value": {
+    "n": "0"
+   },
+   "shown": "0"
+  },
+  {
+   "source": "+[v => v]",
+   "value": {
+    "n": "NaN"
+   },
+   "shown": "NaN"
+  },
+  {
+   "source": "[2] * [3]",
+   "value": {
+    "n": "6"
+   },
+   "shown": "6"
+  },
+  {
    "source": "+rec",
    "value": {
     "n": "NaN"
@@ -1795,6 +1865,46 @@
   },
   {
    "source": "range(0, 20000)",
+   "error": true
+  },
+  {
+   "source": "range(\"x\")",
+   "value": [],
+   "shown": ""
+  },
+  {
+   "source": "range(1, \"x\")",
+   "value": [],
+   "shown": ""
+  },
+  {
+   "source": "range(0, 5, \"x\")",
+   "value": [
+    {
+     "n": "0"
+    }
+   ],
+   "shown": "0"
+  },
+  {
+   "source": "range(1e17, 1e17 + 100)",
+   "error": true
+  },
+  {
+   "source": "range(9007199254740990, 9007199254740996)",
+   "error": true
+  },
+  {
+   "source": "range(0, 5, 1 / 0)",
+   "value": [
+    {
+     "n": "0"
+    }
+   ],
+   "shown": "0"
+  },
+  {
+   "source": "range(-1 / 0, 0)",
    "error": true
   },
   {
@@ -32368,6 +32478,2048 @@
   {
    "source": "range(9999).map(v => \"xxxxxxxxxxxxxxxx\").join(\"\")",
    "error": true
+  },
+  {
+   "source": "[range(\"x\")].map(z => range(9999).map(a => range(9999).map(b => b).length).length)",
+   "error": true
+  },
+  {
+   "source": "[\"\".padStart(100000, \"1\")].map(s => range(9999).map(i => +s).length)",
+   "error": true
+  },
+  {
+   "source": "[[\"\".padStart(100000, \"1\")]].map(l => range(9999).map(i => +l).length)",
+   "error": true
+  },
+  {
+   "source": "[\"\".padStart(100000, \"1\")].map(s => range(9999).map(i => [s, s, s, s, s]).length)",
+   "error": true
+  },
+  {
+   "source": "[range(62).reduce((a, x) => [a], [])].map(d => range(3000).map(i => d)).map(l => range(20).map(i => String(l).length).length)",
+   "error": true
+  },
+  {
+   "source": "[range(62).reduce((a, x) => [a], [])].map(d => range(3000).map(i => d)).map(l => range(40).map(i => String(l).length).length)",
+   "error": true
+  },
+  {
+   "source": "range(60).map(i => \"\".padStart(100000, \"1\").length).length",
+   "value": {
+    "n": "60"
+   },
+   "shown": "60"
+  },
+  {
+   "source": "range(200).map(i => \"\".padStart(100000, \"1\").length).length",
+   "error": true
+  },
+  {
+   "source": "[\"\".padStart(100000)].map(s => range(30).map(i => s.length).length)",
+   "value": [
+    {
+     "n": "30"
+    }
+   ],
+   "shown": "30"
+  },
+  {
+   "source": "[\"\".padStart(100000)].map(s => range(200).map(i => s.length).length)",
+   "error": true
+  },
+  {
+   "source": "[\"\".padStart(100000)].map(s => range(30).map(i => () => i).length)",
+   "value": [
+    {
+     "n": "30"
+    }
+   ],
+   "shown": "30"
+  },
+  {
+   "source": "[\"\".padStart(100000)].map(s => range(200).map(i => () => i).length)",
+   "error": true
+  },
+  {
+   "source": "[[\"\".padStart(100000)]].map(l => range(100).map(i => l.slice(0)).length)",
+   "value": [
+    {
+     "n": "100"
+    }
+   ],
+   "shown": "100"
+  },
+  {
+   "source": "[[\"\".padStart(100000)]].map(l => range(200).map(i => l.slice(0)).length)",
+   "error": true
+  },
+  {
+   "source": "[[\"\".padStart(100000)]].map(l => range(127).map(i => l).length)",
+   "value": [
+    {
+     "n": "127"
+    }
+   ],
+   "shown": "127"
+  },
+  {
+   "source": "[[\"\".padStart(100000)]].map(l => range(128).map(i => l).length)",
+   "error": true
+  },
+  {
+   "source": "[push(n, \"\".padStart(100000))].map(l => range(127).map(i => l).length)",
+   "value": [
+    {
+     "n": "127"
+    }
+   ],
+   "shown": "127"
+  },
+  {
+   "source": "[push(n, \"\".padStart(100000))].map(l => range(128).map(i => l).length)",
+   "error": true
+  },
+  {
+   "source": "[send(\"\".padStart(100000))].map(l => range(128).map(i => l).length)",
+   "error": true
+  },
+  {
+   "source": "range(3000).map(i => ({ kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: i })).length",
+   "value": {
+    "n": "3000"
+   },
+   "shown": "3000"
+  },
+  {
+   "source": "range(6000).map(i => ({ kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: i })).length",
+   "error": true
+  },
+  {
+   "source": "[{ kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: 1 }].map(r => range(6000).map(i => ({ ...r })).length)",
+   "error": true
+  },
+  {
+   "source": "range(300).map((a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,a10,a11,a12,a13,a14,a15,a16,a17,a18,a19,a20,a21,a22,a23,a24,a25,a26,a27,a28,a29,a30,a31,a32,a33,a34,a35,a36,a37,a38,a39,a40,a41,a42,a43,a44,a45,a46,a47,a48,a49,a50,a51,a52,a53,a54,a55,a56,a57,a58,a59,a60,a61,a62,a63,a64,a65,a66,a67,a68,a69,a70,a71,a72,a73,a74,a75,a76,a77,a78,a79,a80,a81,a82,a83,a84,a85,a86,a87,a88,a89,a90,a91,a92,a93,a94,a95,a96,a97,a98,a99,a100,a101,a102,a103,a104,a105,a106,a107,a108,a109,a110,a111,a112,a113,a114,a115,a116,a117,a118,a119,a120,a121,a122,a123,a124,a125,a126,a127,a128,a129,a130,a131,a132,a133,a134,a135,a136,a137,a138,a139,a140,a141,a142,a143,a144,a145,a146,a147,a148,a149,a150,a151,a152,a153,a154,a155,a156,a157,a158,a159,a160,a161,a162,a163,a164,a165,a166,a167,a168,a169,a170,a171,a172,a173,a174,a175,a176,a177,a178,a179,a180,a181,a182,a183,a184,a185,a186,a187,a188,a189,a190,a191,a192,a193,a194,a195,a196,a197,a198,a199,a200,a201,a202,a203,a204,a205,a206,a207,a208,a209,a210,a211,a212,a213,a214,a215,a216,a217,a218,a219,a220,a221,a222,a223,a224,a225,a226,a227,a228,a229,a230,a231,a232,a233,a234,a235,a236,a237,a238,a239,a240,a241,a242,a243,a244,a245,a246,a247,a248,a249,a250,a251,a252,a253,a254,a255,a256,a257,a258,a259,a260,a261,a262,a263,a264,a265,a266,a267,a268,a269,a270,a271,a272,a273,a274,a275,a276,a277,a278,a279,a280,a281,a282,a283,a284,a285,a286,a287,a288,a289,a290,a291,a292,a293,a294,a295,a296,a297,a298,a299,a300,a301,a302,a303,a304,a305,a306,a307,a308,a309,a310,a311,a312,a313,a314,a315,a316,a317,a318,a319,a320,a321,a322,a323,a324,a325,a326,a327,a328,a329,a330,a331,a332,a333,a334,a335,a336,a337,a338,a339,a340,a341,a342,a343,a344,a345,a346,a347,a348,a349,a350,a351,a352,a353,a354,a355,a356,a357,a358,a359,a360,a361,a362,a363,a364,a365,a366,a367,a368,a369,a370,a371,a372,a373,a374,a375,a376,a377,a378,a379,a380,a381,a382,a383,a384,a385,a386,a387,a388,a389,a390,a391,a392,a393,a394,a395,a396,a397,a398,a399,a400,a401,a402,a403,a404,a405,a406,a407,a408,a409,a410,a411,a412,a413,a414,a415,a416,a417,a418,a419,a420,a421,a422,a423,a424,a425,a426,a427,a428,a429,a430,a431,a432,a433,a434,a435,a436,a437,a438,a439,a440,a441,a442,a443,a444,a445,a446,a447,a448,a449,a450,a451,a452,a453,a454,a455,a456,a457,a458,a459,a460,a461,a462,a463,a464,a465,a466,a467,a468,a469,a470,a471,a472,a473,a474,a475,a476,a477,a478,a479,a480,a481,a482,a483,a484,a485,a486,a487,a488,a489,a490,a491,a492,a493,a494,a495,a496,a497,a498,a499,a500,a501,a502,a503,a504,a505,a506,a507,a508,a509,a510,a511,a512,a513,a514,a515,a516,a517,a518,a519,a520,a521,a522,a523,a524,a525,a526,a527,a528,a529,a530,a531,a532,a533,a534,a535,a536,a537,a538,a539,a540,a541,a542,a543,a544,a545,a546,a547,a548,a549,a550,a551,a552,a553,a554,a555,a556,a557,a558,a559,a560,a561,a562,a563,a564,a565,a566,a567,a568,a569,a570,a571,a572,a573,a574,a575,a576,a577,a578,a579,a580,a581,a582,a583,a584,a585,a586,a587,a588,a589,a590,a591,a592,a593,a594,a595,a596,a597,a598,a599,a600,a601,a602,a603,a604,a605,a606,a607,a608,a609,a610,a611,a612,a613,a614,a615,a616,a617,a618,a619,a620,a621,a622,a623,a624,a625,a626,a627,a628,a629,a630,a631,a632,a633,a634,a635,a636,a637,a638,a639,a640,a641,a642,a643,a644,a645,a646,a647,a648,a649,a650,a651,a652,a653,a654,a655,a656,a657,a658,a659,a660,a661,a662,a663,a664,a665,a666,a667,a668,a669,a670,a671,a672,a673,a674,a675,a676,a677,a678,a679,a680,a681,a682,a683,a684,a685,a686,a687,a688,a689,a690,a691,a692,a693,a694,a695,a696,a697,a698,a699) => 1).length",
+   "error": true
+  },
+  {
+   "source": "range(63).reduce((a, x) => [a], [])",
+   "value": [
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  [
+                   [
+                    [
+                     [
+                      [
+                       [
+                        [
+                         [
+                          [
+                           [
+                            [
+                             [
+                              [
+                               [
+                                [
+                                 [
+                                  [
+                                   [
+                                    [
+                                     [
+                                      [
+                                       [
+                                        [
+                                         [
+                                          [
+                                           [
+                                            [
+                                             [
+                                              [
+                                               [
+                                                [
+                                                 [
+                                                  [
+                                                   [
+                                                    [
+                                                     [
+                                                      [
+                                                       [
+                                                        [
+                                                         [
+                                                          [
+                                                           [
+                                                            [
+                                                             [
+                                                              [
+                                                               [
+                                                                [
+                                                                 [
+                                                                  []
+                                                                 ]
+                                                                ]
+                                                               ]
+                                                              ]
+                                                             ]
+                                                            ]
+                                                           ]
+                                                          ]
+                                                         ]
+                                                        ]
+                                                       ]
+                                                      ]
+                                                     ]
+                                                    ]
+                                                   ]
+                                                  ]
+                                                 ]
+                                                ]
+                                               ]
+                                              ]
+                                             ]
+                                            ]
+                                           ]
+                                          ]
+                                         ]
+                                        ]
+                                       ]
+                                      ]
+                                     ]
+                                    ]
+                                   ]
+                                  ]
+                                 ]
+                                ]
+                               ]
+                              ]
+                             ]
+                            ]
+                           ]
+                          ]
+                         ]
+                        ]
+                       ]
+                      ]
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   "shown": ""
+  },
+  {
+   "source": "range(64).reduce((a, x) => [a], [])",
+   "error": true
+  },
+  {
+   "source": "range(63).reduce((a, x) => ({ a }), {}).a.a",
+   "value": {
+    "rec": [
+     [
+      "a",
+      {
+       "rec": [
+        [
+         "a",
+         {
+          "rec": [
+           [
+            "a",
+            {
+             "rec": [
+              [
+               "a",
+               {
+                "rec": [
+                 [
+                  "a",
+                  {
+                   "rec": [
+                    [
+                     "a",
+                     {
+                      "rec": [
+                       [
+                        "a",
+                        {
+                         "rec": [
+                          [
+                           "a",
+                           {
+                            "rec": [
+                             [
+                              "a",
+                              {
+                               "rec": [
+                                [
+                                 "a",
+                                 {
+                                  "rec": [
+                                   [
+                                    "a",
+                                    {
+                                     "rec": [
+                                      [
+                                       "a",
+                                       {
+                                        "rec": [
+                                         [
+                                          "a",
+                                          {
+                                           "rec": [
+                                            [
+                                             "a",
+                                             {
+                                              "rec": [
+                                               [
+                                                "a",
+                                                {
+                                                 "rec": [
+                                                  [
+                                                   "a",
+                                                   {
+                                                    "rec": [
+                                                     [
+                                                      "a",
+                                                      {
+                                                       "rec": [
+                                                        [
+                                                         "a",
+                                                         {
+                                                          "rec": [
+                                                           [
+                                                            "a",
+                                                            {
+                                                             "rec": [
+                                                              [
+                                                               "a",
+                                                               {
+                                                                "rec": [
+                                                                 [
+                                                                  "a",
+                                                                  {
+                                                                   "rec": [
+                                                                    [
+                                                                     "a",
+                                                                     {
+                                                                      "rec": [
+                                                                       [
+                                                                        "a",
+                                                                        {
+                                                                         "rec": [
+                                                                          [
+                                                                           "a",
+                                                                           {
+                                                                            "rec": [
+                                                                             [
+                                                                              "a",
+                                                                              {
+                                                                               "rec": [
+                                                                                [
+                                                                                 "a",
+                                                                                 {
+                                                                                  "rec": [
+                                                                                   [
+                                                                                    "a",
+                                                                                    {
+                                                                                     "rec": [
+                                                                                      [
+                                                                                       "a",
+                                                                                       {
+                                                                                        "rec": [
+                                                                                         [
+                                                                                          "a",
+                                                                                          {
+                                                                                           "rec": [
+                                                                                            [
+                                                                                             "a",
+                                                                                             {
+                                                                                              "rec": [
+                                                                                               [
+                                                                                                "a",
+                                                                                                {
+                                                                                                 "rec": [
+                                                                                                  [
+                                                                                                   "a",
+                                                                                                   {
+                                                                                                    "rec": [
+                                                                                                     [
+                                                                                                      "a",
+                                                                                                      {
+                                                                                                       "rec": [
+                                                                                                        [
+                                                                                                         "a",
+                                                                                                         {
+                                                                                                          "rec": [
+                                                                                                           [
+                                                                                                            "a",
+                                                                                                            {
+                                                                                                             "rec": [
+                                                                                                              [
+                                                                                                               "a",
+                                                                                                               {
+                                                                                                                "rec": [
+                                                                                                                 [
+                                                                                                                  "a",
+                                                                                                                  {
+                                                                                                                   "rec": [
+                                                                                                                    [
+                                                                                                                     "a",
+                                                                                                                     {
+                                                                                                                      "rec": [
+                                                                                                                       [
+                                                                                                                        "a",
+                                                                                                                        {
+                                                                                                                         "rec": [
+                                                                                                                          [
+                                                                                                                           "a",
+                                                                                                                           {
+                                                                                                                            "rec": [
+                                                                                                                             [
+                                                                                                                              "a",
+                                                                                                                              {
+                                                                                                                               "rec": [
+                                                                                                                                [
+                                                                                                                                 "a",
+                                                                                                                                 {
+                                                                                                                                  "rec": [
+                                                                                                                                   [
+                                                                                                                                    "a",
+                                                                                                                                    {
+                                                                                                                                     "rec": [
+                                                                                                                                      [
+                                                                                                                                       "a",
+                                                                                                                                       {
+                                                                                                                                        "rec": [
+                                                                                                                                         [
+                                                                                                                                          "a",
+                                                                                                                                          {
+                                                                                                                                           "rec": [
+                                                                                                                                            [
+                                                                                                                                             "a",
+                                                                                                                                             {
+                                                                                                                                              "rec": [
+                                                                                                                                               [
+                                                                                                                                                "a",
+                                                                                                                                                {
+                                                                                                                                                 "rec": [
+                                                                                                                                                  [
+                                                                                                                                                   "a",
+                                                                                                                                                   {
+                                                                                                                                                    "rec": [
+                                                                                                                                                     [
+                                                                                                                                                      "a",
+                                                                                                                                                      {
+                                                                                                                                                       "rec": [
+                                                                                                                                                        [
+                                                                                                                                                         "a",
+                                                                                                                                                         {
+                                                                                                                                                          "rec": [
+                                                                                                                                                           [
+                                                                                                                                                            "a",
+                                                                                                                                                            {
+                                                                                                                                                             "rec": [
+                                                                                                                                                              [
+                                                                                                                                                               "a",
+                                                                                                                                                               {
+                                                                                                                                                                "rec": [
+                                                                                                                                                                 [
+                                                                                                                                                                  "a",
+                                                                                                                                                                  {
+                                                                                                                                                                   "rec": [
+                                                                                                                                                                    [
+                                                                                                                                                                     "a",
+                                                                                                                                                                     {
+                                                                                                                                                                      "rec": [
+                                                                                                                                                                       [
+                                                                                                                                                                        "a",
+                                                                                                                                                                        {
+                                                                                                                                                                         "rec": [
+                                                                                                                                                                          [
+                                                                                                                                                                           "a",
+                                                                                                                                                                           {
+                                                                                                                                                                            "rec": [
+                                                                                                                                                                             [
+                                                                                                                                                                              "a",
+                                                                                                                                                                              {
+                                                                                                                                                                               "rec": [
+                                                                                                                                                                                [
+                                                                                                                                                                                 "a",
+                                                                                                                                                                                 {
+                                                                                                                                                                                  "rec": [
+                                                                                                                                                                                   [
+                                                                                                                                                                                    "a",
+                                                                                                                                                                                    {
+                                                                                                                                                                                     "rec": [
+                                                                                                                                                                                      [
+                                                                                                                                                                                       "a",
+                                                                                                                                                                                       {
+                                                                                                                                                                                        "rec": [
+                                                                                                                                                                                         [
+                                                                                                                                                                                          "a",
+                                                                                                                                                                                          {
+                                                                                                                                                                                           "rec": []
+                                                                                                                                                                                          }
+                                                                                                                                                                                         ]
+                                                                                                                                                                                        ]
+                                                                                                                                                                                       }
+                                                                                                                                                                                      ]
+                                                                                                                                                                                     ]
+                                                                                                                                                                                    }
+                                                                                                                                                                                   ]
+                                                                                                                                                                                  ]
+                                                                                                                                                                                 }
+                                                                                                                                                                                ]
+                                                                                                                                                                               ]
+                                                                                                                                                                              }
+                                                                                                                                                                             ]
+                                                                                                                                                                            ]
+                                                                                                                                                                           }
+                                                                                                                                                                          ]
+                                                                                                                                                                         ]
+                                                                                                                                                                        }
+                                                                                                                                                                       ]
+                                                                                                                                                                      ]
+                                                                                                                                                                     }
+                                                                                                                                                                    ]
+                                                                                                                                                                   ]
+                                                                                                                                                                  }
+                                                                                                                                                                 ]
+                                                                                                                                                                ]
+                                                                                                                                                               }
+                                                                                                                                                              ]
+                                                                                                                                                             ]
+                                                                                                                                                            }
+                                                                                                                                                           ]
+                                                                                                                                                          ]
+                                                                                                                                                         }
+                                                                                                                                                        ]
+                                                                                                                                                       ]
+                                                                                                                                                      }
+                                                                                                                                                     ]
+                                                                                                                                                    ]
+                                                                                                                                                   }
+                                                                                                                                                  ]
+                                                                                                                                                 ]
+                                                                                                                                                }
+                                                                                                                                               ]
+                                                                                                                                              ]
+                                                                                                                                             }
+                                                                                                                                            ]
+                                                                                                                                           ]
+                                                                                                                                          }
+                                                                                                                                         ]
+                                                                                                                                        ]
+                                                                                                                                       }
+                                                                                                                                      ]
+                                                                                                                                     ]
+                                                                                                                                    }
+                                                                                                                                   ]
+                                                                                                                                  ]
+                                                                                                                                 }
+                                                                                                                                ]
+                                                                                                                               ]
+                                                                                                                              }
+                                                                                                                             ]
+                                                                                                                            ]
+                                                                                                                           }
+                                                                                                                          ]
+                                                                                                                         ]
+                                                                                                                        }
+                                                                                                                       ]
+                                                                                                                      ]
+                                                                                                                     }
+                                                                                                                    ]
+                                                                                                                   ]
+                                                                                                                  }
+                                                                                                                 ]
+                                                                                                                ]
+                                                                                                               }
+                                                                                                              ]
+                                                                                                             ]
+                                                                                                            }
+                                                                                                           ]
+                                                                                                          ]
+                                                                                                         }
+                                                                                                        ]
+                                                                                                       ]
+                                                                                                      }
+                                                                                                     ]
+                                                                                                    ]
+                                                                                                   }
+                                                                                                  ]
+                                                                                                 ]
+                                                                                                }
+                                                                                               ]
+                                                                                              ]
+                                                                                             }
+                                                                                            ]
+                                                                                           ]
+                                                                                          }
+                                                                                         ]
+                                                                                        ]
+                                                                                       }
+                                                                                      ]
+                                                                                     ]
+                                                                                    }
+                                                                                   ]
+                                                                                  ]
+                                                                                 }
+                                                                                ]
+                                                                               ]
+                                                                              }
+                                                                             ]
+                                                                            ]
+                                                                           }
+                                                                          ]
+                                                                         ]
+                                                                        }
+                                                                       ]
+                                                                      ]
+                                                                     }
+                                                                    ]
+                                                                   ]
+                                                                  }
+                                                                 ]
+                                                                ]
+                                                               }
+                                                              ]
+                                                             ]
+                                                            }
+                                                           ]
+                                                          ]
+                                                         }
+                                                        ]
+                                                       ]
+                                                      }
+                                                     ]
+                                                    ]
+                                                   }
+                                                  ]
+                                                 ]
+                                                }
+                                               ]
+                                              ]
+                                             }
+                                            ]
+                                           ]
+                                          }
+                                         ]
+                                        ]
+                                       }
+                                      ]
+                                     ]
+                                    }
+                                   ]
+                                  ]
+                                 }
+                                ]
+                               ]
+                              }
+                             ]
+                            ]
+                           }
+                          ]
+                         ]
+                        }
+                       ]
+                      ]
+                     }
+                    ]
+                   ]
+                  }
+                 ]
+                ]
+               }
+              ]
+             ]
+            }
+           ]
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "shown": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+  },
+  {
+   "source": "range(64).reduce((a, x) => ({ a }), {}).a.a",
+   "error": true
+  },
+  {
+   "source": "range(63).reduce((a, x) => () => a, () => 1)",
+   "value": {
+    "fn": true
+   },
+   "shown": ""
+  },
+  {
+   "source": "range(64).reduce((a, x) => () => a, () => 1)",
+   "value": {
+    "fn": true
+   },
+   "shown": ""
+  },
+  {
+   "source": "[range(63).reduce((a, x) => () => a, () => 1)]",
+   "error": true
+  },
+  {
+   "source": "[range(62).reduce((a, x) => () => a, () => 1)]",
+   "value": [
+    {
+     "fn": true
+    }
+   ],
+   "shown": ""
+  },
+  {
+   "source": "range(63).reduce((a, x) => seq(a), toggle(n))",
+   "value": {
+    "action": {
+     "action": "seq",
+     "steps": [
+      {
+       "action": "seq",
+       "steps": [
+        {
+         "action": "seq",
+         "steps": [
+          {
+           "action": "seq",
+           "steps": [
+            {
+             "action": "seq",
+             "steps": [
+              {
+               "action": "seq",
+               "steps": [
+                {
+                 "action": "seq",
+                 "steps": [
+                  {
+                   "action": "seq",
+                   "steps": [
+                    {
+                     "action": "seq",
+                     "steps": [
+                      {
+                       "action": "seq",
+                       "steps": [
+                        {
+                         "action": "seq",
+                         "steps": [
+                          {
+                           "action": "seq",
+                           "steps": [
+                            {
+                             "action": "seq",
+                             "steps": [
+                              {
+                               "action": "seq",
+                               "steps": [
+                                {
+                                 "action": "seq",
+                                 "steps": [
+                                  {
+                                   "action": "seq",
+                                   "steps": [
+                                    {
+                                     "action": "seq",
+                                     "steps": [
+                                      {
+                                       "action": "seq",
+                                       "steps": [
+                                        {
+                                         "action": "seq",
+                                         "steps": [
+                                          {
+                                           "action": "seq",
+                                           "steps": [
+                                            {
+                                             "action": "seq",
+                                             "steps": [
+                                              {
+                                               "action": "seq",
+                                               "steps": [
+                                                {
+                                                 "action": "seq",
+                                                 "steps": [
+                                                  {
+                                                   "action": "seq",
+                                                   "steps": [
+                                                    {
+                                                     "action": "seq",
+                                                     "steps": [
+                                                      {
+                                                       "action": "seq",
+                                                       "steps": [
+                                                        {
+                                                         "action": "seq",
+                                                         "steps": [
+                                                          {
+                                                           "action": "seq",
+                                                           "steps": [
+                                                            {
+                                                             "action": "seq",
+                                                             "steps": [
+                                                              {
+                                                               "action": "seq",
+                                                               "steps": [
+                                                                {
+                                                                 "action": "seq",
+                                                                 "steps": [
+                                                                  {
+                                                                   "action": "seq",
+                                                                   "steps": [
+                                                                    {
+                                                                     "action": "seq",
+                                                                     "steps": [
+                                                                      {
+                                                                       "action": "seq",
+                                                                       "steps": [
+                                                                        {
+                                                                         "action": "seq",
+                                                                         "steps": [
+                                                                          {
+                                                                           "action": "seq",
+                                                                           "steps": [
+                                                                            {
+                                                                             "action": "seq",
+                                                                             "steps": [
+                                                                              {
+                                                                               "action": "seq",
+                                                                               "steps": [
+                                                                                {
+                                                                                 "action": "seq",
+                                                                                 "steps": [
+                                                                                  {
+                                                                                   "action": "seq",
+                                                                                   "steps": [
+                                                                                    {
+                                                                                     "action": "seq",
+                                                                                     "steps": [
+                                                                                      {
+                                                                                       "action": "seq",
+                                                                                       "steps": [
+                                                                                        {
+                                                                                         "action": "seq",
+                                                                                         "steps": [
+                                                                                          {
+                                                                                           "action": "seq",
+                                                                                           "steps": [
+                                                                                            {
+                                                                                             "action": "seq",
+                                                                                             "steps": [
+                                                                                              {
+                                                                                               "action": "seq",
+                                                                                               "steps": [
+                                                                                                {
+                                                                                                 "action": "seq",
+                                                                                                 "steps": [
+                                                                                                  {
+                                                                                                   "action": "seq",
+                                                                                                   "steps": [
+                                                                                                    {
+                                                                                                     "action": "seq",
+                                                                                                     "steps": [
+                                                                                                      {
+                                                                                                       "action": "seq",
+                                                                                                       "steps": [
+                                                                                                        {
+                                                                                                         "action": "seq",
+                                                                                                         "steps": [
+                                                                                                          {
+                                                                                                           "action": "seq",
+                                                                                                           "steps": [
+                                                                                                            {
+                                                                                                             "action": "seq",
+                                                                                                             "steps": [
+                                                                                                              {
+                                                                                                               "action": "seq",
+                                                                                                               "steps": [
+                                                                                                                {
+                                                                                                                 "action": "seq",
+                                                                                                                 "steps": [
+                                                                                                                  {
+                                                                                                                   "action": "seq",
+                                                                                                                   "steps": [
+                                                                                                                    {
+                                                                                                                     "action": "seq",
+                                                                                                                     "steps": [
+                                                                                                                      {
+                                                                                                                       "action": "seq",
+                                                                                                                       "steps": [
+                                                                                                                        {
+                                                                                                                         "action": "seq",
+                                                                                                                         "steps": [
+                                                                                                                          {
+                                                                                                                           "action": "seq",
+                                                                                                                           "steps": [
+                                                                                                                            {
+                                                                                                                             "action": "seq",
+                                                                                                                             "steps": [
+                                                                                                                              {
+                                                                                                                               "action": "seq",
+                                                                                                                               "steps": [
+                                                                                                                                {
+                                                                                                                                 "action": "seq",
+                                                                                                                                 "steps": [
+                                                                                                                                  {
+                                                                                                                                   "action": "toggle",
+                                                                                                                                   "name": "n"
+                                                                                                                                  }
+                                                                                                                                 ]
+                                                                                                                                }
+                                                                                                                               ]
+                                                                                                                              }
+                                                                                                                             ]
+                                                                                                                            }
+                                                                                                                           ]
+                                                                                                                          }
+                                                                                                                         ]
+                                                                                                                        }
+                                                                                                                       ]
+                                                                                                                      }
+                                                                                                                     ]
+                                                                                                                    }
+                                                                                                                   ]
+                                                                                                                  }
+                                                                                                                 ]
+                                                                                                                }
+                                                                                                               ]
+                                                                                                              }
+                                                                                                             ]
+                                                                                                            }
+                                                                                                           ]
+                                                                                                          }
+                                                                                                         ]
+                                                                                                        }
+                                                                                                       ]
+                                                                                                      }
+                                                                                                     ]
+                                                                                                    }
+                                                                                                   ]
+                                                                                                  }
+                                                                                                 ]
+                                                                                                }
+                                                                                               ]
+                                                                                              }
+                                                                                             ]
+                                                                                            }
+                                                                                           ]
+                                                                                          }
+                                                                                         ]
+                                                                                        }
+                                                                                       ]
+                                                                                      }
+                                                                                     ]
+                                                                                    }
+                                                                                   ]
+                                                                                  }
+                                                                                 ]
+                                                                                }
+                                                                               ]
+                                                                              }
+                                                                             ]
+                                                                            }
+                                                                           ]
+                                                                          }
+                                                                         ]
+                                                                        }
+                                                                       ]
+                                                                      }
+                                                                     ]
+                                                                    }
+                                                                   ]
+                                                                  }
+                                                                 ]
+                                                                }
+                                                               ]
+                                                              }
+                                                             ]
+                                                            }
+                                                           ]
+                                                          }
+                                                         ]
+                                                        }
+                                                       ]
+                                                      }
+                                                     ]
+                                                    }
+                                                   ]
+                                                  }
+                                                 ]
+                                                }
+                                               ]
+                                              }
+                                             ]
+                                            }
+                                           ]
+                                          }
+                                         ]
+                                        }
+                                       ]
+                                      }
+                                     ]
+                                    }
+                                   ]
+                                  }
+                                 ]
+                                }
+                               ]
+                              }
+                             ]
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "shown": ""
+  },
+  {
+   "source": "range(64).reduce((a, x) => seq(a), toggle(n))",
+   "error": true
+  },
+  {
+   "source": "range(61).reduce((a, x) => [a], []).length",
+   "value": {
+    "n": "1"
+   },
+   "shown": "1"
+  },
+  {
+   "source": "send(\"x\", { a: range(62).reduce((a, x) => [a], []) })",
+   "error": true
+  },
+  {
+   "source": "send(\"x\", { a: range(61).reduce((a, x) => [a], []) })",
+   "value": {
+    "action": {
+     "action": "send",
+     "text": "x",
+     "data": {
+      "rec": [
+       [
+        "a",
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  [
+                   [
+                    [
+                     [
+                      [
+                       [
+                        [
+                         [
+                          [
+                           [
+                            [
+                             [
+                              [
+                               [
+                                [
+                                 [
+                                  [
+                                   [
+                                    [
+                                     [
+                                      [
+                                       [
+                                        [
+                                         [
+                                          [
+                                           [
+                                            [
+                                             [
+                                              [
+                                               [
+                                                [
+                                                 [
+                                                  [
+                                                   [
+                                                    [
+                                                     [
+                                                      [
+                                                       [
+                                                        [
+                                                         [
+                                                          [
+                                                           [
+                                                            [
+                                                             [
+                                                              [
+                                                               [
+                                                                [
+                                                                 [
+                                                                  [
+                                                                   [
+                                                                    [
+                                                                     []
+                                                                    ]
+                                                                   ]
+                                                                  ]
+                                                                 ]
+                                                                ]
+                                                               ]
+                                                              ]
+                                                             ]
+                                                            ]
+                                                           ]
+                                                          ]
+                                                         ]
+                                                        ]
+                                                       ]
+                                                      ]
+                                                     ]
+                                                    ]
+                                                   ]
+                                                  ]
+                                                 ]
+                                                ]
+                                               ]
+                                              ]
+                                             ]
+                                            ]
+                                           ]
+                                          ]
+                                         ]
+                                        ]
+                                       ]
+                                      ]
+                                     ]
+                                    ]
+                                   ]
+                                  ]
+                                 ]
+                                ]
+                               ]
+                              ]
+                             ]
+                            ]
+                           ]
+                          ]
+                         ]
+                        ]
+                       ]
+                      ]
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     }
+    }
+   },
+   "shown": ""
+  },
+  {
+   "source": "app.f(range(63).reduce((a, x) => [a], []))",
+   "error": true
+  },
+  {
+   "source": "app.f(range(62).reduce((a, x) => [a], []))",
+   "value": {
+    "action": {
+     "action": "app",
+     "name": "f",
+     "args": [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  [
+                   [
+                    [
+                     [
+                      [
+                       [
+                        [
+                         [
+                          [
+                           [
+                            [
+                             [
+                              [
+                               [
+                                [
+                                 [
+                                  [
+                                   [
+                                    [
+                                     [
+                                      [
+                                       [
+                                        [
+                                         [
+                                          [
+                                           [
+                                            [
+                                             [
+                                              [
+                                               [
+                                                [
+                                                 [
+                                                  [
+                                                   [
+                                                    [
+                                                     [
+                                                      [
+                                                       [
+                                                        [
+                                                         [
+                                                          [
+                                                           [
+                                                            [
+                                                             [
+                                                              [
+                                                               [
+                                                                [
+                                                                 [
+                                                                  [
+                                                                   [
+                                                                    []
+                                                                   ]
+                                                                  ]
+                                                                 ]
+                                                                ]
+                                                               ]
+                                                              ]
+                                                             ]
+                                                            ]
+                                                           ]
+                                                          ]
+                                                         ]
+                                                        ]
+                                                       ]
+                                                      ]
+                                                     ]
+                                                    ]
+                                                   ]
+                                                  ]
+                                                 ]
+                                                ]
+                                               ]
+                                              ]
+                                             ]
+                                            ]
+                                           ]
+                                          ]
+                                         ]
+                                        ]
+                                       ]
+                                      ]
+                                     ]
+                                    ]
+                                   ]
+                                  ]
+                                 ]
+                                ]
+                               ]
+                              ]
+                             ]
+                            ]
+                           ]
+                          ]
+                         ]
+                        ]
+                       ]
+                      ]
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    }
+   },
+   "shown": ""
+  },
+  {
+   "source": "set(n, range(63).reduce((a, x) => [a], []))",
+   "error": true
+  },
+  {
+   "source": "[].concat([range(63).reduce((a, x) => [a], [])])",
+   "error": true
+  },
+  {
+   "source": "range(16).reduce((a, x) => [a, a], 1).length",
+   "value": {
+    "n": "2"
+   },
+   "shown": "2"
+  },
+  {
+   "source": "range(18).reduce((a, x) => [a, a], 1).length",
+   "error": true
+  },
+  {
+   "source": "range(30).reduce((a, x) => ({ a, b: a }), 1)",
+   "error": true
+  },
+  {
+   "source": "range(4).reduce((b, i) => range(9000).reduce((a, x) => [a], b), 0)",
+   "error": true
+  },
+  {
+   "source": "1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1",
+   "value": {
+    "n": "200"
+   },
+   "shown": "200"
+  },
+  {
+   "source": "1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1",
+   "error": true
+  },
+  {
+   "source": "[f => f(f)].map(f => f(f))",
+   "error": true
+  },
+  {
+   "source": "[(f, n) => n === 0 ? 1 : seq(f(f, n - 1))].map(f => f(f, 45))",
+   "value": [
+    {
+     "action": {
+      "action": "seq",
+      "steps": [
+       {
+        "action": "seq",
+        "steps": [
+         {
+          "action": "seq",
+          "steps": [
+           {
+            "action": "seq",
+            "steps": [
+             {
+              "action": "seq",
+              "steps": [
+               {
+                "action": "seq",
+                "steps": [
+                 {
+                  "action": "seq",
+                  "steps": [
+                   {
+                    "action": "seq",
+                    "steps": [
+                     {
+                      "action": "seq",
+                      "steps": [
+                       {
+                        "action": "seq",
+                        "steps": [
+                         {
+                          "action": "seq",
+                          "steps": [
+                           {
+                            "action": "seq",
+                            "steps": [
+                             {
+                              "action": "seq",
+                              "steps": [
+                               {
+                                "action": "seq",
+                                "steps": [
+                                 {
+                                  "action": "seq",
+                                  "steps": [
+                                   {
+                                    "action": "seq",
+                                    "steps": [
+                                     {
+                                      "action": "seq",
+                                      "steps": [
+                                       {
+                                        "action": "seq",
+                                        "steps": [
+                                         {
+                                          "action": "seq",
+                                          "steps": [
+                                           {
+                                            "action": "seq",
+                                            "steps": [
+                                             {
+                                              "action": "seq",
+                                              "steps": [
+                                               {
+                                                "action": "seq",
+                                                "steps": [
+                                                 {
+                                                  "action": "seq",
+                                                  "steps": [
+                                                   {
+                                                    "action": "seq",
+                                                    "steps": [
+                                                     {
+                                                      "action": "seq",
+                                                      "steps": [
+                                                       {
+                                                        "action": "seq",
+                                                        "steps": [
+                                                         {
+                                                          "action": "seq",
+                                                          "steps": [
+                                                           {
+                                                            "action": "seq",
+                                                            "steps": [
+                                                             {
+                                                              "action": "seq",
+                                                              "steps": [
+                                                               {
+                                                                "action": "seq",
+                                                                "steps": [
+                                                                 {
+                                                                  "action": "seq",
+                                                                  "steps": [
+                                                                   {
+                                                                    "action": "seq",
+                                                                    "steps": [
+                                                                     {
+                                                                      "action": "seq",
+                                                                      "steps": [
+                                                                       {
+                                                                        "action": "seq",
+                                                                        "steps": [
+                                                                         {
+                                                                          "action": "seq",
+                                                                          "steps": [
+                                                                           {
+                                                                            "action": "seq",
+                                                                            "steps": [
+                                                                             {
+                                                                              "action": "seq",
+                                                                              "steps": [
+                                                                               {
+                                                                                "action": "seq",
+                                                                                "steps": [
+                                                                                 {
+                                                                                  "action": "seq",
+                                                                                  "steps": [
+                                                                                   {
+                                                                                    "action": "seq",
+                                                                                    "steps": [
+                                                                                     {
+                                                                                      "action": "seq",
+                                                                                      "steps": [
+                                                                                       {
+                                                                                        "action": "seq",
+                                                                                        "steps": [
+                                                                                         {
+                                                                                          "action": "seq",
+                                                                                          "steps": [
+                                                                                           {
+                                                                                            "action": "seq",
+                                                                                            "steps": [
+                                                                                             {
+                                                                                              "action": "seq",
+                                                                                              "steps": []
+                                                                                             }
+                                                                                            ]
+                                                                                           }
+                                                                                          ]
+                                                                                         }
+                                                                                        ]
+                                                                                       }
+                                                                                      ]
+                                                                                     }
+                                                                                    ]
+                                                                                   }
+                                                                                  ]
+                                                                                 }
+                                                                                ]
+                                                                               }
+                                                                              ]
+                                                                             }
+                                                                            ]
+                                                                           }
+                                                                          ]
+                                                                         }
+                                                                        ]
+                                                                       }
+                                                                      ]
+                                                                     }
+                                                                    ]
+                                                                   }
+                                                                  ]
+                                                                 }
+                                                                ]
+                                                               }
+                                                              ]
+                                                             }
+                                                            ]
+                                                           }
+                                                          ]
+                                                         }
+                                                        ]
+                                                       }
+                                                      ]
+                                                     }
+                                                    ]
+                                                   }
+                                                  ]
+                                                 }
+                                                ]
+                                               }
+                                              ]
+                                             }
+                                            ]
+                                           }
+                                          ]
+                                         }
+                                        ]
+                                       }
+                                      ]
+                                     }
+                                    ]
+                                   }
+                                  ]
+                                 }
+                                ]
+                               }
+                              ]
+                             }
+                            ]
+                           }
+                          ]
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "shown": ""
+  },
+  {
+   "source": "[(f, n) => n === 0 ? 1 : push(x, f(f, n - 1))].map(f => f(f, 45))",
+   "value": [
+    {
+     "action": {
+      "action": "push",
+      "name": "x",
+      "value": {
+       "action": {
+        "action": "push",
+        "name": "x",
+        "value": {
+         "action": {
+          "action": "push",
+          "name": "x",
+          "value": {
+           "action": {
+            "action": "push",
+            "name": "x",
+            "value": {
+             "action": {
+              "action": "push",
+              "name": "x",
+              "value": {
+               "action": {
+                "action": "push",
+                "name": "x",
+                "value": {
+                 "action": {
+                  "action": "push",
+                  "name": "x",
+                  "value": {
+                   "action": {
+                    "action": "push",
+                    "name": "x",
+                    "value": {
+                     "action": {
+                      "action": "push",
+                      "name": "x",
+                      "value": {
+                       "action": {
+                        "action": "push",
+                        "name": "x",
+                        "value": {
+                         "action": {
+                          "action": "push",
+                          "name": "x",
+                          "value": {
+                           "action": {
+                            "action": "push",
+                            "name": "x",
+                            "value": {
+                             "action": {
+                              "action": "push",
+                              "name": "x",
+                              "value": {
+                               "action": {
+                                "action": "push",
+                                "name": "x",
+                                "value": {
+                                 "action": {
+                                  "action": "push",
+                                  "name": "x",
+                                  "value": {
+                                   "action": {
+                                    "action": "push",
+                                    "name": "x",
+                                    "value": {
+                                     "action": {
+                                      "action": "push",
+                                      "name": "x",
+                                      "value": {
+                                       "action": {
+                                        "action": "push",
+                                        "name": "x",
+                                        "value": {
+                                         "action": {
+                                          "action": "push",
+                                          "name": "x",
+                                          "value": {
+                                           "action": {
+                                            "action": "push",
+                                            "name": "x",
+                                            "value": {
+                                             "action": {
+                                              "action": "push",
+                                              "name": "x",
+                                              "value": {
+                                               "action": {
+                                                "action": "push",
+                                                "name": "x",
+                                                "value": {
+                                                 "action": {
+                                                  "action": "push",
+                                                  "name": "x",
+                                                  "value": {
+                                                   "action": {
+                                                    "action": "push",
+                                                    "name": "x",
+                                                    "value": {
+                                                     "action": {
+                                                      "action": "push",
+                                                      "name": "x",
+                                                      "value": {
+                                                       "action": {
+                                                        "action": "push",
+                                                        "name": "x",
+                                                        "value": {
+                                                         "action": {
+                                                          "action": "push",
+                                                          "name": "x",
+                                                          "value": {
+                                                           "action": {
+                                                            "action": "push",
+                                                            "name": "x",
+                                                            "value": {
+                                                             "action": {
+                                                              "action": "push",
+                                                              "name": "x",
+                                                              "value": {
+                                                               "action": {
+                                                                "action": "push",
+                                                                "name": "x",
+                                                                "value": {
+                                                                 "action": {
+                                                                  "action": "push",
+                                                                  "name": "x",
+                                                                  "value": {
+                                                                   "action": {
+                                                                    "action": "push",
+                                                                    "name": "x",
+                                                                    "value": {
+                                                                     "action": {
+                                                                      "action": "push",
+                                                                      "name": "x",
+                                                                      "value": {
+                                                                       "action": {
+                                                                        "action": "push",
+                                                                        "name": "x",
+                                                                        "value": {
+                                                                         "action": {
+                                                                          "action": "push",
+                                                                          "name": "x",
+                                                                          "value": {
+                                                                           "action": {
+                                                                            "action": "push",
+                                                                            "name": "x",
+                                                                            "value": {
+                                                                             "action": {
+                                                                              "action": "push",
+                                                                              "name": "x",
+                                                                              "value": {
+                                                                               "action": {
+                                                                                "action": "push",
+                                                                                "name": "x",
+                                                                                "value": {
+                                                                                 "action": {
+                                                                                  "action": "push",
+                                                                                  "name": "x",
+                                                                                  "value": {
+                                                                                   "action": {
+                                                                                    "action": "push",
+                                                                                    "name": "x",
+                                                                                    "value": {
+                                                                                     "action": {
+                                                                                      "action": "push",
+                                                                                      "name": "x",
+                                                                                      "value": {
+                                                                                       "action": {
+                                                                                        "action": "push",
+                                                                                        "name": "x",
+                                                                                        "value": {
+                                                                                         "action": {
+                                                                                          "action": "push",
+                                                                                          "name": "x",
+                                                                                          "value": {
+                                                                                           "action": {
+                                                                                            "action": "push",
+                                                                                            "name": "x",
+                                                                                            "value": {
+                                                                                             "action": {
+                                                                                              "action": "push",
+                                                                                              "name": "x",
+                                                                                              "value": {
+                                                                                               "n": "1"
+                                                                                              }
+                                                                                             }
+                                                                                            }
+                                                                                           }
+                                                                                          }
+                                                                                         }
+                                                                                        }
+                                                                                       }
+                                                                                      }
+                                                                                     }
+                                                                                    }
+                                                                                   }
+                                                                                  }
+                                                                                 }
+                                                                                }
+                                                                               }
+                                                                              }
+                                                                             }
+                                                                            }
+                                                                           }
+                                                                          }
+                                                                         }
+                                                                        }
+                                                                       }
+                                                                      }
+                                                                     }
+                                                                    }
+                                                                   }
+                                                                  }
+                                                                 }
+                                                                }
+                                                               }
+                                                              }
+                                                             }
+                                                            }
+                                                           }
+                                                          }
+                                                         }
+                                                        }
+                                                       }
+                                                      }
+                                                     }
+                                                    }
+                                                   }
+                                                  }
+                                                 }
+                                                }
+                                               }
+                                              }
+                                             }
+                                            }
+                                           }
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     }
+                                    }
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ],
+   "shown": ""
+  },
+  {
+   "source": "[(f, n) => n === 0 ? 1 : seq(f(f, n - 1))].map(f => f(f, 55))",
+   "error": true
+  },
+  {
+   "source": "[(f, n) => n === 0 ? 1 : push(x, f(f, n - 1))].map(f => f(f, 55))",
+   "error": true
+  },
+  {
+   "source": "[(f, n) => n === 0 ? 0 : 1 + f(f, n - 1)].map(f => f(f, 40))",
+   "value": [
+    {
+     "n": "40"
+    }
+   ],
+   "shown": "40"
+  },
+  {
+   "source": "[(f, n) => n === 0 ? 0 : 1 + f(f, n - 1)].map(f => f(f, 400))",
+   "error": true
+  },
+  {
+   "source": "[(f, v) => [v].map(w => f(f, w))].map(f => f(f, 1))",
+   "error": true
+  },
+  {
+   "source": "{ action: \"Call the bank\", who: \"Ann\" }",
+   "value": {
+    "rec": [
+     [
+      "action",
+      "Call the bank"
+     ],
+     [
+      "who",
+      "Ann"
+     ]
+    ]
+   },
+   "shown": "{\"action\":\"Call the bank\",\"who\":\"Ann\"}"
+  },
+  {
+   "source": "({ action: \"Call the bank\", who: \"Ann\" }).who",
+   "value": "Ann",
+   "shown": "Ann"
+  },
+  {
+   "source": "{ ...{ action: \"Call the bank\" }, done: true }",
+   "value": {
+    "rec": [
+     [
+      "action",
+      "Call the bank"
+     ],
+     [
+      "done",
+      true
+     ]
+    ]
+   },
+   "shown": "{\"action\":\"Call the bank\",\"done\":true}"
+  },
+  {
+   "source": "({ fn: \"sum\", at: 2 }).fn",
+   "value": "sum",
+   "shown": "sum"
+  },
+  {
+   "source": "{ ...{ fn: true } }",
+   "value": {
+    "rec": [
+     [
+      "fn",
+      true
+     ]
+    ]
+   },
+   "shown": "{\"fn\":true}"
+  },
+  {
+   "source": "send(\"Do it\", { action: \"Call the bank\", who: \"Ann\" })",
+   "value": {
+    "action": {
+     "action": "send",
+     "text": "Do it",
+     "data": {
+      "rec": [
+       [
+        "action",
+        "Call the bank"
+       ],
+       [
+        "who",
+        "Ann"
+       ]
+      ]
+     }
+    }
+   },
+   "shown": ""
+  },
+  {
+   "source": "seq({ action: \"seq\" }, { action: \"Call the bank\" })",
+   "value": {
+    "action": {
+     "action": "seq",
+     "steps": []
+    }
+   },
+   "shown": ""
+  },
+  {
+   "source": "({ fn: true })(1)",
+   "error": true
+  },
+  {
+   "source": "`${{ action: \"x\" }}`",
+   "value": "{\"action\":\"x\"}",
+   "shown": "{\"action\":\"x\"}"
+  },
+  {
+   "source": "`${{ f: v => v, l: [v => v] }}`",
+   "value": "{\"l\":[null]}",
+   "shown": "{\"l\":[null]}"
+  },
+  {
+   "source": "{ ...set(n, 1) }",
+   "error": true
+  },
+  {
+   "source": "{ ...(v => v) }",
+   "error": true
+  },
+  {
+   "source": "constructor(\"x\")",
+   "error": true
+  },
+  {
+   "source": "Math.toString()",
+   "error": true
+  },
+  {
+   "source": "set(n, 1).name",
+   "error": true
   }
  ],
  "replies": [
@@ -36409,6 +38561,672 @@
     },
     {
      "show": "a, b"
+    }
+   ]
+  },
+  {
+   "declare": [
+    "<let f={() => f()} />",
+    "<let fact={n => n * fact(n - 1)} />",
+    "<let whole={n => n < 2 ? 1 : n * whole(n - 1)} />",
+    "<let there={() => back()} back={() => there()} />",
+    "<let each={v => [v].map(each)} />"
+   ],
+   "steps": [
+    {
+     "show": "f()"
+    },
+    {
+     "show": "fact(5)"
+    },
+    {
+     "show": "whole(10)"
+    },
+    {
+     "show": "there()"
+    },
+    {
+     "show": "each(1)"
+    }
+   ],
+   "outcomes": [
+    {
+     "show": ""
+    },
+    {
+     "show": ""
+    },
+    {
+     "show": "3628800"
+    },
+    {
+     "show": ""
+    },
+    {
+     "show": ""
+    }
+   ]
+  },
+  {
+   "declare": [
+    "<state a0={1} />",
+    "<let a1={a0 + a0} />",
+    "<let a2={a1 + a1} />",
+    "<let a3={a2 + a2} />",
+    "<let a4={a3 + a3} />",
+    "<let a5={a4 + a4} />",
+    "<let a6={a5 + a5} />",
+    "<let a7={a6 + a6} />",
+    "<let a8={a7 + a7} />",
+    "<let a9={a8 + a8} />",
+    "<let a10={a9 + a9} />",
+    "<let a11={a10 + a10} />",
+    "<let a12={a11 + a11} />",
+    "<let a13={a12 + a12} />",
+    "<let a14={a13 + a13} />",
+    "<let a15={a14 + a14} />",
+    "<let a16={a15 + a15} />",
+    "<let a17={a16 + a16} />",
+    "<let a18={a17 + a17} />",
+    "<let a19={a18 + a18} />",
+    "<let a20={a19 + a19} />",
+    "<let a21={a20 + a20} />",
+    "<let a22={a21 + a21} />",
+    "<let a23={a22 + a22} />",
+    "<let a24={a23 + a23} />",
+    "<let a25={a24 + a24} />",
+    "<let a26={a25 + a25} />",
+    "<let a27={a26 + a26} />",
+    "<let a28={a27 + a27} />",
+    "<let a29={a28 + a28} />",
+    "<let a30={a29 + a29} />",
+    "<let a31={a30 + a30} />",
+    "<let a32={a31 + a31} />",
+    "<let a33={a32 + a32} />",
+    "<let a34={a33 + a33} />",
+    "<let a35={a34 + a34} />",
+    "<let a36={a35 + a35} />",
+    "<let a37={a36 + a36} />",
+    "<let a38={a37 + a37} />",
+    "<let a39={a38 + a38} />",
+    "<let a40={a39 + a39} />"
+   ],
+   "steps": [
+    {
+     "show": "a10"
+    },
+    {
+     "show": "a40"
+    },
+    {
+     "logic": "if",
+     "head": "a40 > 1"
+    }
+   ],
+   "outcomes": [
+    {
+     "show": "1024"
+    },
+    {
+     "show": ""
+    },
+    {
+     "if": false
+    }
+   ]
+  },
+  {
+   "declare": [
+    "<state b0={1} />",
+    "<let b1={b0} />",
+    "<let b2={b1} />",
+    "<let b3={b2} />",
+    "<let b4={b3} />",
+    "<let b5={b4} />",
+    "<let b6={b5} />",
+    "<let b7={b6} />",
+    "<let b8={b7} />",
+    "<let b9={b8} />",
+    "<let b10={b9} />",
+    "<let b11={b10} />",
+    "<let b12={b11} />",
+    "<let b13={b12} />",
+    "<let b14={b13} />",
+    "<let b15={b14} />",
+    "<let b16={b15} />",
+    "<let b17={b16} />",
+    "<let b18={b17} />",
+    "<let b19={b18} />",
+    "<let b20={b19} />",
+    "<let b21={b20} />",
+    "<let b22={b21} />",
+    "<let b23={b22} />",
+    "<let b24={b23} />",
+    "<let b25={b24} />",
+    "<let b26={b25} />",
+    "<let b27={b26} />",
+    "<let b28={b27} />",
+    "<let b29={b28} />",
+    "<let b30={b29} />",
+    "<let b31={b30} />",
+    "<let b32={b31} />",
+    "<let b33={b32} />",
+    "<let b34={b33} />",
+    "<let b35={b34} />",
+    "<let b36={b35} />",
+    "<let b37={b36} />",
+    "<let b38={b37} />",
+    "<let b39={b38} />",
+    "<let b40={b39} />",
+    "<let b41={b40} />",
+    "<let b42={b41} />",
+    "<let b43={b42} />",
+    "<let b44={b43} />",
+    "<let b45={b44} />",
+    "<let b46={b45} />",
+    "<let b47={b46} />",
+    "<let b48={b47} />",
+    "<let b49={b48} />",
+    "<let b50={b49} />",
+    "<let b51={b50} />",
+    "<let b52={b51} />",
+    "<let b53={b52} />",
+    "<let b54={b53} />",
+    "<let b55={b54} />",
+    "<let b56={b55} />",
+    "<let b57={b56} />",
+    "<let b58={b57} />",
+    "<let b59={b58} />",
+    "<let b60={b59} />",
+    "<let b61={b60} />",
+    "<let b62={b61} />",
+    "<let b63={b62} />",
+    "<let b64={b63} />",
+    "<let b65={b64} />",
+    "<let b66={b65} />",
+    "<let b67={b66} />",
+    "<let b68={b67} />",
+    "<let b69={b68} />",
+    "<let b70={b69} />",
+    "<let b71={b70} />",
+    "<let b72={b71} />",
+    "<let b73={b72} />",
+    "<let b74={b73} />",
+    "<let b75={b74} />",
+    "<let b76={b75} />",
+    "<let b77={b76} />",
+    "<let b78={b77} />",
+    "<let b79={b78} />",
+    "<let b80={b79} />",
+    "<let b81={b80} />",
+    "<let b82={b81} />",
+    "<let b83={b82} />",
+    "<let b84={b83} />",
+    "<let b85={b84} />",
+    "<let b86={b85} />",
+    "<let b87={b86} />",
+    "<let b88={b87} />",
+    "<let b89={b88} />",
+    "<let b90={b89} />",
+    "<let b91={b90} />",
+    "<let b92={b91} />",
+    "<let b93={b92} />",
+    "<let b94={b93} />",
+    "<let b95={b94} />",
+    "<let b96={b95} />",
+    "<let b97={b96} />",
+    "<let b98={b97} />",
+    "<let b99={b98} />",
+    "<let b100={b99} />",
+    "<let b101={b100} />",
+    "<let b102={b101} />",
+    "<let b103={b102} />",
+    "<let b104={b103} />",
+    "<let b105={b104} />",
+    "<let b106={b105} />",
+    "<let b107={b106} />",
+    "<let b108={b107} />",
+    "<let b109={b108} />",
+    "<let b110={b109} />",
+    "<let b111={b110} />",
+    "<let b112={b111} />",
+    "<let b113={b112} />",
+    "<let b114={b113} />",
+    "<let b115={b114} />",
+    "<let b116={b115} />",
+    "<let b117={b116} />",
+    "<let b118={b117} />",
+    "<let b119={b118} />",
+    "<let b120={b119} />",
+    "<let b121={b120} />",
+    "<let b122={b121} />",
+    "<let b123={b122} />",
+    "<let b124={b123} />",
+    "<let b125={b124} />",
+    "<let b126={b125} />",
+    "<let b127={b126} />",
+    "<let b128={b127} />",
+    "<let b129={b128} />",
+    "<let b130={b129} />",
+    "<let b131={b130} />",
+    "<let b132={b131} />",
+    "<let b133={b132} />",
+    "<let b134={b133} />",
+    "<let b135={b134} />",
+    "<let b136={b135} />",
+    "<let b137={b136} />",
+    "<let b138={b137} />",
+    "<let b139={b138} />",
+    "<let b140={b139} />",
+    "<let b141={b140} />",
+    "<let b142={b141} />",
+    "<let b143={b142} />",
+    "<let b144={b143} />",
+    "<let b145={b144} />",
+    "<let b146={b145} />",
+    "<let b147={b146} />",
+    "<let b148={b147} />",
+    "<let b149={b148} />",
+    "<let b150={b149} />",
+    "<let b151={b150} />",
+    "<let b152={b151} />",
+    "<let b153={b152} />",
+    "<let b154={b153} />",
+    "<let b155={b154} />",
+    "<let b156={b155} />",
+    "<let b157={b156} />",
+    "<let b158={b157} />",
+    "<let b159={b158} />",
+    "<let b160={b159} />",
+    "<let b161={b160} />",
+    "<let b162={b161} />",
+    "<let b163={b162} />",
+    "<let b164={b163} />",
+    "<let b165={b164} />",
+    "<let b166={b165} />",
+    "<let b167={b166} />",
+    "<let b168={b167} />",
+    "<let b169={b168} />",
+    "<let b170={b169} />",
+    "<let b171={b170} />",
+    "<let b172={b171} />",
+    "<let b173={b172} />",
+    "<let b174={b173} />",
+    "<let b175={b174} />",
+    "<let b176={b175} />",
+    "<let b177={b176} />",
+    "<let b178={b177} />",
+    "<let b179={b178} />",
+    "<let b180={b179} />",
+    "<let b181={b180} />",
+    "<let b182={b181} />",
+    "<let b183={b182} />",
+    "<let b184={b183} />",
+    "<let b185={b184} />",
+    "<let b186={b185} />",
+    "<let b187={b186} />",
+    "<let b188={b187} />",
+    "<let b189={b188} />",
+    "<let b190={b189} />",
+    "<let b191={b190} />",
+    "<let b192={b191} />",
+    "<let b193={b192} />",
+    "<let b194={b193} />",
+    "<let b195={b194} />",
+    "<let b196={b195} />",
+    "<let b197={b196} />",
+    "<let b198={b197} />",
+    "<let b199={b198} />",
+    "<let b200={b199} />",
+    "<let b201={b200} />",
+    "<let b202={b201} />",
+    "<let b203={b202} />",
+    "<let b204={b203} />",
+    "<let b205={b204} />",
+    "<let b206={b205} />",
+    "<let b207={b206} />",
+    "<let b208={b207} />",
+    "<let b209={b208} />",
+    "<let b210={b209} />",
+    "<let b211={b210} />",
+    "<let b212={b211} />",
+    "<let b213={b212} />",
+    "<let b214={b213} />",
+    "<let b215={b214} />",
+    "<let b216={b215} />",
+    "<let b217={b216} />",
+    "<let b218={b217} />",
+    "<let b219={b218} />",
+    "<let b220={b219} />",
+    "<let b221={b220} />",
+    "<let b222={b221} />",
+    "<let b223={b222} />",
+    "<let b224={b223} />",
+    "<let b225={b224} />",
+    "<let b226={b225} />",
+    "<let b227={b226} />",
+    "<let b228={b227} />",
+    "<let b229={b228} />",
+    "<let b230={b229} />",
+    "<let b231={b230} />",
+    "<let b232={b231} />",
+    "<let b233={b232} />",
+    "<let b234={b233} />",
+    "<let b235={b234} />",
+    "<let b236={b235} />",
+    "<let b237={b236} />",
+    "<let b238={b237} />",
+    "<let b239={b238} />",
+    "<let b240={b239} />",
+    "<let b241={b240} />",
+    "<let b242={b241} />",
+    "<let b243={b242} />",
+    "<let b244={b243} />",
+    "<let b245={b244} />",
+    "<let b246={b245} />",
+    "<let b247={b246} />",
+    "<let b248={b247} />",
+    "<let b249={b248} />",
+    "<let b250={b249} />"
+   ],
+   "steps": [
+    {
+     "show": "b100"
+    },
+    {
+     "show": "b250"
+    }
+   ],
+   "outcomes": [
+    {
+     "show": "1"
+    },
+    {
+     "show": ""
+    }
+   ]
+  },
+  {
+   "declare": [
+    "<state tasks={[{ action: \"Call the bank\", who: \"Ann\", fn: 1 }]} n={1} l={[]} />"
+   ],
+   "steps": [
+    {
+     "show": "tasks[0].who"
+    },
+    {
+     "show": "tasks"
+    },
+    {
+     "show": "tasks.map(t => ({ ...t, done: true }))"
+    },
+    {
+     "logic": "each",
+     "head": "tasks as t"
+    },
+    {
+     "press": "<button onpress={send(\"Do it\", tasks[0])}>"
+    },
+    {
+     "press": "<button onpress={tasks[0]}>"
+    },
+    {
+     "press": "<button onpress={{ action: \"seq\" }}>"
+    },
+    {
+     "press": "<button onpress={seq(tasks[0], set(n, 2))}>"
+    },
+    {
+     "press": "<button onpress={{ action: \"set\", name: \"n\", value: 9 }}>"
+    },
+    {
+     "press": "<button onpress={{ action: \"send\", text: \"Call the bank\" }}>"
+    },
+    {
+     "press": "<button onpress={seq({ action: \"send\", text: \"Hi\" }, set(n, 3))}>"
+    },
+    {
+     "press": "<button onpress={push(l, l)}>"
+    },
+    {
+     "press": "<button onpress={push(l, l)}>"
+    },
+    {
+     "press": "<button onpress={push(l, l)}>"
+    },
+    {
+     "press": "<button onpress={push(l, l)}>"
+    },
+    {
+     "show": "l.length"
+    }
+   ],
+   "outcomes": [
+    {
+     "show": "Ann"
+    },
+    {
+     "show": "{\"action\":\"Call the bank\",\"who\":\"Ann\",\"fn\":1}"
+    },
+    {
+     "show": "{\"action\":\"Call the bank\",\"who\":\"Ann\",\"fn\":1,\"done\":true}"
+    },
+    {
+     "each": [
+      {
+       "rec": [
+        [
+         "action",
+         "Call the bank"
+        ],
+        [
+         "who",
+         "Ann"
+        ],
+        [
+         "fn",
+         {
+          "n": "1"
+         }
+        ]
+       ]
+      }
+     ],
+     "item": "t",
+     "index": null
+    },
+    {
+     "pressed": true,
+     "values": [],
+     "effects": [
+      {
+       "send": "Do it",
+       "data": {
+        "rec": [
+         [
+          "action",
+          "Call the bank"
+         ],
+         [
+          "who",
+          "Ann"
+         ],
+         [
+          "fn",
+          {
+           "n": "1"
+          }
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "pressed": false,
+     "values": [],
+     "effects": []
+    },
+    {
+     "pressed": false,
+     "values": [],
+     "effects": []
+    },
+    {
+     "pressed": true,
+     "values": [
+      [
+       "n",
+       {
+        "n": "2"
+       }
+      ]
+     ],
+     "effects": []
+    },
+    {
+     "pressed": false,
+     "values": [
+      [
+       "n",
+       {
+        "n": "2"
+       }
+      ]
+     ],
+     "effects": []
+    },
+    {
+     "pressed": false,
+     "values": [
+      [
+       "n",
+       {
+        "n": "2"
+       }
+      ]
+     ],
+     "effects": []
+    },
+    {
+     "pressed": true,
+     "values": [
+      [
+       "n",
+       {
+        "n": "3"
+       }
+      ]
+     ],
+     "effects": []
+    },
+    {
+     "pressed": true,
+     "values": [
+      [
+       "n",
+       {
+        "n": "3"
+       }
+      ],
+      [
+       "l",
+       [
+        []
+       ]
+      ]
+     ],
+     "effects": []
+    },
+    {
+     "pressed": true,
+     "values": [
+      [
+       "n",
+       {
+        "n": "3"
+       }
+      ],
+      [
+       "l",
+       [
+        [],
+        [
+         []
+        ]
+       ]
+      ]
+     ],
+     "effects": []
+    },
+    {
+     "pressed": true,
+     "values": [
+      [
+       "n",
+       {
+        "n": "3"
+       }
+      ],
+      [
+       "l",
+       [
+        [],
+        [
+         []
+        ],
+        [
+         [],
+         [
+          []
+         ]
+        ]
+       ]
+      ]
+     ],
+     "effects": []
+    },
+    {
+     "pressed": true,
+     "values": [
+      [
+       "n",
+       {
+        "n": "3"
+       }
+      ],
+      [
+       "l",
+       [
+        [],
+        [
+         []
+        ],
+        [
+         [],
+         [
+          []
+         ]
+        ],
+        [
+         [],
+         [
+          []
+         ],
+         [
+          [],
+          [
+           []
+          ]
+         ]
+        ]
+       ]
+      ]
+     ],
+     "effects": []
+    },
+    {
+     "show": "4"
     }
    ]
   }

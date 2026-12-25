@@ -33,7 +33,6 @@ interface Block {
   parent: Block | null
   children: Block[]
   open: boolean
-  lastLineBlank: boolean
   /** The lines added so far, each with its line ending. */
   text: string
   startLine: number
@@ -106,14 +105,12 @@ const reHtmlBlockClose = [
   /\]\]>/,
 ] as const
 
-const reThematicBreak = /^(?:\*[ \t]*){3,}$|^(?:_[ \t]*){3,}$|^(?:-[ \t]*){3,}$/
+const reThematicBreak = /^([-*_])(?:[ \t]*\1){2,}[ \t]*$/
 const reOrderedListMarker = /^(\d{1,9})([.)])/
 const reAtxHeadingMarker = /^#{1,6}(?:[ \t]+|$)/
-const reCodeFence = /^`{3,}(?!.*`)|^~{3,}/
-const reClosingCodeFence = /^(?:`{3,}|~{3,})(?=[ \t]*$)/
-/** A display formula's fence, read only when an extension asks for it: `$$` alone on its line. */
-const reMathFence = /^\${2,}(?!.*\$)/
-const reClosingMathFence = /^\${2,}(?=[ \t]*$)/
+/** A fence of code, or of a display formula (`$$`), read only when an extension asks for it. */
+const reFence = /^`{3,}(?!.*`)|^~{3,}|^\${2,}(?!.*\$)/
+const reClosingFence = /^(?:`{3,}|~{3,}|\${2,})(?=[ \t]*$)/
 const reSetextHeadingLine = /^(?:=+|-+)[ \t]*$/
 const reLineEnding = /\r\n|\n|\r/g
 const reTableDelimiterCell = /^[ \t]*(:?)-+(:?)[ \t]*$/
@@ -247,7 +244,6 @@ export const parseBlocks = (
     parent: null,
     children: [],
     open: true,
-    lastLineBlank: false,
     text: '',
     startLine,
     endLine: startLine,
@@ -512,9 +508,7 @@ export const parseBlocks = (
       case 'code':
         if (container.fenced) {
           if (indent <= 3 && line.charCodeAt(nextNonspace) === container.fenceChar) {
-            const found = (
-              container.fenceChar === C_DOLLAR ? reClosingMathFence : reClosingCodeFence
-            ).exec(line.slice(nextNonspace))
+            const found = reClosingFence.exec(line.slice(nextNonspace))
             if (found !== null && found[0].length >= container.fenceLength) {
               finalize(container, lineNumber)
               return 2
@@ -587,9 +581,7 @@ export const parseBlocks = (
       case C_BACKTICK:
       case C_TILDE: {
         if (first === C_DOLLAR && !context.math) return 0
-        const found = (first === C_DOLLAR ? reMathFence : reCodeFence).exec(
-          line.slice(nextNonspace),
-        )
+        const found = reFence.exec(line.slice(nextNonspace))
         if (found === null) return 0
         closeUnmatchedBlocks()
         const code = addChild('code')
@@ -599,6 +591,19 @@ export const parseBlocks = (
         code.fenceOffset = indent
         advanceNextNonspace()
         advanceOffset(code.fenceLength, false)
+        return 2
+      }
+      case C_BACKSLASH: {
+        const from = starts[lineNumber - 1] as number
+        const formula = context.display?.(input, from, offset, from + nextNonspace)
+        if (!formula) return 0
+        closeUnmatchedBlocks()
+        const math = addChild('math')
+        math.text = formula.value
+        // Its lines are read: the next one is the line after its `\]`.
+        while ((ends[lineNumber - 1] as number) < formula.end) lineNumber++
+        finalize(math, lineNumber)
+        offset = line.length
         return 2
       }
       case C_LESSTHAN: {
@@ -799,19 +804,6 @@ export const parseBlocks = (
     }
     closeUnmatchedBlocks()
     const type = container.type
-    if (blank) {
-      const last = container.children[container.children.length - 1]
-      if (last !== undefined) last.lastLineBlank = true
-    }
-    const lastLineBlank =
-      blank &&
-      !(
-        type === 'blockquote' ||
-        (type === 'code' && container.fenced) ||
-        (type === 'item' && container.children.length === 0 && container.startLine === lineNumber)
-      )
-    for (let above: Block | null = container; above !== null; above = above.parent)
-      above.lastLineBlank = lastLineBlank
 
     if (acceptsLines(type)) {
       addLine()
@@ -877,6 +869,8 @@ export const parseBlocks = (
 
   for (let index = 0; index < count; index++) {
     incorporateLine(input.slice(starts[index] as number, ends[index] as number))
+    // Past the lines of a formula, taken with its first.
+    index = lineNumber - 1
     // Inside a container, or under an indented fence, each line has a prefix to take off first.
     if (tip.fenced && tip.parent === doc && tip.fenceOffset === 0 && noNul)
       index = takeFencedLines(tip, index)
@@ -1073,6 +1067,8 @@ export const parseBlocks = (
         }
       case 'thematicBreak':
         return { type: 'thematicBreak', position: place(from) }
+      case 'math':
+        return { type: 'math', position: place(from), value: from.text }
       case 'code': {
         if (from.fenceChar === C_DOLLAR) {
           const node: Node = {

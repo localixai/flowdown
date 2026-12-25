@@ -1,6 +1,8 @@
 import { DOCS, DOCS_NAV, SITE, onSite } from '@/shared/config';
+import { MOST, cut, frontMatter } from './describe';
+import { film } from './films';
 import { classify } from './hrefs';
-import { read, render, type Heading } from './markdown';
+import { plain, read, render, type Heading } from './markdown';
 
 /** Where the docs' markdown lives in the repository. */
 const ROOT = 'docs/';
@@ -16,7 +18,7 @@ const FILES = import.meta.glob<string>('../../../../docs/**/*.md', {
 });
 /** The docs are the repository's own `docs/`, read on GitHub too: a page's front matter is not its text. */
 const SOURCES = new Map(
-  Object.entries(FILES).map(([key, text]) => [key.replace(/^(\.\.\/)+/, ''), text.replace(/^---\n[\s\S]*?\n---\n+/, '')]),
+  Object.entries(FILES).map(([key, text]) => [key.replace(/^(\.\.\/)+/, ''), frontMatter(text)]),
 );
 
 export type DocPage = {
@@ -26,7 +28,8 @@ export type DocPage = {
   group: string;
   title: string;
   titleId: string;
-  /** The first paragraph, cut to what a search result or a link preview shows. */
+  /** What a search result, a link preview and the docs' cards show: the front matter's words, or
+   *  the first paragraph cut to their length. */
   description: string;
   headings: Heading[];
   html: string;
@@ -35,23 +38,6 @@ export type DocPage = {
 };
 
 type Draft = Omit<DocPage, 'html' | 'markdown'> & { body: string; text: string };
-
-/**
- * A page's description from its first paragraph, short enough that a search result shows it whole
- * (about 160 characters): the whole sentences that fit, or, when the first alone is longer, its
- * words up to the limit and an ellipsis.
- */
-function cut(text: string, most = 160): string {
-  if (text.length <= most) return text;
-  let end = -1;
-  for (const m of text.matchAll(/[.!?](?=\s)/g)) {
-    if (m.index >= most) break;
-    end = m.index + 1;
-  }
-  if (end >= 60) return text.slice(0, end);
-  const head = text.slice(0, most - 1);
-  return `${head.slice(0, head.lastIndexOf(' ')).replace(/[,:;.]$/, '')}…`;
-}
 
 const problems: string[] = [];
 /** A page's name is its address: lower-case words joined by hyphens, in a folder or not. */
@@ -64,14 +50,18 @@ for (const slug of new Set(listed)) {
 const drafts: Draft[] = DOCS_NAV.groups.flatMap((group) =>
   group.pages.flatMap((slug) => {
     const source = `${ROOT}${slug}.md`;
-    const text = SOURCES.get(source);
-    if (text === undefined) {
+    const file = SOURCES.get(source);
+    if (file === undefined) {
       problems.push(`${source}: in nav.ts, but there is no such file`);
       return [];
     }
+    const { text } = file;
     try {
       const { summary, ...parsed } = read(text);
-      return [{ ...parsed, slug, source, text, route: `${DOCS}/${slug}`, group: group.title, description: cut(summary) }];
+      const written = plain(file.description);
+      if (written.length > MOST) problems.push(`${source}: its description is ${written.length} characters (at most ${MOST})`);
+      if (written && !/[.!?]$/.test(written)) problems.push(`${source}: its description does not end as a sentence does`);
+      return [{ ...parsed, slug, source, text, route: `${DOCS}/${slug}`, group: group.title, description: written || cut(summary) }];
     } catch (error) {
       problems.push(`${source}: ${error instanceof Error ? error.message : String(error)}`);
       return [];
@@ -108,6 +98,11 @@ function site(page: Draft, href: string, image: boolean): string {
   }
   if (to.kind === 'anchor') return wrong('no such page');
   if (image) {
+    const moving = film(to.path);
+    if (moving) {
+      IMAGES.add(moving.still).add(moving.video);
+      return `/${moving.still}`;
+    }
     IMAGES.add(to.path);
     return `/${to.path}`;
   }

@@ -39,7 +39,7 @@ export const DIAGRAM_KINDS = [
  */
 export const ATTRIBUTION_PREFIX = /^(?:—|--)[ \t]+/
 
-const CALLOUT_MARKER = /^\[!([A-Za-z]+)\][ \t]*/
+const MARKER = /^\[!([A-Za-z]+)\]([^\n]*)\n?/
 
 export interface CalloutMarker {
   kind: CalloutKind
@@ -66,13 +66,10 @@ export function parseCalloutMarker(text: string): CalloutMarker | null {
 
 /** A `[!KIND] title` marker line of either form, before its kind is checked. */
 function readMarker(text: string): { kind: string; title: string; consumed: number } | null {
-  const match = CALLOUT_MARKER.exec(text)
-  if (!match) return null
-  const rest = text.slice(match[0].length)
-  const lineEnd = rest.indexOf('\n')
-  const title = (lineEnd === -1 ? rest : rest.slice(0, lineEnd)).trim()
-  const consumed = match[0].length + (lineEnd === -1 ? rest.length : lineEnd + 1)
-  return { kind: match[1]!.toLowerCase(), title, consumed }
+  const match = MARKER.exec(text)
+  return (
+    match && { kind: match[1]!.toLowerCase(), title: match[2]!.trim(), consumed: match[0].length }
+  )
 }
 
 /**
@@ -117,33 +114,22 @@ export const containerMarker = (kind: ContainerKind) => `[!${kind.toUpperCase()}
  */
 export const ANSWER_FORM_EXAMPLES = {
   comparison: [
-    `> ${containerMarker('tabs')}`,
+    '> [!TABS]',
     '#### PostgreSQL',
-    `> ${containerMarker('pros')}`,
+    '> [!PROS]',
     '- concurrent writes',
     '',
-    `> ${containerMarker('cons')}`,
+    '> [!CONS]',
     '- needs a server',
     '',
     '---',
   ],
   // Titled, unlike the comparison's sides: no line of the prompt is said twice (`composePrompt`).
-  verdict: [
-    `> ${containerMarker('pros')} For it`,
-    '- typed APIs',
-    '',
-    `> ${containerMarker('cons')} Against it`,
-    '- a build step',
-  ],
-  steps: [
-    `> ${containerMarker('steps')}`,
-    '1. **First 24 hours**',
-    '   *Day 1*',
-    '   Rest and keep warm.',
-  ],
-  stats: [`> ${containerMarker('stats')}`, '- **3×** faster installs', '- **−40%** memory'],
-  details: [`> ${containerMarker('details')} Full log`, '> The long part, quoted.'],
-  sources: [`> ${containerMarker('sources')}`, '- [Page title](https://example.com/page)'],
+  verdict: ['> [!PROS] For it', '- typed APIs', '', '> [!CONS] Against it', '- a build step'],
+  steps: ['> [!STEPS]', '1. **First 24 hours**', '   *Day 1*', '   Rest and keep warm.'],
+  stats: ['> [!STATS]', '- **3×** faster installs', '- **−40%** memory'],
+  details: ['> [!DETAILS] Full log', '> The long part, quoted.'],
+  sources: ['> [!SOURCES]', '- [Page title](https://example.com/page)'],
 } as const satisfies Record<string, readonly string[]>
 
 function isContainerKind(value: string): value is ContainerKind {

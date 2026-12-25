@@ -1,8 +1,8 @@
 ---
 title: A documentation site
-description:
-  Render Markdown pages with flowdown in a prerendered site — headings with ids, a table of
-  contents, links between pages, and pages that hydrate without a mismatch.
+description: >-
+  Render Markdown pages with flowdown in a prerendered site: headings with ids, a table of
+  contents, links between pages, and hydration without a mismatch.
 ---
 
 # A documentation site

@@ -1,6 +1,6 @@
 [package]
 name = "flowdown"
-version = "0.3.1"
+version = "0.4.0"
 description = "A lightweight, high-performance Markdown parser for AI replies: CommonMark, GitHub's extensions and the forms of an agent's reply. No dependencies"
 readme = "README.md"
 documentation = "https://flowdown.localix.ai/docs/rust"

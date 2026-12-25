@@ -321,9 +321,19 @@ const PATTERNS: Record<string, string> = {
   Z: '([+-]\\d{2}:\\d{2}|z)',
 }
 
+/** Past these a format is none, and a text is no date: the longest of either is half as long. */
+const MOST_FORMAT = 40
+const MOST_DATE = 64
+
 const formats = new Map<string, { regex: RegExp; tokens: string[] } | null>()
 
+/**
+ * `format` as an expression; null when it is none. The tokens take digits of no fixed count with
+ * nothing between them, so one written over and over would match a text in more ways than could be
+ * tried: a format names each token once, and a timestamp (`x`, `X`), which is the whole date, alone.
+ */
 function compiled(format: string): { regex: RegExp; tokens: string[] } | null {
+  if (format.length > MOST_FORMAT) return null
   if (formats.has(format)) return formats.get(format)!
   const tokens: string[] = []
   let source = '^'
@@ -341,7 +351,11 @@ function compiled(format: string): { regex: RegExp; tokens: string[] } | null {
   source += `${escape(format.slice(last))}$`
   // Formats are a chart's own text, so the cache is kept small: a reply writes one or two.
   if (formats.size > 32) formats.clear()
-  const own = tokens.length > 0 ? { regex: new RegExp(source, 'i'), tokens } : null
+  const named = new Set(tokens)
+  const reads =
+    named.size === tokens.length &&
+    (tokens.length === 1 || (tokens.length > 1 && !named.has('x') && !named.has('X')))
+  const own = reads ? { regex: new RegExp(source, 'i'), tokens } : null
   formats.set(format, own)
   return own
 }
@@ -350,6 +364,7 @@ const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\
 
 /** `text` as `format` writes a date, else as ISO does; null when it is neither or no real date. */
 export function readDate(text: string, format: string): number | null {
+  if (text.length > MOST_DATE) return null
   const own = compiled(format)
   const match = own?.regex.exec(text.trim())
   if (own && match) return fromFields(own.tokens, match.slice(1))

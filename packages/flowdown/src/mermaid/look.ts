@@ -4,6 +4,18 @@ export interface MermaidLook {
   config: Record<string, unknown>
 }
 
+/** The series' colours on a light ground and a dark one, where the page sets no `--fd-chart-…`. */
+const CHARTS: ReadonlyArray<readonly [light: string, dark: string]> = [
+  ['#0969da', '#4493f8'],
+  ['#1a7f37', '#3fb950'],
+  ['#bc4c00', '#f0883e'],
+  ['#8250df', '#ab7df8'],
+  ['#bf3989', '#db61a2'],
+  ['#1b7c83', '#39c5cf'],
+  ['#9a6700', '#d29922'],
+  ['#6b6b67', '#8b8b87'],
+]
+
 /**
  * Mermaid's own themes are fixed palettes that match no page around them, so a diagram is drawn
  * with Mermaid's `base` theme fed from the renderer's tokens (`--fd-*`, `styles.css`), read on
@@ -61,7 +73,7 @@ export function resolveMermaidLook(root: HTMLElement): MermaidLook {
   const border = token('--fd-border')
   const strong = token('--fd-border-strong')
   const node = veil(0.06)
-  const charts = Array.from({ length: 8 }, (_, index) => token(`--fd-chart-${index + 1}`))
+  const charts = CHARTS.map((pair, at) => token(`--fd-chart-${at + 1}, ${pair[dark ? 1 : 0]}`))
   const fontFamily = getComputedStyle(root).fontFamily
   probe.remove()
 

@@ -31,7 +31,10 @@ export const markdown: Grammar = {
         { match: /^ {0,3}(?:[-*_][ \t]*){3,}$/, scope: 'meta' },
         { match: /^[ \t]*>.*/, scope: 'quote' },
         { match: /^[ \t]*(?:[-*+]|\d{1,9}[.)])(?=[ \t]|$)/, scope: 'bullet' },
-        { match: /(?<=^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[[ xX]\](?=[ \t])/, scope: 'bullet' },
+        {
+          match: /(?=\S)(?<=^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)\[[ xX]\](?=[ \t])/,
+          scope: 'bullet',
+        },
         { match: /`[^`\n]+`/, scope: 'string' },
         { match: /\*\*[^*\n]+\*\*|__[^_\n]+__/, scope: 'strong' },
         {

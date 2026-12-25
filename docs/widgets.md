@@ -2,8 +2,7 @@
 title: Generative Markdown
 description:
   Replies that colour words, lay out cards, compute values and react to the reader, written by a
-  model in Markdown and drawn by a page or a terminal; how the host chooses what a model is taught
-  and what reaches it back.
+  model in Markdown and drawn by a page or a terminal.
 ---
 # Generative Markdown
 
@@ -69,12 +68,22 @@ import { createWidgetTerminal, keysOf } from '@localix-ai/flowdown/widgets/tui'
 
 const ui = createWidgetTerminal({ reply: 'm1', onEvent: (event) => handle(event) })
 const view = createTerminalView({ extensions: [widgets()], components: ui.components })
-const draw = () => process.stdout.write(toAnsi(ui.frame(() => view.render(reply))))
+// The screen is cleared first: the reply is drawn whole each time a key changes it.
+const draw = () =>
+  process.stdout.write(`\x1b[H\x1b[2J${toAnsi(ui.frame(() => view.render(reply)))}\n`)
 
-process.stdin.on('data', (data) => {
-  if (keysOf(data.toString()).some((key) => ui.key(key))) draw()
+// Raw mode gives each key as it is pressed, and Ctrl+C as a key like any other.
+process.stdin.setRawMode(true)
+process.stdin.on('data', (data: Buffer) => {
+  if (data.includes(3)) process.exit()
+  const changed = keysOf(data).map((key) => ui.key(key))
+  if (changed.some(Boolean)) draw()
 })
+draw()
 ```
+
+[`examples/tui/widgets.ts`](https://github.com/localixai/flowdown/blob/main/examples/tui/widgets.ts)
+is this as a program to run.
 
 Tab walks the controls, the arrows move a slider, Space and Enter press, tick and choose, and a
 field takes what is typed. `press(key, rows)` adds arrow keys that move to the nearest control
@@ -154,9 +163,12 @@ kept current, and may be a function. Inside a component, `{expression}` shows a 
 are JavaScript expressions only: arithmetic, comparisons, `?:`, `??`, template strings, methods of
 text and lists, `range`, `round`, `min`, `max`, `sum`. There are no statements, no assignment, no
 globals and no way to reach a constructor or a prototype; every expression runs on a fixed budget
-of steps, and a text or a list that grows past its limit stops it. `<let doubled = count * 2 />`,
-an assignment as a model may write it, reads as `<let doubled={count * 2} />`: the expression is
-the text up to the `/>` on its line.
+of steps, which the `<let>`s it names and the functions it calls share, and a function that calls
+itself without end, or a text, a list or a nesting that grows past its limit, leaves one blank.
+The expressions of one reply have a budget in all for each time it is drawn, twenty times that of
+one expression: past it, what is left is blank. `<let doubled = count * 2 />`, an assignment as a
+model may write it, reads as `<let doubled={count * 2} />`: the expression is the text up to the
+`/>` on its line.
 
 ```md
 <state count={0} />
@@ -222,7 +234,9 @@ type WidgetEvent =
 - A press that changes values is one `state` event with all of them, as the reader left them: keep
   it, and pass it back as `state` to restore the reply.
 - Then its `send` and `action` events, in the order the reply wrote them.
-- `onEvent` receives every event; `onSend`, `onAction` and `onStateChange` receive their own kind.
+- `onEvent(event)` receives every event. `onSend(text)`, `onAction(name, args)` and
+  `onStateChange(state)` receive their own kind. A form's answers (`data`) come only with `onEvent`:
+  a page with forms listens to that.
 
 What gets through is the host's policy:
 

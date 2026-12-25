@@ -15,3 +15,8 @@ export const grownOf = (block: MarkdownBlock): Grown | null => grown.get(block) 
 export const keepGrown = (block: MarkdownBlock, checked: Grown): void => {
   grown.set(block, checked)
 }
+
+/** Dropped when the block is no longer the last: it holds the source the block had before. */
+export const dropGrown = (block: MarkdownBlock): void => {
+  grown.delete(block)
+}

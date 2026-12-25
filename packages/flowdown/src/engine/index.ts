@@ -4,13 +4,22 @@
  */
 import { parseBlocks } from './blocks'
 import { isolated, specialCharacters, type Definitions, type InlineContext } from './inlines'
-import type { Extension, InlineRule, Node, ParseOptions, Reference, References } from './types'
+import type {
+  DisplayRule,
+  Extension,
+  InlineRule,
+  Node,
+  ParseOptions,
+  Reference,
+  References,
+} from './types'
 
 export { toHtml, escapeHtml, type HtmlOptions } from './html'
 export { defaultUrlTransform, type UrlTransform } from './url'
 export { toText, visit, type Visitor } from './visit'
 export type {
   Align,
+  DisplayRule,
   Extension,
   FenceRule,
   InlineRule,
@@ -26,6 +35,7 @@ export type {
 interface Prepared {
   gfm: boolean
   math: boolean
+  display: DisplayRule | undefined
   rules: (InlineRule['parse'][] | undefined)[]
   special: Uint8Array
   extensions: Extension[]
@@ -50,6 +60,7 @@ const prepare = (gfm: boolean, extensions: Extension[]): Prepared => {
   return {
     gfm,
     math: extensions.some((extension) => extension.mathFences === true),
+    display: extensions.find((extension) => extension.display)?.display,
     rules,
     special: specialCharacters(chars),
     extensions,
@@ -124,6 +135,7 @@ const contextOf = (use: Prepared, refs: Definitions, math: boolean): InlineConte
   footnoteUses: new Map(),
   gfm: use.gfm,
   math,
+  display: use.display,
   rules: use.rules,
   special: use.special,
   blockTags: use.blockTags,

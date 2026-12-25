@@ -23,8 +23,8 @@ a build script.
 
 | Call                                            | Characters | Tokens, about |
 | ----------------------------------------------- | ---------- | ------------- |
-| `answerFormatPrompt()`                          | 1,983      | 500           |
-| `answerFormatPrompt({ math: true, diagrams: true })` | 2,454 | 610           |
+| `answerFormatPrompt()`                          | 2,020      | 500           |
+| `answerFormatPrompt({ math: true, diagrams: true })` | 2,498 | 620           |
 
 Tokens are estimated at four characters each; the exact count depends on the model's tokenizer.
 

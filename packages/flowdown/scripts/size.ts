@@ -77,7 +77,17 @@ const BUDGET: Record<string, number> = {
   // 0.1 KB more since `<Markdown pictures>` draws a ```svg fence: the check that a document holds
   // one, which fetches `./pictures` (`react/pictures.ts`), and the fence kept from code meanwhile.
   // The reader itself is that entry's, fetched on demand.
-  '.': 40.9,
+  // 1.6 KB more since the healer closes what the parser would (`core/heal-inline.ts`): one pass with
+  // the parser's own flanking rule and a stack, code spans paired by the length of their runs, a
+  // link's address read by its parentheses and title, and a `$` told from a price. Counting
+  // markers hid the text after a bold price and drew stray `*`, `_` and backticks in every
+  // paragraph with a finished `*Note:*`. Every entry that heals a reply carries it.
+  // 0.5 KB more since the scan for an open fence follows the quotes and the list items it can stand
+  // in (`core/fence-scan.ts`): code in a quote, or under an item indented four or more, was healed
+  // as prose and drew a stray backtick on every token. Every entry that heals a reply carries it.
+  // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars
+  // (`core/dollars.ts`), which put a backslash into where they lead.
+  '.': 42.9,
   // The renderer with no framework under it: as HTML text, on a page, as an element of the page's.
   // The code ranges of the sniffers, and on a page the copy of a selection, as for `.`.
   // And the pieces of a long list and a long quote, as for `.`.
@@ -87,14 +97,23 @@ const BUDGET: Record<string, number> = {
   // And components read by the parser and held back while written, as for `.` (1.8 KB).
   // 0.2 KB more for the HTML a block leaves open read once a piece, and dollars, as for `.`.
   // 0.2 KB more for components that hold nothing, as for `.`.
-  './static': 35.8,
+  // And a healer that closes what the parser would, as for `.`.
+  // And an open fence followed through what holds it, as for `.`.
+  // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars, as for `.`.
+  './static': 37.6,
   // 0.2 KB more for the HTML read once a piece and dollars, as for `.`, and the component reader
   // a widgets extension hands the view (`Extension.reader`).
   // 0.2 KB more for components that hold nothing, as for `.`.
-  './dom': 37.9,
+  // And a healer that closes what the parser would, as for `.`.
+  // And an open fence followed through what holds it, as for `.`.
+  // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars, as for `.`.
+  './dom': 39.7,
   // 0.1 KB more, as for `./dom`.
   // 0.2 KB more for components that hold nothing, as for `.`.
-  './element': 38.1,
+  // And a healer that closes what the parser would, as for `.`.
+  // And an open fence followed through what holds it, as for `.`.
+  // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars, as for `.`.
+  './element': 40,
   // The renderer for a terminal: the parser, the dialect, and rows wrapped by their columns.
   // 2.4 KB more since a block that grows costs its end: a fence still being written is read
   // without parsing its block and drawn in pieces (`document/fence.ts`, 0.7 KB of it); a table is
@@ -119,7 +138,11 @@ const BUDGET: Record<string, number> = {
   // streamed in pieces: the view takes the component reader of `./widgets` and keeps each
   // finished row's fitting and merging by the row (`tui/render.ts`), so a token of a long card
   // redraws its last part (2.2 s to 0.3 s for a 32 KB card), not the card.
-  './tui': 50.1,
+  // 0.1 KB more for the closing tags the splitter does not count, as for `./stream`.
+  // And a healer that closes what the parser would, as for `.`.
+  // And an open fence followed through what holds it, as for `.`.
+  // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars, as for `.`.
+  './tui': 52.5,
   // Mermaid flowcharts and sequence diagrams drawn in a terminal, parsed, laid out and routed with
   // no dependency (`tui/diagram/`). An entry of its own, as `./highlight` is: a terminal that does
   // not draw diagrams does not load them. 31 KB more since it draws every kind Mermaid has that
@@ -139,7 +162,10 @@ const BUDGET: Record<string, number> = {
   // as for `.`.
   // 0.2 KB more for the HTML read once a piece and dollars, as for `.`.
   // 0.2 KB more for components that hold nothing, as for `.`.
-  './document': 25.5,
+  // And a healer that closes what the parser would, as for `.`.
+  // And an open fence followed through what holds it, as for `.`.
+  // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars, as for `.`.
+  './document': 27.1,
   './engine': 14.8,
   // The plugin and the helpers; `extractHeadings` reads Markdown, so the parser is here too.
   // 0.1 KB more for a fence's code read as code to the cut, as for `.`. 0.2 KB more for the
@@ -158,7 +184,14 @@ const BUDGET: Record<string, number> = {
   // the repair that take what a caller checked and say what they kept, as for `.`. 0.6 KB more
   // for the tag, value and colour the repair holds back, and the splitter that reads a tag's end
   // as the parser does (see `.`).
-  './stream': 6.4,
+  // 0.1 KB more since the splitter does not count a closing tag that is text, in code, after a
+  // backslash or in a comment (`core/html-open.ts`): it cut where one parse does not.
+  // 1.8 KB more for a healer that closes what the parser would, as for `.`: the pass itself, and
+  // the flanking rule and the pairing of code spans, which the other entries had for the parser.
+  // 0.7 KB more for an open fence followed through what holds it, as for `.`; `openFenceBody` gives
+  // its code without the marks of a quote or an item.
+  // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars, as for `.`.
+  './stream': 9.3,
   // 0.1 KB more for `composePrompt`, which joins this prompt with the widgets' and a host's own.
   // 0.3 KB more for `pictures: true`, the two lines that teach a ```svg picture: what to draw,
   // and how to draw it so it is recognised (a real outline, landmarks, the true side, a label
@@ -167,12 +200,17 @@ const BUDGET: Record<string, number> = {
   // The HTML reader and sanitizer, and every HTML5 character reference (11.7 KB of it).
   './html': 16.5,
   // A ```svg fence as a picture: its SVG read and kept to what draws, and the figure it is shown
-  // in. `<Markdown pictures>` fetches it with a document's first picture.
-  './pictures': 2.4,
+  // in. `<Markdown pictures>` fetches it with a document's first picture. 0.1 KB more for the count
+  // of what it draws again through `<use>`, masks and clip paths, without which a reply's picture
+  // of two kilobytes holds the page.
+  './pictures': 2.5,
   // Formulas as MathML, `@localix-ai/math`, built in: the parser, the symbols, the writer. It was
   // a 1.5 KB setup of KaTeX, an optional peer that added 75 KB and its stylesheet on demand; the
   // math font is `math.css`'s (80 KB, and 37.5 KB of letters only when `\mathbb` shows).
-  './math': 11.3,
+  // 0.4 KB more for the formulas in LaTeX's own brackets, `\(…\)` and `\[…\]`: what tells one from
+  // an escaped bracket, and the lines of a display one (`core/math-brackets.ts`). The other entries
+  // that hold a formula back while it is written took it with no more room.
+  './math': 11.7,
   // The highlighter itself, `@localix-ai/highlight`, built in: 26 languages read a line at a
   // time. It was a 1.1 KB setup of highlight.js, an optional peer that added 37.6 KB on demand
   // (`flowdown + highlight` in `bench`); there is nothing to install now, and less to load.
@@ -180,7 +218,9 @@ const BUDGET: Record<string, number> = {
   './highlight': 12.3,
   // Mermaid diagrams on a page: the component that fetches `@localix-ai/diagram` with the first
   // diagram and draws its SVG, which is counted on demand, not here.
-  './mermaid': 3.2,
+  // 0.1 KB more for the series' colours: which token colours which (`mermaid/loader.ts`), and the
+  // eight Mermaid's engine gets where a page sets none, which were the stylesheet's.
+  './mermaid': 3.4,
   // Past 5 KB since a drawn diagram has a toolbar and an enlarged viewer (`diagram.css`).
   // 0.2 KB more for pictures beside the text, their box while written and their caption
   // (`picture.css`).
@@ -206,16 +246,24 @@ const BUDGET: Record<string, number> = {
   // 0.3 KB more for components that hold nothing, as for `.`, and `<let name = expression />` read
   // as `name={expression}` (`widgets/tag.ts`): the empty components and the reader of an assignment
   // handed to the parser, and to the reader of a long component.
-  './widgets': 12.4,
+  // 0.7 KB more since an expression, the names it reads and the functions it calls share one budget,
+  // and what they make is measured where it is made (`widgets/expr/budget.ts`): a reply of thirty
+  // `<let>`s froze the page, and a list nested without end threw while React drew it. With it,
+  // functions and actions are known by where they were made, not by a key of the reply's own data.
+  // 0.2 KB more since a reply's expressions share a budget for a frame and pay for the text they
+  // read, and an action is told from a record that looks like one when a state is restored.
+  './widgets': 13.4,
   // Its components in React, over the same state: the provider, layout, figures, inputs, forms.
   // It and the terminal's carry the expression language too, so they grew with it by 0.2 KB.
-  './widgets/react': 10.5,
+  // 0.7 KB more with that budget, and the terminal 0.3 KB. 0.6 KB more in both with the frame's,
+  // kept by component here and by the parts replayed there.
+  './widgets/react': 11.8,
   // In a terminal: the drawer, the controls worked from the keyboard, the places the arrows
   // move between.
   // 0.3 KB more since the parts of a stack keep their rows while nothing they were drawn from
   // changed, and a row of columns draws each column once (`widgets-tui/draw.ts`): a `<row>` nested
   // 5,000 deep drew each level twice, 2.3 s, now 32 ms.
-  './widgets/tui': 16.0,
+  './widgets/tui': 16.9,
   './widgets.css': 3,
 }
 

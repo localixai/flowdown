@@ -49,6 +49,7 @@ export function Live({ text, label, terminal = false, widgets = false }: LiveRep
     <figure className="live" data-view={view} data-terminal={terminal || undefined} data-widgets={widgets || undefined}>
       <div className="live-bar">
         <span className="live-name">What the model writes</span>
+        {!terminal && <span className="live-name">{NAMES.page}</span>}
         <div className="live-views" role="group" aria-label="Show the reply as">
           {views.map((name) => (
             <button key={name} type="button" data-name={name} aria-pressed={view === name} onClick={() => setView(name)}>
@@ -67,7 +68,11 @@ export function Live({ text, label, terminal = false, widgets = false }: LiveRep
         </div>
       </div>
       <figcaption>
-        <span aria-live="polite">{widgets && sent ? `Your app receives: “${sent}”` : stream.progress}</span>
+        {/* Only what the reader's press sent is read aloud: the count changes on every frame. */}
+        <span>
+          <span aria-live="polite">{sent && `Your app receives: “${sent}”`}</span>
+          {!sent && stream.progress}
+        </span>
         <button type="button" onClick={stream.toggle}>
           {stream.action}
         </button>

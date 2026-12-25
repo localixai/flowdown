@@ -1,7 +1,69 @@
+use std::fmt::Write as _;
+
 use super::{FORMS, LONGEST};
 use crate::testing::outline;
-use crate::testing::spec::{self, examples, markers};
-use crate::{Dialect, Kind, parse, parse_as};
+use crate::testing::spec::{self, examples};
+use crate::{Dialect, Document, Kind, Node, parse, parse_as};
+
+/// The markers of `spec/forms/spec.txt`'s table, by name, each with the form it makes.
+fn markers() -> Vec<(String, String)> {
+    spec::FORMS
+        .lines()
+        .filter_map(|line| line.strip_prefix("| `[!"))
+        .filter_map(|rest| {
+            let (name, rest) = rest.split_once("]` | ")?;
+            let form = rest.split(" |").next()?;
+            Some((name.to_owned(), form.to_owned()))
+        })
+        .collect()
+}
+
+/// The forms `doc` holds, one a line, as `spec/forms/spec.txt` prints them.
+fn forms(doc: &Document<'_>) -> String {
+    let mut out = String::new();
+    forms_in(doc.root(), 0, &mut out);
+    if out.is_empty() {
+        out.push_str("(none)\n");
+    }
+    out
+}
+
+/// How many items the list a form took holds.
+fn items(node: Node<'_>) -> usize {
+    node.children()
+        .find(|child| matches!(child.kind(), Kind::List { .. }))
+        .map_or(0, |list| list.children().count())
+}
+
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "a form other than a callout is printed by its kind's name, as the file writes it"
+)]
+fn forms_in(node: Node<'_>, depth: usize, out: &mut String) {
+    for child in node.children() {
+        let kind = child.kind();
+        if !kind.is_form() {
+            forms_in(child, depth, out);
+            continue;
+        }
+        let name = match kind {
+            Kind::Callout(callout) => format!("callout {}", format!("{callout:?}").to_lowercase()),
+            other => format!("{other:?}").to_lowercase(),
+        };
+        write!(out, "{:width$}{name}", "", width = depth * 2).unwrap();
+        if !child.title().is_empty() {
+            write!(out, " \"{}\"", child.title()).unwrap();
+        }
+        if matches!(
+            kind,
+            Kind::Steps | Kind::Stats | Kind::Pros | Kind::Cons | Kind::Sources
+        ) {
+            write!(out, " {}", items(child)).unwrap();
+        }
+        out.push('\n');
+        forms_in(child, depth + 1, out);
+    }
+}
 
 fn read(text: &str) -> String {
     outline(&parse(text))
@@ -186,7 +248,7 @@ fn every_case_of_the_forms_reads_as_the_specification_says() {
     let failed: Vec<String> = cases
         .iter()
         .filter_map(|case| {
-            let got = spec::forms(&parse(&case.markdown));
+            let got = forms(&parse(&case.markdown));
             (got != case.html).then(|| {
                 format!(
                     "{}\n{}\n  expected\n{}  got\n{got}",

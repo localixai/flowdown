@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
-import { parse, toHtml } from '../../src/engine'
+import { eachFormula, mathSyntax } from '../../src/core/math-syntax'
+import { parse, toHtml, type Extension } from '../../src/engine'
 import { addEntities } from '../../src/engine/entities'
 import { ENTITY_TABLE } from '../../src/engine/entity-table'
+import { escapeHtml } from '../../src/engine/html'
 
 // The specification names references from all of HTML5; a page fetches these on demand.
 addEntities(ENTITY_TABLE)
@@ -71,8 +73,14 @@ export const formMarkers = (): [string, string][] =>
     ),
   ].map((hit) => [hit[1] ?? '', hit[2] ?? ''])
 
-/** flowdown's own cases of GitHub's bare links, as cmark-gfm ends them, held to by both parsers. */
+/** flowdown's own cases of GitHub's bare links, held to by both parsers. */
 export const bareLinks = (): Example[] => examples('github/bare-links.txt', 'flowdown')
+
+/**
+ * What flowdown reads otherwise than both specifications, held to by both parsers; the examples
+ * marked `math` where formulas are read.
+ */
+export const inlines = (): Example[] => examples('forms/inlines.txt', 'flowdown')
 
 /** cmark-gfm's own tests of the extensions: tables, strikethrough, autolinks, task lists, footnotes. */
 export const cmarkGfm = (): Example[] => examples('github/gfm-extensions.txt', 'cmark-gfm')
@@ -87,10 +95,24 @@ const normalize = (html: string): string =>
     (_, checked: string | undefined) => `<input ${checked ?? ''}disabled="" type="checkbox">`,
   )
 
+/** A formula as its LaTeX in a `math` element, as the Rust crate's tests print one. */
+const formulas: Extension = {
+  ...mathSyntax,
+  transform: (root) =>
+    eachFormula(root, (node, display) => {
+      const tag = display ? 'div' : 'span'
+      node.type = 'html'
+      node.value = `<${tag} class="math">${escapeHtml(node.value ?? '')}</${tag}>`
+    }),
+}
+const FORMULAS = [formulas]
+
 /** What the engine makes of an example, and whether it is what the specification asks for. */
 export const run = (example: Example): { html: string; pass: boolean } => {
   const extended = example.suite !== 'CommonMark'
-  const html = toHtml(parse(example.markdown, { gfm: extended }), { tagFilter: extended })
+  const extensions = example.extension === 'math' ? FORMULAS : []
+  const root = parse(example.markdown, { gfm: extended, extensions })
+  const html = toHtml(root, { tagFilter: extended })
   // One cmark-gfm test only asks that the parser survive its input.
   return { html, pass: html === normalize(example.html) || example.html === '<IGNORE>\n' }
 }

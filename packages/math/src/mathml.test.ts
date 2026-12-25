@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { CORPUS } from '../scripts/corpus'
-import { toMathML } from './index'
+import { toMathML, toRows, toText } from './index'
+import { parse } from './parse'
 
 /** The elements of `markup`, checked to nest: each closes in the order it opened. */
 function balanced(markup: string): boolean {
@@ -12,6 +13,20 @@ function balanced(markup: string): boolean {
     } else open.push(name!)
   }
   return open.length === 0
+}
+
+/** How many nodes stand inside one another: Bun's stack holds what a browser's does not. */
+function depthOf(tree: unknown): number {
+  let deepest = 0
+  const left: Array<[unknown, number]> = [[tree, 1]]
+  for (let next = left.pop(); next; next = left.pop()) {
+    const [value, depth] = next
+    if (typeof value !== 'object' || value === null) continue
+    const own = Array.isArray(value) ? depth : depth + 1
+    deepest = Math.max(deepest, own)
+    for (const part of Object.values(value)) left.push([part, own])
+  }
+  return deepest
 }
 
 const inner = (tex: string, display = false) => {
@@ -87,6 +102,19 @@ describe('toMathML', () => {
     expect(inner('\\big(')).toContain('minsize="1.2em" maxsize="1.2em"')
   })
 
+  test('draws \\middle’s delimiter wherever it stands, in a group, a cell or with no \\left', () => {
+    const bar = '<mo stretchy="true">|</mo>'
+    for (const tex of [
+      '\\left( a \\middle| b \\right)',
+      '\\left( {a \\middle| b} \\right)',
+      '\\begin{cases} a \\middle| b \\end{cases}',
+      'P(a \\middle| b)',
+    ])
+      expect(inner(tex)).toContain(`<mi>a</mi>${bar}<mi>b</mi>`)
+    // A stream cut right after it, and the empty delimiter, write no command.
+    for (const tex of ['a \\middle', 'a \\middle.']) expect(inner(tex)).not.toContain('merror')
+  })
+
   test('writes a typeface as Unicode’s math letters', () => {
     expect(inner('\\mathbb{R}')).toBe('<mi>ℝ</mi>')
     expect(inner('\\mathbf{x}')).toBe('<mi>𝐱</mi>')
@@ -144,6 +172,61 @@ describe('toMathML', () => {
 
   test('shows a command it does not know as written', () => {
     expect(inner('\\foo x')).toBe('<mrow><merror><mtext>\\foo</mtext></merror><mi>x</mi></mrow>')
+  })
+
+  test('reads a name every object has as a command it does not know', () => {
+    for (const name of Object.getOwnPropertyNames(Object.prototype)) {
+      for (const tex of [
+        `\\${name}`,
+        `\\left\\${name} x \\right\\${name}`,
+        `\\big\\${name}`,
+        `\\begin{${name}} x \\end{${name}}`,
+      ]) {
+        const markup = toMathML(tex)
+        expect(balanced(markup), tex).toBe(true)
+        for (const drawn of [markup, toText(tex), toRows(tex).join('\n')])
+          expect(drawn, tex).not.toMatch(/native code|undefined|NaN/)
+      }
+    }
+    expect(inner('\\constructor')).toBe('<merror><mtext>\\constructor</mtext></merror>')
+    expect(inner('\\begin{constructor} x \\end{constructor}')).toBe('<mi>x</mi>')
+  })
+
+  test('nests no deeper than its bound, whatever nests: a group, a command, a chain of scripts', () => {
+    const texts = [
+      '\\hat',
+      '\\overline',
+      '\\overline{',
+      '\\sqrt[\\overline{',
+      '\\mathbf',
+      '\\sqrt',
+      '\\sqrt[',
+      '\\not',
+      '\\frac',
+      '\\cancel',
+      '\\hat\\mathop{',
+      '\\mathop{',
+      '\\operatorname{',
+      '\\left(',
+      '\\displaystyle',
+      'x^',
+      '^1',
+      '_1',
+      '_1^1',
+    ].map((piece) => piece.repeat(Math.floor(20_000 / piece.length)))
+    // Groups inside groups, each with a chain of scripts of its own.
+    texts.push(`${'\\hat{'.repeat(40)}x${`${'_1'.repeat(40)}}`.repeat(40)}`)
+    for (const tex of texts) {
+      const piece = tex.slice(0, 20)
+      expect(depthOf(parse(tex)), piece).toBeLessThan(1000)
+      expect(balanced(toMathML(tex)), piece).toBe(true)
+      expect(toText(tex), piece).toBeString()
+      expect(toRows(tex), piece).toBeArray()
+    }
+    // Scripts written twice keep the place they had.
+    expect(inner('x_1_2')).toBe('<msub><msub><mi>x</mi><mn>1</mn></msub><mn>2</mn></msub>')
+    expect(inner('x^1^2')).toBe('<msup><mi>x</mi><mrow><mn>1</mn><mn>2</mn></mrow></msup>')
+    expect(inner('\\hat{\\vec{x}}')).toBe(inner('\\hat\\vec x'))
   })
 
   test('reads every prefix of every formula into MathML that nests', () => {

@@ -1,5 +1,49 @@
 # @localix-ai/flowdown
 
+## 0.13.0
+
+### Minor Changes
+
+- 6345d36: `--fd-chart-1` to `--fd-chart-8` colour the built-in diagrams too: a pie's slices, a chart's series, git branches, a Gantt chart's tasks. They reached only Mermaid's own engine. A page that sets none sees the diagrams it saw. The stylesheet no longer gives these tokens a value, since a drawing keeps its own colours until a page sets one: a rule of yours that reads `var(--fd-chart-1)` without setting it needs a fallback.
+- d2b7d16: Where math is on, formulas in LaTeX's own brackets are drawn: `\(x^2\)` in a line and `\[ … \]` on lines of its own. Many models write them so, and they lost their backslashes and showed as broken text. A bracket that holds no formula by its look (`\(optional\)`, `\[1\]`) stays the escaped bracket it is in Markdown, and an open one is held back while a reply streams, as `$` is.
+- 1bac36e: Arabic, Hebrew and Persian read from right to left: each paragraph, heading and list item in the direction of its first letter, by the stylesheet alone, and a list, a quote, a form or a table that starts in such a script with `dir="rtl"`, so its markers, its rule and its first column stand on the right. A reply from left to right is written and drawn as it was. The caret of a streaming reply stands still for a reader who asked for less motion.
+
+### Patch Changes
+
+- ebcbd71: Generative Markdown: a record with a key named `action` or `fn` (`{ action: "Call the bank", who: "Ann" }`) is data like any other. Its fields read as blank, spreading it failed, `send` dropped it, and a press on one could throw. A record a reply writes is never pressed, even with every field of an action, as in the Rust crate. `isAction` still answers by shape, and an action a host restored from JSON with the reply's state is still pressed.
+- 9c52052: A bare address ends at a full-width or CJK punctuation mark (`https://a.b/c。…`), and at a curly quote, `…` or `—`, when it is ASCII so far. It took the rest of the Chinese or Japanese sentence, and led nowhere.
+- 9fab7a8: Streaming: a finished block no longer keeps the whole reply as it was when the block was cut. A reply of 190,000 characters in 1,300 blocks, grown a few characters at a time, held 160 MB in Node and 320 MB in Bun for as long as it was on the page; it holds one or two.
+- 722a8a2: Raw HTML: a closing tag written in code, after a backslash or in a comment (`` `</details>` `` inside a `<details>`) no longer ends the element when a reply is drawn block by block. A comment or a `<pre>` opened on a line of another HTML block ends with that block.
+- 758070b: Terminal: an emoji composed of several characters (a skin tone, a joined family, a keycap, a heart shown as an emoji) takes the two columns it is drawn in, and is never cut between two rows.
+- 15be74a: With `math` on, an address in angle brackets keeps its dollar: `<https://a.b/users?$filter=name>` gained a backslash before the `$`, in its text and in where it leads.
+- 29815c6: The README and the package's description say the download as it is measured now: 42 KB gzipped, where they said 40.
+- 69a44c3: `<flow-down>` draws the `markdown` and `streaming` set on it before `defineMarkdownElement` ran. They used to hide the element's own properties, so neither that text nor any later one was drawn.
+- eae0faa: Bold, italic and struck text beside Chinese, Japanese and Korean letters is drawn when it ends or begins with a mark: `这是**重点：**内容`, `これは**「太字」**です。` and `**100%**가` kept their asterisks. A step past CommonMark, whose rule counts on the spaces these languages do not write; every example of it still passes.
+- f90a156: Raw HTML: a closing tag inside a paragraph, a heading, a quote or a cell (`text</div>`) ends the element a block above it opened, as in a browser, so what follows is no longer drawn inside it. An empty `<pre>` no longer drops the line break after it.
+- 7064323: Streaming: code in a quote, under a nested bullet, under `10.` or in any item indented four or more is read as code while it is written. It drew a stray backtick after its last character, lost the rest of a line after `{` or a lone `$`, and gained a `**` after `**kwargs`. A fence whose closing line is indented past its opening one is closed, and no empty code block stays under the text after it. `openFenceBody` gives the code of such a fence, without the marks and the indent of what holds it.
+- c4b94a7: Formulas: `\constructor` and the other names every object has are shown as commands it does not know, and thousands of commands or scripts inside one another draw up to a bound. Both threw while the page was drawn. In a terminal, `\overline` inside `\overline` no longer doubles the text at every level, which ended the program at forty, and a matrix whose rows would fill out to more than 40,000 cells is written on one line at once: one took 21 seconds.
+- ffad28b: Diagrams: a gantt chart whose `dateFormat` names a token twice no longer freezes the page. Such a format is read as none, and its dates as ISO.
+- 96c9f39: Streaming: the end of a reply is completed by the rule the parser reads it by, so a frame shows what the finished text will.
+  
+  - A bold price (`**$20**`), `$20+`, `$5bn` or `$user` no longer hides the rest of its paragraph or the rows of its table. Where math is off, no dollar is waited for.
+  - A finished `*Note:*`, `*"quoted" words*`, `snake\_case` or an address with `/_next/` adds no stray `*` or `_` to the text after it, and `**bold*` no longer flashes. Italics in any script are completed as they are written.
+  - Emphasis inside emphasis (`**a *b`, `***a`, `**a _b`) closes in order.
+  - Code spans are paired by the length of their backticks, and a brace, a bracket or a dollar in code hides nothing.
+  - A link whose address has parentheses or a title is a link while it is written.
+  - The marker of a form (`> [!STEPS]`) no longer flashes as a quote when its first item opens with `**`.
+  - `{value}` and a component's tag are held back only where an extension reads components. `closePartialMarkdown` takes `{ math, components }`, and `update` of `createDocument` takes `components`; all are on by default there, except `update`'s `math`.
+- 3416a91: Raw HTML: an attribute named `constructor` or `__proto__` with a colon in its value (`<b constructor="a:b">`) is dropped; it used to throw while the page was drawn. Elements nest at most 100 deep: a tag past that is dropped and its text kept, where thousands of open tags overflowed the stack.
+- 2de96be: Less code in every entry that draws a reply: long lists and long quotes are read in pieces by one reader, and the examples of the prompt no longer come along with the renderer.
+- 1739ec4: The stylesheets indent, rule and align text from the start of the line, not from the left, so on a page or wrapper with `dir="rtl"` lists, quotes, tables, steps and questions are laid out from the right (a file tree keeps its guides on the left). Nothing changes left to right.
+- 9761ea8: Formulas: `\middle|` inside a group or a cell, or with no `\left` written, draws its delimiter instead of printing the command.
+- ebcbd71: Generative Markdown: an expression, the `<let>`s it names and the functions it calls share one budget of steps, so a few `<let>`s that each read the one before twice no longer freeze the page. A function that calls itself without end, and a list nested in itself thousands deep, leave one blank; the list used to throw while the page was drawn. An expression has at most 200 steps inside one another, and a value nests at most 64 deep and holds at most 200,000 values, 64 characters of text counted as one.
+  
+  The expressions of one reply also share a budget each time it is drawn, twenty times that of one expression, so a dear value inside `{#each}` no longer holds the page for seconds or minutes; what is drawn past it is blank. Reading a text costs its length. `range` with a count that is not a number switched the budget off, and one whose step is too small to move the number (`range(1e17, 1e17 + 100)`) never ended: the first is an empty list, the second a blank.
+- 69b75d2: Pictures: an ` ```svg ` fence that draws its elements again more than 100 times, through `<use>`, `mask` and `clip-path` with every level multiplied out, shows as code. Copies of copies multiply, and a few kilobytes could ask the browser for millions of shapes.
+- 4a1c6bd: Raw HTML: every address of a `<source srcset>` goes through `urlTransform` with the key `src`, and one refused drops the list; it reached the page unchecked, so a page that allows only its own image hosts could still load another. An image's `longdesc` is checked too. A page that overrides `img` to narrow what loads overrides `source` as well.
+- 2d6f0b5: One `~` between two letters or digits is a character of the word, as `_` is: `from 10~20 to 30~40` had its middle struck through and its tildes gone. `~word~` and `~~any text~~` strike as before; a single tilde inside a word (`这~删~了`) no longer does.
+- efe1575: Code: a line past 5,000 characters is drawn without colours, and the lines after it with them. Colouring one could take seconds, again on every token of a reply. In a shorter line a run of spaces or tabs no longer costs its length squared, in any language.
+
 ## 0.12.1
 
 ### Patch Changes

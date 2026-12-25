@@ -9,15 +9,8 @@ pub(crate) mod spec;
 
 /// Text as the specifications print it, a quote escaped wherever it stands.
 fn escape(text: &str, out: &mut String) {
-    for ch in text.chars() {
-        match ch {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            _ => out.push(ch),
-        }
-    }
+    let text = text.replace('&', "&amp;").replace('<', "&lt;");
+    out.push_str(&text.replace('>', "&gt;").replace('"', "&quot;"));
 }
 
 /// An address as the specifications print it: percent-encoded, then escaped.
@@ -54,8 +47,14 @@ fn cr(out: &mut String) {
 fn wrap(node: Node<'_>, tag: &str, out: &mut String) {
     write!(out, "<{tag}>").unwrap();
     children(node, false, out);
-    let name = tag.split(' ').next().unwrap();
-    write!(out, "</{name}>").unwrap();
+    write!(out, "</{tag}>").unwrap();
+}
+
+/// A node's own text in `tag`.
+fn verbatim(node: Node<'_>, tag: &str, out: &mut String) {
+    write!(out, "<{tag}>").unwrap();
+    escape(node.text(), out);
+    write!(out, "</{}>", tag.split(' ').next().unwrap()).unwrap();
 }
 
 fn block(node: Node<'_>, tag: &str, out: &mut String) {
@@ -87,16 +86,14 @@ fn table(node: Node<'_>, out: &mut String) {
         out.push_str("<tr>\n");
         for cell in row.children() {
             let tag = if head { "th" } else { "td" };
-            let align = if cell.kind() == Kind::Cell(Align::Left) {
-                " align=\"left\""
-            } else if cell.kind() == Kind::Cell(Align::Center) {
-                " align=\"center\""
-            } else if cell.kind() == Kind::Cell(Align::Right) {
-                " align=\"right\""
-            } else {
-                ""
-            };
-            write!(out, "<{tag}{align}>").unwrap();
+            write!(out, "<{tag}").unwrap();
+            for align in [Align::Left, Align::Center, Align::Right] {
+                if cell.kind() == Kind::Cell(align) {
+                    let align = format!("{align:?}").to_lowercase();
+                    write!(out, " align=\"{align}\"").unwrap();
+                }
+            }
+            out.push('>');
             children(cell, false, out);
             writeln!(out, "</{tag}>").unwrap();
         }
@@ -205,23 +202,14 @@ fn render(node: Node<'_>, tight: bool, out: &mut String) {
         Kind::Emphasis => wrap(node, "em", out),
         Kind::Strong => wrap(node, "strong", out),
         Kind::Strike => wrap(node, "del", out),
-        Kind::Code => {
-            out.push_str("<code>");
-            escape(node.text(), out);
-            out.push_str("</code>");
-        }
+        Kind::Code => verbatim(node, "code", out),
         Kind::Link | Kind::Image => link(node, out),
         Kind::Html => out.push_str(node.text()),
-        Kind::Math => {
-            out.push_str("<span class=\"math\">");
-            escape(node.text(), out);
-            out.push_str("</span>");
-        }
+        Kind::Math => verbatim(node, "span class=\"math\"", out),
         Kind::MathBlock => {
             cr(out);
-            out.push_str("<div class=\"math\">");
-            escape(node.text(), out);
-            out.push_str("</div>\n");
+            verbatim(node, "div class=\"math\"", out);
+            out.push('\n');
         }
         Kind::FootnoteRef => write!(out, "<sup>{}</sup>", node.start()).unwrap(),
         Kind::Footnotes => {

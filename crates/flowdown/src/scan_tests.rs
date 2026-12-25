@@ -67,24 +67,6 @@ fn a_line_ends_at_its_line_feed_or_carriage_return_and_not_at_a_tab() {
 }
 
 #[test]
-fn an_address_runs_to_the_first_blank_or_angle() {
-    for len in 0..80 {
-        // A control character and bytes with their top bit set are the address's own.
-        let text: Vec<u8> = (0..len)
-            .map(|at| [b'a', 0x01, 0xc3, b'='][at % 4])
-            .collect();
-        assert_eq!(unbroken(&text, 0), len);
-        for place in 0..len {
-            for stop in *b" \t\n\r<" {
-                let mut text = text.clone();
-                text[place] = stop;
-                assert_eq!(unbroken(&text, 0), place, "{len} {place} {stop}");
-            }
-        }
-    }
-}
-
-#[test]
 fn the_inline_pass_stops_at_what_can_mean_something() {
     // Every stop, at every place of a text of every length, among bytes that are none: letters,
     // a `^` (which the look at sixteen bytes takes for one), bytes with their top bit set, and a

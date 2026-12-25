@@ -166,17 +166,15 @@ const KNOWN: Known[] = [
       'author tested. Not settled without cmark-gfm.',
   },
   {
-    family: 'table where a list item or paragraph comes first',
+    family: 'table whose header line is indented four',
     match: /^(table|.*: <table> \| (<p>|text))$/,
-    follows: 'micromark',
+    follows: 'flowdown',
     why:
-      'flowdown bug. (1) `a | b\\n- | -`: the second line is a list item (`- ` then text), and ' +
-      "cmark-gfm tries an extension's block (the table) only after every core block start, so " +
-      'the list item wins; the engine tries the table delimiter row first, in `startBlock` ' +
-      '(engine/blocks.ts, the `container.type === "paragraph"` branch before the list-marker ' +
-      'branch). (2) `|\\n-|`: a header of a lone pipe has no cell, so it cannot match one ' +
-      'delimiter cell; `splitRow` counts one empty cell for it (the `line === ""` case). ' +
-      'micromark and markdown-it agree.',
+      'A header row indented four or more under a line of its paragraph (`a\\n    b | c\\n-|-`). It ' +
+      'cannot be indented code, which does not interrupt a paragraph, and a paragraph drops the ' +
+      "indent of its lines (CommonMark 4.8), so GitHub's parser reads the header without it and " +
+      'makes a table: comrak 0.44, a port of cmark-gfm, does too. micromark and markdown-it ' +
+      'keep a paragraph.',
   },
   {
     family: 'blank lines in a list item (tight or loose)',

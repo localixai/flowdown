@@ -31,49 +31,50 @@ export function markdownProseWithoutCode(markdown: string, mathFences = true): s
     else i += 2
     if (to <= from) continue
     const own = markdown.slice(from, to)
-    out += markdown.slice(kept, from) + (isCode ? own.replace(NOT_NEWLINE, ' ') : withoutSpans(own))
+    out +=
+      markdown.slice(kept, from) + (isCode ? own.replace(NOT_NEWLINE, ' ') : maskCode(own).plain)
     kept = to
   }
   return kept === 0 ? out + markdown : out + markdown.slice(kept)
 }
 
-/**
- * The text of one block with its code spans blanked. A span may cross line breaks inside the
- * block; only complete spans are blanked, and an unmatched backtick stays prose, as CommonMark
- * reads it.
- */
-function withoutSpans(source: string): string {
-  if (source.indexOf('`') === -1) return source
-  let visible = ''
-  let copied = 0
-  for (let index = source.indexOf('`'); index !== -1; index = source.indexOf('`', index)) {
-    if (isEscaped(source, index)) {
-      index += 1
-      continue
-    }
-    let delimiterLength = 1
-    while (source[index + delimiterLength] === '`') delimiterLength += 1
-    let closing = source.indexOf('`', index + delimiterLength)
-    while (closing !== -1) {
-      if (isEscaped(source, closing)) {
-        closing = source.indexOf('`', closing + 1)
-        continue
-      }
-      let closingLength = 1
-      while (source[closing + closingLength] === '`') closingLength += 1
-      if (closingLength === delimiterLength) break
-      closing = source.indexOf('`', closing + closingLength)
-    }
-    if (closing === -1) {
-      index += delimiterLength
-      continue
-    }
-    const end = closing + delimiterLength
-    visible += source.slice(copied, index) + source.slice(index, end).replace(NOT_NEWLINE, ' ')
-    copied = end
-    index = end
+/** Where the code span opened by the backticks at `at` ends; -1 while nothing closes it. */
+export function codeSpanEnd(text: string, at: number): number {
+  let from = at
+  while (text[from] === '`') from += 1
+  const length = from - at
+  for (let run = text.indexOf('`', from); run !== -1; run = text.indexOf('`', from)) {
+    from = run
+    while (text[from] === '`') from += 1
+    if (from - run === length) return from
   }
-  return copied === 0 ? source : visible + source.slice(copied)
+  return -1
+}
+
+/**
+ * The text of one block with its code spans blanked, and where the first run of backticks nothing
+ * closes is, or -1. A span may cross line breaks inside the block; only complete spans are
+ * blanked, and an unmatched backtick stays prose, as CommonMark reads it.
+ */
+export function maskCode(text: string): { plain: string; open: number } {
+  let plain = ''
+  let copied = 0
+  let open = -1
+  for (let at = text.indexOf('`'); at !== -1; at = text.indexOf('`', at)) {
+    if (isEscaped(text, at)) {
+      at += 1
+      continue
+    }
+    const end = codeSpanEnd(text, at)
+    if (end === -1) {
+      if (open === -1) open = at
+      while (text[at] === '`') at += 1
+      continue
+    }
+    plain += text.slice(copied, at) + text.slice(at, end).replace(NOT_NEWLINE, ' ')
+    copied = at = end
+  }
+  return { plain: plain + text.slice(copied), open }
 }
 
 const CODE_HINT = /`|~~~|^(?: {4}|\t)/m

@@ -10,14 +10,14 @@
  * So `$x$` is math, and `$ x $`, `$a$5` and a shell line's `$(seq 1 12) … $i` are not.
  */
 
-const isSpace = (char: string | undefined) =>
-  char === ' ' || char === '\t' || char === '\n' || char === '\r'
-const isDigit = (char: string | undefined) => char !== undefined && char >= '0' && char <= '9'
+import { isEscaped } from './prose'
+
+/** Whether a formula does not go up to this character: a space, another `$`, or the text's end. */
+const parted = (char: string | undefined) => char === undefined || /[ \t\n\r$]/.test(char)
 
 /** Whether a single `$` at `index` can open a formula. At the end of the text it cannot. */
 export function opensInlineMath(text: string, index: number): boolean {
-  const next = text[index + 1]
-  return next !== undefined && next !== '$' && !isSpace(next)
+  return !parted(text[index + 1])
 }
 
 /**
@@ -25,10 +25,5 @@ export function opensInlineMath(text: string, index: number): boolean {
  * that has not yet written the next character is read as if it ends there.
  */
 export function closesInlineMath(text: string, index: number): boolean {
-  const before = text[index - 1]
-  if (before === undefined || isSpace(before) || before === '$' || isDigit(text[index + 1]))
-    return false
-  let slashes = 0
-  while (text[index - 1 - slashes] === '\\') slashes += 1
-  return slashes % 2 === 0
+  return !parted(text[index - 1]) && !/\d/.test(text[index + 1] ?? '') && !isEscaped(text, index)
 }

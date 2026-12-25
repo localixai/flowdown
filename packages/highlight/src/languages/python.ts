@@ -42,7 +42,7 @@ const code = codeRules({
   },
   functions: 'def',
   classes: 'class',
-  first: [opener, { match: /(?<=^\s*)@[\w.]+/, scope: 'title function_' }],
+  first: [opener, { match: /(?=\S)(?<=^\s*)@[\w.]+/, scope: 'title function_' }],
 })
 
 /** A string, given `r`, `f` and its quote: escapes unless raw, `{…}` code when formatted. */

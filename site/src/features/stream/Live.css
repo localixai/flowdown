@@ -152,10 +152,8 @@
     display: none;
   }
   /* One view alone is a name, not a choice. */
-  .live:not([data-terminal]) .live-views button {
-    background: none;
-    color: var(--muted);
-    pointer-events: none;
+  .live:not([data-terminal]) .live-views {
+    display: none;
   }
 }
 

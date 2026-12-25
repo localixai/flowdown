@@ -25,7 +25,7 @@
 .flowdown ul.fd-steps {
   list-style: none;
   margin: 0.8rem 0;
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 /* Each row of a form says `list-style: none` itself, as its list does: a page that numbers and
    bullets its lists outside the layer these rules are in wins on the list, but a row's own value
@@ -35,10 +35,22 @@
   --fd-mark: 1.5rem;
   position: relative;
   margin: 0;
-  padding: 0 0 1rem 2.25rem;
+  padding: 0 0 1rem;
+  padding-inline-start: 2.25rem;
 }
 .flowdown .fd-steps > li:last-child {
   padding-bottom: 0;
+}
+/* A row's mark is held to both sides, and an `auto` margin past it keeps it at the start of the row
+   in either direction: a bundler writes `inset-inline-start` for older browsers as rules by
+   language, which know nothing of `dir` and outweigh the page's. */
+.flowdown .fd-steps > li::before,
+.flowdown .fd-sources > li::before,
+.flowdown .fd-verdict-list > li::before {
+  position: absolute;
+  inset: auto 0;
+  width: fit-content;
+  margin-inline-end: auto;
 }
 /* A numbered mark (a step's, a source's): a round badge on the row's first line. In `line-height`,
    `lh` is the parent's, so the mark takes the row's line whatever its own font size and the page's
@@ -46,8 +58,6 @@
    That line is taller than a small mark: the track is centred, or the number would sink. */
 .flowdown .fd-steps > li::before,
 .flowdown .fd-sources > li::before {
-  position: absolute;
-  left: 0;
   top: calc((1lh - var(--fd-mark)) / 2);
   display: grid;
   place-content: center;
@@ -75,9 +85,8 @@
 .flowdown .fd-steps > li:not(:last-child)::after {
   content: '';
   position: absolute;
-  left: calc(var(--fd-mark) / 2 - 1px);
-  top: calc((1lh + var(--fd-mark)) / 2);
-  bottom: calc((var(--fd-mark) - 1lh) / 2);
+  inset: calc((1lh + var(--fd-mark)) / 2) 0 calc((var(--fd-mark) - 1lh) / 2);
+  margin-inline: calc(var(--fd-mark) / 2 - 1px) auto;
   width: 2px;
   padding: 0.25rem 0;
   background: var(--fd-border) content-box;
@@ -256,11 +265,9 @@
   list-style: none;
   position: relative;
   margin: 0.2rem 0;
-  padding-left: 1.35rem;
+  padding-inline-start: 1.35rem;
 }
 .flowdown .fd-verdict-list > li::before {
-  position: absolute;
-  left: 0;
   font-weight: 700;
   color: var(--fd-verdict);
 }
@@ -314,6 +321,10 @@
     transform var(--fd-duration-slow) var(--fd-ease),
     border-color var(--fd-duration) ease;
 }
+/* Closed, the chevron points to where the text goes. */
+.flowdown details[dir='rtl'] > summary::before {
+  transform: translateX(0.1rem) rotate(135deg);
+}
 .flowdown details[open] > summary::before {
   transform: translateY(-0.1rem) rotate(45deg);
 }
@@ -351,11 +362,6 @@
 .flowdown details[open] > :not(summary) {
   animation: fd-unfold var(--fd-duration-slow) var(--fd-ease);
 }
-@media (prefers-reduced-motion: reduce) {
-  .flowdown details[open] > :not(summary) {
-    animation: none;
-  }
-}
 
 /* ─── References (`> [!SOURCES]` over a list of links) ───
    A numbered row per page: its title, the site quiet beside it, the author's note after. */
@@ -371,7 +377,7 @@
   --fd-mark: 1.25rem;
   position: relative;
   margin: 0.45rem 0;
-  padding-left: 1.85rem;
+  padding-inline-start: 1.85rem;
   counter-increment: fd-source;
 }
 /* The badge itself is the numbered mark the steps draw (above). */
@@ -390,7 +396,7 @@
   color: var(--fd-fg);
 }
 .flowdown .fd-source-host {
-  margin-left: 0.5rem;
+  margin-inline-start: 0.5rem;
   font-size: 0.85em;
   font-style: normal;
   font-weight: 400;
@@ -429,6 +435,7 @@
   color: var(--fd-fg-soft);
   cursor: default;
 }
+/* From the left, not the line's start: the guide lines above are a background drawn from there. */
 .flowdown .fd-tree-row[data-folder] {
   padding-left: calc(0.4rem + var(--fd-tree-depth, 0) * 1.1rem);
   color: var(--fd-fg);
@@ -477,25 +484,25 @@
    line, and has no quiet state. It stands in the margin, centred on the first line. */
 .flowdown ul.contains-task-list,
 .flowdown ol.contains-task-list {
-  padding-left: 0;
+  padding-inline-start: 0;
   list-style: none;
 }
 .flowdown li.task-list-item {
   list-style: none;
   position: relative;
-  padding-left: 1.6rem;
+  padding-inline-start: 1.6rem;
 }
 .flowdown li.task-list-item input[type='checkbox'] {
   /* Anchor to the first line without making loose paragraphs and nested lists flex columns. */
   position: absolute;
-  left: 0;
-  top: calc((1lh - 1rem) / 2);
+  inset: calc((1lh - 1rem) / 2) 0 auto;
   /* The row's font, so `lh` above is the row's line and not a form control's. */
   font: inherit;
   box-sizing: border-box;
   width: 1rem;
   height: 1rem;
   margin: 0;
+  margin-inline-end: auto;
   appearance: none;
   border: 1.5px solid var(--fd-border-strong);
   border-radius: 0.3rem;

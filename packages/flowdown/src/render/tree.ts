@@ -44,7 +44,55 @@ export interface KeptNode<E> {
 /** The prefix on every id content makes, so it cannot stand in for one of the page's own. */
 export const ID_PREFIX = 'user-content-'
 
-const URL_PROPS = ['href', 'src', 'cite', 'longDesc'] as const
+const URL_PROPS = ['href', 'src', 'cite', 'longdesc'] as const
+
+/** An image candidate of a `srcset`: an address a comma ends, or one and its descriptor. */
+const CANDIDATE = /([^\s,]\S*),(?!\S)|([^\s,]\S*)([^,]*)/g
+
+/**
+ * A `srcset` with each address as `check` gives it, written anew so that a browser reads the very
+ * addresses that were checked; undefined when one is refused or the list is not a plain one.
+ */
+const checkedSrcSet = (
+  list: string,
+  check: (url: string) => string | undefined,
+): string | undefined => {
+  const out: string[] = []
+  for (const [, alone, address, after = ''] of list.matchAll(CANDIDATE)) {
+    const url = alone ?? address!
+    const size = after.trim()
+    const checked = url.endsWith(',') || !/^(?:[\d.]+[wx])?$/.test(size) ? '' : check(url)
+    if (!checked) return undefined
+    out.push(size ? `${checked} ${size}` : checked)
+  }
+  return out.join(', ') || undefined
+}
+
+/** The first letter of a node's text, code aside: what a reader takes its direction from. */
+const firstLetter = (node: Node): string | undefined => {
+  if (node.type === 'text') return /\p{L}/u.exec(node.value ?? '')?.[0]
+  for (const child of node.children ?? []) {
+    const letter = firstLetter(child)
+    if (letter !== undefined) return letter
+  }
+  return undefined
+}
+
+/** The scripts written from right to left: Hebrew, Arabic, Syriac, Thaana, N'Ko and their kin. */
+const RIGHT_TO_LEFT =
+  /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u
+
+/**
+ * `dir` for what reads from right to left and has a side: a list's markers, a quote's rule, a table's
+ * first column. The style sheet turns the text itself, each paragraph by its own first letter; what
+ * reads from left to right is written with nothing.
+ */
+const direction = (node: Node): Props | null =>
+  RIGHT_TO_LEFT.test(firstLetter(node) ?? '') ? { dir: 'rtl' } : null
+
+/** The same for a table not read yet, by its source: a long one is drawn a piece of rows at a time. */
+export const tableDirection = (head: string): Props | null =>
+  direction({ type: 'text', value: head.replace(/`[^`]*`/g, '') })
 
 /** `dataCalloutTitle` as the attribute React writes: `data-callout-title`. */
 const attribute = (name: string): string =>
@@ -100,6 +148,12 @@ export const createRenderer =
           const url = allowed(merged[key] as string, key, node)
           if (url === undefined) delete merged[key]
           else merged[key] = url
+        }
+        // The addresses of a `<source>` are an image's too: a browser loads one of them.
+        if (typeof merged.srcSet === 'string') {
+          const list = checkedSrcSet(merged.srcSet, (url) => allowed(url, 'src', node))
+          if (list === undefined) delete merged.srcSet
+          else merged.srcSet = list
         }
         // An element given its HTML has no children of its own.
         if (merged.innerHTML !== undefined) children = []
@@ -236,7 +290,7 @@ export const createRenderer =
           text('Footnotes'),
         ]),
         NEWLINE,
-        h(pageTag('ol'), null, items),
+        h(pageTag('ol'), direction(node), items),
         NEWLINE,
       ])
     }
@@ -308,7 +362,7 @@ export const createRenderer =
           out.push(element(node, 'hr', null, []))
           return
         case 'blockquote':
-          out.push(element(node, 'blockquote', null, blocks(node.children, true)))
+          out.push(element(node, 'blockquote', direction(node), blocks(node.children, true)))
           return
         case 'code': {
           const language = node.lang
@@ -341,7 +395,7 @@ export const createRenderer =
             if (child.spread === true) loose = true
             if (typeof child.checked === 'boolean') tasks = true
           }
-          const props: Props = {}
+          const props: Props = { ...direction(node) }
           if (node.ordered && typeof node.start === 'number' && node.start !== 1)
             props.start = node.start
           if (tasks) props.className = 'contains-task-list'
@@ -394,7 +448,7 @@ export const createRenderer =
                 rows.slice(1).map((from) => row(from, false)),
               ),
             )
-          out.push(element(node, 'table', null, parts))
+          out.push(element(node, 'table', direction(node), parts))
           return
         }
         case 'footnoteReference': {

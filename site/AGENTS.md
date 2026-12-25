@@ -33,8 +33,10 @@ llx-sitekit and is now this repository's own: there is no template to merge from
   nothing moving under `prefers-reduced-motion`, no sideways scroll at 390 px.
 - No file over 300 lines. Comments say why. English only.
 - **Docs follow the standard.** A page of `../docs/` is a file named in lower-case words joined
-  by hyphens, one `#` title, a paragraph after it (its description), sections `##` then `###`
-  with no level skipped, and its name once in `content/docs/nav.ts`. Link to another page by its file
+  by hyphens, one `#` title, a paragraph after it, sections `##` then `###` with no level
+  skipped, and its name once in `content/docs/nav.ts`. Its description, what a search result and
+  the docs' cards show, is the front matter's `description`: whole sentences, 160 characters at
+  most; with none, the opening paragraph cut to that. Link to another page by its file
   (`streaming.md#repair`). The build refuses anything else and makes the menu, the index, the
   search, the sitemap and `llms.txt` from it: never write one by hand.
 
@@ -49,7 +51,7 @@ llx-sitekit and is now this repository's own: there is no template to merge from
 | Add a section to the landing | A field of `LandingContent`, a widget in `src/widgets/`, a line in `LandingPage.tsx`, a specimen on the kit page. |
 | Count visits | `analytics` in `content/site.ts`, off until it is set; `README.md`, "Usage statistics". Google's tag is named only in `src/shared/analytics/google-tag.ts`. |
 | Redraw the link preview | Edit `public/og-card.html`, render it at 1200×630 to `public/og.png`. |
-| Publish | A push to main that changes the site, `docs/` or the library publishes it (`.github/workflows/site.yml`, Cloudflare Pages project `flowdown`); `bun run deploy` publishes by hand. |
+| Publish | A push to main that changes the site, `docs/` or a package publishes it (`.github/workflows/site.yml`, Cloudflare Pages project `flowdown`); `bun run deploy` publishes by hand. |
 
 ## Before you say it is done
 

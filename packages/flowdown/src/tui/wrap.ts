@@ -5,7 +5,7 @@
  * wider than `width` while the prefix leaves a column to write in.
  */
 import { sgr, type Line, type Span, type Style } from './style'
-import { charWidth, width } from './width'
+import { charWidth, glyphs, width } from './width'
 
 /**
  * A space a row is not broken at while a row holds what it joins: the spaces of code. Drawn as a
@@ -136,11 +136,11 @@ function runs(list: Word[]): number[] {
   return out
 }
 
-/** Where `word` is cut to fit `columns`: its length when it fits. Always past its first character. */
+/** Where `word` is cut to fit `columns`: its length when it fits. Always past its first glyph. */
 function split(word: string, columns: number): number {
   let used = 0
   let at = 0
-  for (const char of word) {
+  for (const char of glyphs(word)) {
     const own = charWidth(char)
     if (used + own > columns && at > 0) return at
     used += own
@@ -322,7 +322,7 @@ export function fit(line: Line, columns: number): Line[] {
   let used = 0
   for (const span of line) {
     let text = ''
-    for (const char of span.text) {
+    for (const char of glyphs(span.text)) {
       const own = charWidth(char)
       if (used + own > room && used > 0) {
         rows.at(-1)!.push({ text, style: span.style })

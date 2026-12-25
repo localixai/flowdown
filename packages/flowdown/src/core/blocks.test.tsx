@@ -19,7 +19,9 @@ const sameIds = (markup: string) => markup.replace(/_R_[0-9a-z]+_/g, '_R_')
 
 /** The document as ONE parse draws it: the reference a block-by-block render must match. */
 function whole(markdown: string, { streaming = false, withMath = false, headingIds = false } = {}) {
-  const healed = streaming ? closePartialMarkdown(markdown) : markdown
+  const healed = streaming
+    ? closePartialMarkdown(markdown, { math: withMath, components: false })
+    : markdown
   const source = withMath ? escapeLiteralDollars(healed) : healed
   return sameIds(
     renderToStaticMarkup(
@@ -179,6 +181,27 @@ const CODE_AND_MARKUP: Record<string, string> = {
     'a $$ b\n> [!TABS]\n\n## Next\na $$ b\n```',
   // A closing tag with nothing open to close is dropped: it does not close the one opened after it.
   'a stray closing tag, then the tag opened again': '<div>text</div>\n</div>\n<div>\n\n## Next',
+  // The long sweep's two (`FUZZ=60000`): a fence's marker in a comment is no fence, and a closing
+  // tag in a paragraph closes the element a block above it opened.
+  'a fence marker in a comment, then an HTML block': '<!-- note\n````\n-->\n\n<pre>\n\n\tTabbed',
+  'a closing tag at the end of a paragraph':
+    '</div>\n<pre>\n<div>text</div>\n\n| - | - |\n</pre>\n\n$$ x $$\n*caption*',
+  'closing tags in a heading, a quote and a cell':
+    '<div>\n\n# T </div>\n\n<b>\n\n> - end</b> of\n\n<div>\n\n| a </div> |\n| - |\n\nAfter.',
+  // A closing tag that is text closes nothing: the element holds what follows, to its own end.
+  'a closing tag in a code span':
+    '<details>\n\nClose it with `</details>`.\n\nMore\n\n</details>\n\nEnd',
+  'a closing tag in a fence of a list item, then of a quote':
+    '<div>\n\n- a\n\n  ```\n  </div>\n  ```\n\n> ~~~\n> </div>\n\n# Next\n\n</div>\n\nEnd',
+  'a closing tag after a backslash, then in a comment':
+    '<div>\n\n\\</div>\n\n# Next\n\n<!--\n</div>\n-->\n\nMore\n\n</div>\n\nEnd',
+  // A comment or a `<pre>` on a line of an HTML block is its text: the blank line ends them both.
+  'a pre opened inside an HTML block, then a fence':
+    '</div>\n<pre>\n\n> ```\n\nText.\n\n```\n</pre>\n\nMore\n\n> quote',
+  'a line that may be an item in an HTML block, then another HTML block':
+    '</div>\nText.\n- a\n\n  </div>\n> quote\n  ```\n</div>\n\n> quote',
+  // The line break an opening `<pre>` drops is the one right after it, not one after its end.
+  'an empty pre, then a stray closing tag': 'More\n\n<pre>\n</pre>\n\n</div>\n- item',
   // A fence still being written is drawn by a path of its own: it names its file as a finished one.
   'a titled fence still being written':
     'Intro.\n\n```ts title="src/a.ts"\nconst a = 1\nconst b = 2',

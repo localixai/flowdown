@@ -37,7 +37,7 @@ const code = codeRules({
     },
     { match: /"/, scope: 'string', push: 'double' },
     { match: /'(?:[^'\\\n]|\\.)*'?/, scope: 'string' },
-    { match: /(?<=\bdef\s+(?:self\.)?)[A-Za-z_]\w*[?!=]?/, scope: 'title function_' },
+    { match: /(?=\S)(?<=\bdef\s+(?:self\.)?)[A-Za-z_]\w*[?!=]?/, scope: 'title function_' },
     {
       match: /(?<![:\w]):(?:[A-Za-z_]\w*[?!=]?|"[^"\n]*")|[A-Za-z_]\w*[?!]?:(?!:)/,
       scope: 'symbol',
@@ -45,7 +45,7 @@ const code = codeRules({
     { match: /@@?[A-Za-z_]\w*|\$[A-Za-z_]\w*/, scope: 'variable' },
     {
       match:
-        /(?<=(?:^|[(,=~!&|{;]|\b(?:if|unless|when|and|or|not|return))\s*)\/(?![\s/])(?:[^/\\\n]|\\.)*\/[imxo]*/,
+        /(?=\S)(?<=(?:^|[(,=~!&|{;]|\b(?:if|unless|when|and|or|not|return))\s*)\/(?![\s/])(?:[^/\\\n]|\\.)*\/[imxo]*/,
       scope: 'regexp',
     },
   ],

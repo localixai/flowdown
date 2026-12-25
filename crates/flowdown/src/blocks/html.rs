@@ -8,77 +8,18 @@ use crate::tree::at;
 use crate::widgets::tags::logic_line;
 
 /// The elements a line may open a block of HTML with, whatever follows them.
-const BLOCKS: &[&str] = &[
-    "address",
-    "article",
-    "aside",
-    "base",
-    "basefont",
-    "blockquote",
-    "body",
-    "caption",
-    "center",
-    "col",
-    "colgroup",
-    "dd",
-    "details",
-    "dialog",
-    "dir",
-    "div",
-    "dl",
-    "dt",
-    "fieldset",
-    "figcaption",
-    "figure",
-    "footer",
-    "form",
-    "frame",
-    "frameset",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "head",
-    "header",
-    "hr",
-    "html",
-    "iframe",
-    "legend",
-    "li",
-    "link",
-    "main",
-    "menu",
-    "menuitem",
-    "nav",
-    "noframes",
-    "ol",
-    "optgroup",
-    "option",
-    "p",
-    "param",
-    "search",
-    "section",
-    "summary",
-    "table",
-    "tbody",
-    "td",
-    "tfoot",
-    "th",
-    "thead",
-    "title",
-    "tr",
-    "track",
-    "ul",
-];
+const BLOCKS: &str = "address article aside base basefont blockquote body caption center col \
+    colgroup dd details dialog dir div dl dt fieldset figcaption figure footer \
+    form frame frameset h1 h2 h3 h4 h5 h6 head header hr html iframe legend li \
+    link main menu menuitem nav noframes ol optgroup option p param search \
+    section summary table tbody td tfoot th thead title tr track ul";
 
 /// The elements whose text is kept as written up to their closing tag.
-const VERBATIM: &[&str] = &["script", "pre", "textarea", "style"];
+const VERBATIM: &str = "script pre textarea style";
 
-fn named(name: &[u8], names: &[&str]) -> bool {
+fn named(name: &[u8], names: &str) -> bool {
     names
-        .iter()
+        .split(' ')
         .any(|known| known.as_bytes().eq_ignore_ascii_case(name))
 }
 
@@ -136,12 +77,12 @@ fn closes_verbatim(line: &[u8]) -> bool {
     let mut from = 0;
     while let Some(start) = find(line, from, b'<') {
         let rest = &line[start + 1..];
-        let named = |name: &&str| {
+        let named = |name: &str| {
             rest.get(1..=name.len())
                 .is_some_and(|tag| tag.eq_ignore_ascii_case(name.as_bytes()))
                 && rest.get(name.len() + 1) == Some(&b'>')
         };
-        if rest.first() == Some(&b'/') && VERBATIM.iter().any(named) {
+        if rest.first() == Some(&b'/') && VERBATIM.split(' ').any(named) {
             return true;
         }
         from = start + 1;

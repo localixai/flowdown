@@ -18,6 +18,8 @@ let doc = flowdown::parse_widgets(text, &catalog.widgets());
 
 let mut reply = Reply::new();
 let here = Locals::default();
+// Each time the reply is drawn: its expressions have a budget for a frame.
+reply.begin();
 for block in doc.blocks() {
     // A host walks the tree as it draws it, and declares what it meets.
     reply.declare(block, &here);
@@ -38,7 +40,8 @@ assert!(catalog.prompt().contains("# Components"));
 - `Catalog::new(sections)`: the tags `flowdown::parse_widgets` reads (`widgets()`) and the system
   prompt that teaches exactly those (`prompt()`), for a choice of `Section`s (`colors`, `layout`,
   `figures`, `input`, `forms`, `state`, `logic`, `actions`, `practice`).
-- `Reply`: one reply's state. `declare` a `<state>` or `<let>` as the walk meets it; `attribute`,
+- `Reply`: one reply's state. `begin` starts a frame, each time the reply is drawn: what its
+  expressions may do in one is bounded. `declare` a `<state>` or `<let>` as the walk meets it; `attribute`,
   `show` and `value` compute what is written; `logic` says what a `{#each}` or `{#if}` draws;
   `action` reads an `onpress`, `press` applies it and returns the `Effect`s for the host (`Send`,
   the reader's message to the model, and `App`, an action of the host's own); `get` and `set` for

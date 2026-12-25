@@ -22,6 +22,10 @@ export const PALETTE = [
   '#12a594',
   '#8d8d86',
 ]
+/** Each slice colour's name: its class without `fd-diagram-`. */
+export const SLICE_NAMES: ReadonlyMap<string, string> = new Map(
+  PALETTE.map((value, at) => [value, `c${at}`]),
+)
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
 const escape = (text: string): string => text.replace(/[&<>"]/g, (char) => ESCAPES[char]!)

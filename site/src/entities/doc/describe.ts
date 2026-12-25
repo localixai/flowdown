@@ -1,11 +1,21 @@
 // A page's description, for its meta tag, the docs' cards and llms.txt.
 
+/** The longest description a search result shows whole, about. */
+export const MOST = 160;
+
+/** A file's text without its front matter, and the front matter's `description` ('' with none):
+ *  its lines joined, still markdown. */
+export function frontMatter(file: string): { description: string; text: string } {
+  const front = /^---\n([\s\S]*?)\n---\n+/.exec(file);
+  const field = /^description:(?: *>-)?(.*(?:\n[ \t]+.*)*)/m.exec(front?.[1] ?? '')?.[1] ?? '';
+  return { description: field.replace(/\s+/g, ' ').trim(), text: file.slice(front?.[0].length ?? 0) };
+}
+
 /**
- * A page's description from its first paragraph, short enough that a search result shows it whole
- * (about 160 characters): the whole sentences that fit, or, when the first alone is longer, its
+ * A page's description from its first paragraph, no longer than `most`: the whole sentences that fit, or, when the first alone is longer, its
  * words up to the limit and an ellipsis.
  */
-export function cut(text: string, most = 160): string {
+export function cut(text: string, most = MOST): string {
   if (text.length <= most) return text;
   let end = -1;
   for (const m of text.matchAll(/[.!?](?=\s)/g)) {

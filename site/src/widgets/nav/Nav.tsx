@@ -34,7 +34,7 @@ export function Nav({ at = 'home', tools }: { at?: 'home' | 'docs' | 'elsewhere'
               </a>
             </div>
           )}
-          <nav className="nav-links" aria-label="Site">
+          <nav className={tools ? 'nav-links nav-tooled' : 'nav-links'} aria-label="Site">
             {tools}
             {!brand && at !== 'home' && (
               <a className="label" href={onSite('/')}>

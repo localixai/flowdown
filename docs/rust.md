@@ -1,9 +1,8 @@
 ---
 title: The Rust crate
-description:
-  The same dialect read into a tree by a Rust crate with no dependency — how to take it, what the
-  tree holds, the prompt it teaches, Generative Markdown in Rust, and how it is held to the npm
-  package.
+description: >-
+  The same dialect read into a tree by a Rust crate with no dependency: how to take it, what the
+  tree holds, the prompt, and Generative Markdown in Rust.
 ---
 
 # The Rust crate
@@ -19,9 +18,9 @@ The crate is taken from this repository by its tag; it is not on crates.io yet.
 
 ```toml
 [dependencies]
-flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.1" }
+flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.4.0" }
 # Generative Markdown's state, expressions and actions, when a reply's components are worked:
-flowdown-widgets = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.1" }
+flowdown-widgets = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.4.0" }
 ```
 
 It builds on Rust 1.89 and later, and for `wasm32-unknown-unknown`. Its versions are its own,
@@ -76,6 +75,10 @@ let doc = parse_widgets("<card>\n<slider bind=\"pods\" min=1 max=40 />\n</card>\
 let card = doc.blocks().next().unwrap();
 assert_eq!((card.kind(), card.name()), (Kind::Component, "card"));
 ```
+
+A component of the host's own ends at its closing tag or at its `/>`. The npm package's `empty: true`,
+which ends a component that holds nothing with its tag however it is written, is here for
+flowdown's own primitives alone: a host's tag a model leaves open takes what follows it.
 
 The tree says what was written; the crate `flowdown-widgets`, beside this one in the repository
 and released with it, says what it comes to. Its `Reply` holds a reply's `<state>` and `<let>`

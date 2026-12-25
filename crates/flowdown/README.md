@@ -63,7 +63,7 @@ later, and for `wasm32-unknown-unknown`.
 
 ```toml
 [dependencies]
-flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.3.1" }
+flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.4.0" }
 ```
 
 Its versions are its own, apart from the npm package's: [CHANGELOG.md](CHANGELOG.md).
@@ -183,8 +183,8 @@ shows.
   document's last block (`Kind::Footnotes`, each a `Kind::Footnote` holding the definition's
   blocks); a definition leaves the flow where it was written, one never referred to the tree, and
   a `[^label]` that names none stays text.
-- **Formulas**, in a reply: `$x$` and `$$x$$` in a line (`Kind::Math`), a `$$` fence or a
-  `math` one (`Kind::MathBlock`), `text` the LaTeX. A single `$` follows pandoc's rule, and a
+- **Formulas**, in a reply: `$x$`, `$$x$$` and `\(x\)` in a line (`Kind::Math`), a `$$` fence, a
+  `math` one or `\[ … \]` (`Kind::MathBlock`), `text` the LaTeX. A single `$` follows pandoc's rule, and a
   dollar sign by its look is none: `$5`, `$1.5M`, `$HOME/bin` and `$PATH` are text.
 - **Not read**: definition lists, GitHub's filter of raw HTML tags. Raw HTML is kept as text for
   the renderer to show or drop; nothing here writes HTML.

@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use crate::expr::Expr;
-use crate::number::{js, parse_js};
+use crate::number::parse_js;
 use crate::show::written;
 
 /// A value of an expression.
@@ -88,12 +88,14 @@ fn array_index(key: &str) -> Option<u32> {
     key.parse::<u32>().ok().filter(|n| *n < u32::MAX)
 }
 
-/// A function: its parameters, its body, and the names it was written among.
+/// A function: its parameters, its body, the names it was written among.
 #[derive(Debug)]
 pub struct Function {
-    pub(crate) params: Vec<String>,
+    pub(crate) params: Arc<Vec<String>>,
     pub(crate) body: Arc<Expr>,
     pub(crate) captured: Vec<(String, Value)>,
+    /// How many values deep it nests: one past the deepest of those names.
+    pub(crate) depth: usize,
 }
 
 /// What a press does, as an action expression computed it.
@@ -156,33 +158,37 @@ impl Value {
         }
     }
 
-    /// `Number(value)`, as JavaScript reads it: NaN for what is not a number.
+    /// `Number(value)`, as JavaScript reads it: NaN for what is not a number. A list is read as the
+    /// text of its items joined by commas: never a number when it holds two, and what the item reads
+    /// as when it holds one. So it is never joined, however much it holds.
     #[must_use]
     pub fn number(&self) -> f64 {
-        match self {
-            Self::Null | Self::Bool(false) => 0.0,
-            Self::Bool(true) => 1.0,
+        let listed = matches!(self, Self::List(_));
+        match self.sole() {
+            Self::Null => 0.0,
+            Self::List(items) if items.is_empty() => 0.0,
+            // In a list `true` is read as its word, and -0 is written `0`.
+            Self::Bool(b) if !listed => f64::from(u8::from(*b)),
+            Self::Number(n) if listed => n + 0.0,
             Self::Number(n) => *n,
             Self::Text(t) => parse_js(t),
-            Self::List(_) => parse_js(&self.joined()),
-            Self::Record(_) | Self::Function(_) | Self::Action(_) => f64::NAN,
+            Self::Bool(_)
+            | Self::List(_)
+            | Self::Record(_)
+            | Self::Function(_)
+            | Self::Action(_) => f64::NAN,
         }
     }
 
-    /// A list as JavaScript's `toString` writes it, to read it as a number: its items joined by
-    /// commas, `null` as nothing.
-    fn joined(&self) -> String {
-        match self {
-            Self::Null => String::new(),
-            Self::Bool(b) => b.to_string(),
-            Self::Number(n) => js(*n),
-            Self::Text(t) => t.clone(),
-            Self::List(items) => {
-                let parts: Vec<String> = items.iter().map(Self::joined).collect();
-                parts.join(",")
-            }
-            Self::Record(_) | Self::Function(_) | Self::Action(_) => "[object Object]".into(),
+    /// The value a list of one holds, however deep; any other value itself.
+    pub(crate) fn sole(&self) -> &Self {
+        let mut one = self;
+        while let Self::List(items) = one
+            && let [item] = items.as_slice()
+        {
+            one = item;
         }
+        one
     }
 
     /// The value as `JSON.stringify` writes it: what `send` hands the host as data.

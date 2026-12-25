@@ -14,7 +14,7 @@
  * in both, and `state()` restores one as the reader left it.
  */
 import type { ComponentDrawer } from '../tui/render'
-import type { Value } from '../widgets/expr/evaluate'
+import type { Value } from '../widgets/expr/value'
 import type { Line } from '../tui/style'
 import { drawer, type OwnDrawer } from './draw'
 import { nearest, placesOf, type Place } from './places'

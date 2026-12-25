@@ -44,12 +44,20 @@ const BEFORE: Record<string, number> = {
  * What each may grow by: reading components and healing their tags costs every entry a little.
  * The terminal 0.3 KB more (owner, 2026-12-04): a long component streamed in pieces keeps each
  * finished row's fitting and merging, which a smaller entry would have given up.
+ * The entries that heal a reply as it is written up to 2.4 KB more (owner, 2026-12-24): what is not
+ * closed yet no longer hides the text after it, a bold price or a table's rows among them.
  */
 const GROWTH: Record<string, number> = {
   './prompt': 1,
   './styles.css': 0.3,
   './quiz.css': 0,
-  './tui': 2.8,
+  '.': 4.5,
+  './static': 4.1,
+  './dom': 4,
+  './element': 4.2,
+  './tui': 5.2,
+  './document': 3.9,
+  './stream': 3.6,
 }
 
 describe('size', () => {

@@ -118,6 +118,7 @@ fn every_expression_comes_to_what_the_package_computes() {
         let Some(Json::Str(source)) = case.get("source") else {
             panic!("a source")
         };
+        reply.begin();
         let got = reply.value(source, &Locals::default());
         let right = match (
             &got,

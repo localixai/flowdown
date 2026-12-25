@@ -6,7 +6,8 @@
  */
 import { Children, Fragment, isValidElement, type ReactNode } from 'react'
 import { isColor } from '../widgets/catalog'
-import { show, type Value } from '../widgets/expr/evaluate'
+import { show } from '../widgets/expr/evaluate'
+import type { Value } from '../widgets/expr/value'
 import { logicOf } from '../widgets/runtime'
 import {
   LocalScope,

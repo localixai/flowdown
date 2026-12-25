@@ -130,7 +130,8 @@ one of them, and it does not move when flowdown is measured again.
 
 A row is kept only if it would come out the same measured today: the same version of that
 renderer, the same reply (by its hash), the same machine, the same Bun and the same time budget.
-If any of those differs the row is measured, so nothing has to be remembered. `latest.md` names
+If any of those differs the row is measured, so nothing has to be remembered. A reply the reference
+holds from no renderer (`react-10k`, `react-40k`) is streamed through flowdown alone. `latest.md` names
 the renderers kept.
 
 `bun run browser` does the same from its own last record, `results/browser.json`.

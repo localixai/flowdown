@@ -127,12 +127,12 @@ export function codeRules(o: CLike): Rule[] {
   rules.push(NUMBER)
   if (o.functions)
     rules.push({
-      match: new RegExp(`(?<=\\b(?:${o.functions.split(' ').join('|')})\\s+)${ident}`),
+      match: new RegExp(`(?=\\S)(?<=\\b(?:${o.functions.split(' ').join('|')})\\s+)${ident}`),
       scope: 'title function_',
     })
   if (o.classes)
     rules.push({
-      match: new RegExp(`(?<=\\b(?:${o.classes.split(' ').join('|')})\\s+)${ident}`),
+      match: new RegExp(`(?=\\S)(?<=\\b(?:${o.classes.split(' ').join('|')})\\s+)${ident}`),
       scope: 'title class_',
     })
   rules.push(...(o.last ?? []))

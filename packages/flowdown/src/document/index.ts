@@ -23,9 +23,9 @@ import {
 } from '../core/block-facts'
 import { createBlockSplitter, normalizeLineEndings, type MarkdownBlock } from '../core/blocks'
 import { continues, type Grown } from '../core/continues'
-import { createFenceScanner } from '../core/fence-scan'
+import { closingLine, createFenceScanner } from '../core/fence-scan'
 import { healProse } from '../core/heal'
-import { keepGrown } from './grown'
+import { dropGrown, keepGrown } from './grown'
 import { createReferences } from './references'
 
 export { splitBlocks, isFenceBlock, type MarkdownBlock, type SplitOptions } from '../core/blocks'
@@ -45,6 +45,11 @@ export interface UpdateOptions {
   streaming?: boolean
   /** The renderer typesets `$…$`: a literal dollar (`$5`) is escaped so it is not read as one. */
   math?: boolean
+  /**
+   * The renderer reads components and their values (`<slider …>`, `{total}`): while one is written
+   * it is held back. On by default.
+   */
+  components?: boolean
   /** Work out an id for every heading, numbered across the document (`setup`, `setup-1`). */
   headingIds?: boolean
 }
@@ -105,6 +110,7 @@ export function createDocument({ refs = false }: DocumentOptions = {}): Markdown
     text: string
     streaming: boolean
     math: boolean
+    components: boolean
     headingIds: boolean
     state: DocumentState
   } | null = null
@@ -114,7 +120,7 @@ export function createDocument({ refs = false }: DocumentOptions = {}): Markdown
   let split = { text: '', kept: 0 }
 
   return {
-    update(input, { streaming = false, math = false, headingIds = false } = {}) {
+    update(input, { streaming = false, math = false, components = true, headingIds = false } = {}) {
       // `\r\n` from a Windows file or a server that sends it reads as `\n` everywhere below.
       const text = normalizeLineEndings(input)
       if (
@@ -122,6 +128,7 @@ export function createDocument({ refs = false }: DocumentOptions = {}): Markdown
         last.text === text &&
         last.streaming === streaming &&
         last.math === math &&
+        last.components === components &&
         last.headingIds === headingIds
       )
         return last.state
@@ -134,8 +141,9 @@ export function createDocument({ refs = false }: DocumentOptions = {}): Markdown
       // Inside a fence left open, the reply is read as it is and the line that closes the fence
       // goes to the last block beside its text: joined here, every token would copy the reply.
       const fence = streaming ? openFence(text, grown) : null
-      const closer = fence ? `${text.endsWith('\n') ? '' : '\n'}${fence.indent}${fence.marker}` : ''
-      const healing = streaming && !fence ? healProse(text) : { text, kept: text.length }
+      const closer = fence ? closingLine(text, fence) : ''
+      const healing =
+        streaming && !fence ? healProse(text, { math, components }) : { text, kept: text.length }
       const healed = healing.text
       // What was checked is of the text: it holds for what is split up to where either the text
       // or the last one was healed.
@@ -158,6 +166,7 @@ export function createDocument({ refs = false }: DocumentOptions = {}): Markdown
       const own = tail !== undefined && tail.source === cut.at(-1)?.source
       if (own && whole && end !== null && end.offset === tail.offset && whole.same > tail.offset)
         keepGrown(tail, { previous: end.source, same: whole.same - tail.offset })
+      if (end !== null && end !== tail) dropGrown(end)
       end = own ? tail : null
       const state: DocumentState = {
         blocks,
@@ -165,7 +174,7 @@ export function createDocument({ refs = false }: DocumentOptions = {}): Markdown
         growing: fence !== null,
         headingIds: headingIds ? headingIdsOfBlocks(blocks) : null,
       }
-      last = { text, streaming, math, headingIds, state }
+      last = { text, streaming, math, components, headingIds, state }
       return state
     },
   }

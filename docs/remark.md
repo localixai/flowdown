@@ -1,8 +1,8 @@
 ---
 title: Extensions and remark
-description:
-  Your own syntax in <Markdown>, and the dialect as a remark plugin without React — render HTML on
-  a server, use another renderer, or cut a document into blocks yourself.
+description: >-
+  Your own syntax in `<Markdown>`, and the dialect as a remark plugin without React: HTML on a
+  server, another renderer, or a document cut into blocks.
 ---
 
 # Extensions and remark
@@ -259,8 +259,9 @@ in one block finds a definition in another only through one parse of the whole. 
 `createDocument({ refs: true })` of `@localix-ai/flowdown/document` does, and hands each block the
 `refs` to parse it with.
 
-In `<Markdown>` every task-list checkbox carries `data-task-key`, where its `[ ]` starts in the
-document: a stable key for storing a tick or rewriting the text it came from.
+In `<Markdown>` every task-list checkbox carries `data-task-key`, where its list item starts in the
+document: a stable key for storing a tick. To rewrite the text it came from, replace the first
+`[ ]` or `[x]` after that offset; the offset itself is the item's list marker.
 
 ## More helpers
 
@@ -273,7 +274,7 @@ document: a stable key for storing a tick or rewriting the text it came from.
 | `markdownProseWithoutCode(markdown)`       | The text with code blanked out, same length, code read as the parser reads it.   |
 | `parseFileTree(source)`                    | The rows of a ` ```tree ` fence body, as `TreeRow` objects.                      |
 | `parseCalloutMarker`, `parseContainerMarker` | Read a `[!WARNING]` or `[!STEPS]` marker at the start of a quote.              |
-| `CALLOUT_KINDS`, `CONTAINER_KINDS`         | The marker kinds: `note`…`caution`, and `steps`, `tabs`, `stats`, `pros`, `cons`. |
+| `CALLOUT_KINDS`, `CONTAINER_KINDS`         | The marker kinds: `note`…`caution`, and `steps`, `tabs`, `stats`, `pros`, `cons`, `details`, `sources`. |
 
 `@localix-ai/flowdown/stream` holds the streaming helpers, also without React: see
 [Streaming](streaming.md#without-react).

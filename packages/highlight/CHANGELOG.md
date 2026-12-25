@@ -1,5 +1,14 @@
 # @localix-ai/highlight
 
+## 0.1.1
+
+- The package ships without source maps: 0.17 → 0.07 MB unpacked.
+- **A line past 5,000 characters is not coloured**: it comes back escaped, and the lines after it are
+  coloured from the state it began in. A run of brackets in one line can take time that grows with
+  the square of its length.
+- **A run of spaces or tabs is read once** in every language, where a rule looked back over it from
+  each space: 6 s for 40,000 spaces in TypeScript, again on every token.
+
 ## 0.1.0
 
 The first release: syntax highlighting for code that streams, made for what agents write.

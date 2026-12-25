@@ -104,7 +104,7 @@ export const csharp: Grammar = cLike({
     { match: /\$?@"|@\$"/, scope: 'string', push: 'verbatim' },
     { match: /\$"/, scope: 'string', push: 'interpolated' },
     // An attribute's name, `[ApiController]`, `[HttpGet("{id}")]`: a type, as it is one.
-    { match: /(?<=^\s*\[)[A-Za-z_][\w.]*(?=[\](])/, scope: 'type' },
+    { match: /(?=\S)(?<=^\s*\[)[A-Za-z_][\w.]*(?=[\](])/, scope: 'type' },
   ],
   states: {
     directive,
@@ -225,7 +225,7 @@ export const go: Grammar = cLike({
   // A raw string, between backticks, goes on across lines; a rune is a character in quotes.
   first: [
     { match: /`/, scope: 'string', push: 'raw' },
-    { match: /(?<=\bfunc\s*\([^)]*\)\s*)[A-Za-z_]\w*/, scope: 'title function_' },
+    { match: /(?=\S)(?<=\bfunc\s*\([^)]*\)\s*)[A-Za-z_]\w*/, scope: 'title function_' },
   ],
   states: { raw: { rules: [{ match: /`/, scope: 'string', pop: true }], fill: 'string' } },
 })

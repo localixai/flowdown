@@ -119,6 +119,74 @@ export const CODE_TAG_LINES = [
   '1.',
 ]
 
+/** The same with formulas in LaTeX's brackets, their lines ones that start blocks elsewhere. */
+export const BRACKET_LINES = [
+  // A `$$` left open is no formula to the page that asks whether to load math, and is to a parse
+  // that has it: a case of its own.
+  ...LINES.filter((line) => !line.includes('$')),
+  '\\[',
+  '\\[',
+  '\\]',
+  '\\]',
+  '\\[ a = b \\]',
+  '\\[ a = b',
+  '= c \\]',
+  '  \\[',
+  '  \\]',
+  '> \\[',
+  '> \\]',
+  '- \\[ x^2 \\]',
+  'so \\(x\\) and \\(a_1',
+  'b\\) c',
+  'x \\\\[2pt]',
+]
+
+/**
+ * Tags whose end stands inside another block: a paragraph, a heading, a quote, a list item, a
+ * table's cell. Few lines, so that an opening tag and its end often meet in one document.
+ */
+export const END_TAG_LINES = [
+  'Text.',
+  'More',
+  '<div>',
+  '</div>',
+  '<pre>',
+  '</pre>',
+  '<b>',
+  '</b>',
+  'end</b> of',
+  '<details>',
+  '</details>',
+  '> quote',
+  '> </pre>',
+  '- item',
+  '  </pre>',
+  '# T </div>',
+  '<p>',
+  'x</p>',
+  '| a |',
+  '| - |',
+  '| </b> |',
+]
+
+/** Closing tags that are text beside ones that are not: in code, after a backslash, in a comment. */
+export const QUOTED_TAG_LINES = [
+  ...END_TAG_LINES,
+  '`</div>`',
+  'Close it with `</details>`.',
+  'Use `<div>`, then ``a ` </div>``.',
+  '- `</b>`',
+  '- ```',
+  '  </div>',
+  '  ```',
+  '> ```',
+  '> </details>',
+  '\\</div>',
+  'x <!-- </div> --> y',
+  '<!--',
+  '-->',
+]
+
 /** The seeded document of `seed`: 2 to 14 of `lines`, the same on every machine. */
 export function linesDocument(seed: number, lines: readonly string[] = LINES): string {
   const r = seeded(seed)

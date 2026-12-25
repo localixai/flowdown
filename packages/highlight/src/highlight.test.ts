@@ -305,10 +305,49 @@ test('code built to be slow is read in time that grows with it', () => {
     { length: 4000 },
     (_, index) => pieces[index % pieces.length]! + 'x'.repeat(index % 7),
   ).join(' ')
+  // A line as long as one is coloured, and the same pieces each on a line of its own.
+  const long = text.match(/.{1,5000}/gs)!.join('\n')
   for (const language of languages) {
     const start = performance.now()
-    highlight(text, language)
+    highlight(long, language)
     highlight(text.replace(/ /g, '\n'), language)
     expect(performance.now() - start, language).toBeLessThan(1500)
   }
+})
+
+test('a run of spaces as long as a coloured line is read once, not again from each space', () => {
+  for (const language of languages)
+    for (const space of [' ', '\t'])
+      for (const [before, after] of [
+        ['', ''],
+        ['a', ''],
+        ['a:', 'b'],
+        ['function', 'b'],
+      ] as const) {
+        const line = before + space.repeat(5000 - before.length - after.length) + after
+        const start = performance.now()
+        highlight(Array(20).fill(line).join('\n'), language)
+        const name = `${language} ${JSON.stringify(before + space + after)}`
+        expect(performance.now() - start, name).toBeLessThan(250)
+      }
+})
+
+test('a line past the bound comes back plain and at once, and the lines after it are coloured', () => {
+  for (const language of languages)
+    for (const piece of [' ', '\t', '<', '1,', '- ']) {
+      const line = piece.repeat(100_000 / piece.length)
+      const start = performance.now()
+      expect(highlight(line, language), language).toBe(highlightCode(line, 'text'))
+      expect(performance.now() - start, `${language} ${piece}`).toBeLessThan(50)
+    }
+  // Exactly as long as the bound is still coloured; the line after it is read from where it began.
+  const list = (length: number) => `let x = "${'a'.repeat(length - 10)}"`
+  expect(highlight(list(5000), 'ts')).toContain('hljs-keyword')
+  expect(highlight(list(5001), 'ts')).not.toContain('<span')
+  expect(highlight(`${list(5001)}\nlet y`, 'ts')).toEndWith(
+    '\n<span class="hljs-keyword">let</span> y',
+  )
+  expect(highlight(`/*\n${list(5001)}\n*/`, 'ts')).toEndWith(
+    '\n<span class="hljs-comment">*/</span>',
+  )
 })

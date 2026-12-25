@@ -9,7 +9,7 @@
 
 <p align="center">
   <strong>A lightweight, high-performance Markdown renderer for streaming AI replies, in React and the terminal</strong><br>
-  16× faster on a long reply · 40 KB gzipped · 0 dependencies
+  16× faster on a long reply · 42 KB gzipped · 0 dependencies
 </p>
 
 <p align="center">
@@ -74,7 +74,7 @@ until it is whole, and parses again only the block being written
 ## Fast at any length
 
 <p align="center">
-  <a href="https://localix.ai/flowdown/docs/comparison"><img alt="Main-thread time to stream a 100k-character reply, gzipped download and packages installed: flowdown 0.15 s, 40 KB, 1; markdown-to-jsx 2.4 s, 31 KB, 1; markstream 5.7 s, 212 KB, 19; Streamdown 6.5 s, 156 KB, 118; marked-react 7.7 s, 27 KB, 3; react-markdown over 30 s, 50 KB, 82" src="https://raw.githubusercontent.com/localixai/flowdown/main/bench/results/charts/speed.svg" width="880"></a>
+  <a href="https://localix.ai/flowdown/docs/comparison"><img alt="Main-thread time to stream a 100k-character reply, gzipped download and packages installed: flowdown 0.15 s, 42 KB, 1; markdown-to-jsx 2.4 s, 31 KB, 1; markstream 5.7 s, 212 KB, 19; Streamdown 6.5 s, 156 KB, 118; marked-react 7.7 s, 27 KB, 3; react-markdown over 30 s, 50 KB, 82" src="https://raw.githubusercontent.com/localixai/flowdown/main/bench/results/charts/speed.svg" width="880"></a>
 </p>
 
 This is main-thread time on an Apple M5, 20 characters an update. On a 5k chat answer the gap is

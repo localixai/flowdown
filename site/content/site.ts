@@ -4,7 +4,7 @@ import type { SiteConfig } from '@/shared/config'
 const GITHUB = 'https://github.com/localixai/flowdown'
 const CHANGELOG = `${GITHUB}/blob/main/packages/flowdown/CHANGELOG.md`
 const DESCRIPTION =
-  'A React component that renders Markdown while an AI model writes it. Tables, code, diagrams and math, no dependencies, 40 KB. Also for terminals, HTML and Rust.'
+  'A React component that renders Markdown while an AI model writes it. Tables, code, diagrams and math, no dependencies, 42 KB. Also for terminals, HTML and Rust.'
 
 const site: SiteConfig = {
   name: 'flowdown',
@@ -17,11 +17,11 @@ const site: SiteConfig = {
     ['pnpm', 'pnpm add @localix-ai/flowdown'],
     ['bun', 'bun add @localix-ai/flowdown'],
     ['yarn', 'yarn add @localix-ai/flowdown'],
-    ['Cargo', 'cargo add flowdown --git https://github.com/localixai/flowdown --tag rust-v0.3.1'],
+    ['Cargo', 'cargo add flowdown --git https://github.com/localixai/flowdown --tag rust-v0.4.0'],
   ],
   image: {
     path: '/og.png',
-    alt: 'flowdown: a lightweight, high-performance Markdown renderer for streaming AI replies, with one reply drawn on a page and in a terminal',
+    alt: 'flowdown: a lightweight, high-performance Markdown renderer for streaming AI replies. Under it, the command that installs it, the line that draws a streaming reply, and its figures: 42 KB gzipped, 0 dependencies',
   },
   bar: {
     brand: { parent: { label: 'Localix', href: 'https://localix.ai' }, label: 'flowdown' },

@@ -2,7 +2,7 @@
 //! printed as HTML is what the specification gives.
 
 use crate::testing::html;
-use crate::testing::spec::{BARE_LINKS, COMMONMARK, Example, GITHUB, examples};
+use crate::testing::spec::{BARE_LINKS, COMMONMARK, Example, GITHUB, INLINES, examples};
 use crate::{Dialect, parse_as};
 
 /// The examples that read otherwise than expected, each with what it gave.
@@ -98,10 +98,23 @@ fn a_last_line_with_no_ending_stays_a_cut_of_the_source() {
 }
 
 #[test]
-fn a_bare_address_lets_go_of_what_trails_it_as_cmark_gfm_does() {
+fn a_bare_address_starts_and_ends_where_the_npm_packages_does() {
     let examples = examples(BARE_LINKS, true);
-    assert!(examples.len() >= 6, "found only {}", examples.len());
+    assert!(examples.len() >= 23, "found only {}", examples.len());
     let failed = failures(&examples, Dialect::Github);
+    assert!(
+        failed.is_empty(),
+        "{} failed:\n{}",
+        failed.len(),
+        failed.join("\n")
+    );
+}
+
+#[test]
+fn a_line_reads_past_the_specifications_as_in_the_npm_package() {
+    let examples = examples(INLINES, true);
+    assert!(examples.len() >= 6, "found only {}", examples.len());
+    let failed = failures(&examples, Dialect::Reply);
     assert!(
         failed.is_empty(),
         "{} failed:\n{}",

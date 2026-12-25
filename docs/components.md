@@ -150,8 +150,8 @@ import { FileTree } from '@localix-ai/flowdown'
 Pass `getIcon(row, open)` to choose the icon of each row; `row` is a `TreeRow` with its `name`,
 `depth`, `path`, `folder` and `comment`.
 
-`Diagram` takes `source` and draws it with the Mermaid loader of the `<Markdown>` it is inside;
-outside one, it shows the source.
+`Diagram` takes `source` and draws it with the engine of the `<Markdown>` it is inside: the
+built-in one, or Mermaid when the page passes its loader. Outside one, it shows the source.
 
 ## Helpers
 
@@ -193,7 +193,7 @@ diagram notes. Translate them with `labels`; every key is optional:
 | `taskDone` | `Completed task` | A ticked box of a task list, to assistive tech. |
 | `taskOpen` | `Incomplete task` | An empty one. |
 | `diagram`            | `Diagram`                                | A drawn diagram's name.                                 |
-| `drawingDiagram`     | `Drawing diagram…`                       | Shown while Mermaid loads and lays out.                 |
+| `drawingDiagram`     | `Drawing diagram…`                       | Shown while the engine loads and draws.                 |
 | `diagramFailed`      | ``(reason) => `Diagram could not be drawn: ${reason}` `` | Shown when the source does not parse.  |
 | `copy`               | `Copy code`                              | The copy button.                                        |
 | `copied`             | `Copied`                                 | A copy button after a copy (code, a diagram's source).  |

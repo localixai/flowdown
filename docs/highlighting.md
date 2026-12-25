@@ -130,7 +130,7 @@ With the built-in highlighter, or any that offers `lines`, the fence being writt
 line at a time: a complete line once, and the line still being written again on each update, from
 the state the line above ended in. A comment opened twenty lines up is still a comment on the line
 being written, and what streams is coloured as the finished block is. Blocks above it are not
-highlighted again.
+highlighted again. The built-in highlighter leaves a line past 5,000 characters without colours.
 
 A highlighter without `lines` is given the fence in pieces of 40 lines, only its last piece again
 on each update. A construct that spans two pieces (a block comment, a template string) can then be

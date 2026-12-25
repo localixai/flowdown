@@ -170,6 +170,7 @@ fn deep_and_long_runs_are_read_in_time() {
         "|a".repeat(5_000) + "\n" + &"|-".repeat(5_000) + "\n" + &"|b".repeat(5_000),
         "<!--".repeat(20_000),
         "http://a.b/".repeat(10_000),
+        "http://\u{3002}".repeat(10_000),
         // An address's trailing `)`s, each weighed against the brackets it holds.
         format!("https://a{}", ")".repeat(100_000)),
         format!("https://a({}", ")".repeat(100_000)),

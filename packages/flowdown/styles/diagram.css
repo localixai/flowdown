@@ -21,34 +21,6 @@
 .flowdown .fd-diagram:is(:hover, :focus-within) .fd-diagram-actions {
   opacity: 1;
 }
-.flowdown .fd-diagram-action {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.75rem;
-  height: 1.75rem;
-  border: 0;
-  border-radius: var(--fd-radius-small);
-  background: none;
-  padding: 0;
-  font: inherit;
-  color: var(--fd-fg-faint);
-  cursor: pointer;
-  transition:
-    color var(--fd-duration) ease,
-    background-color var(--fd-duration) ease;
-}
-.flowdown .fd-diagram-action:hover {
-  background: var(--fd-veil-strong);
-  color: var(--fd-fg);
-}
-.flowdown .fd-diagram-action[data-copied] {
-  color: var(--fd-success);
-}
-.flowdown .fd-diagram-action svg {
-  width: 0.95rem;
-  height: 0.95rem;
-}
-
 /* The viewer: a modal dialog over most of the window, the controls in a bar above the stage. */
 .flowdown .fd-diagram-viewer {
   box-sizing: border-box;
@@ -129,12 +101,6 @@
     opacity: 1;
   }
 }
-@media (pointer: coarse) {
-  .flowdown .fd-diagram-action {
-    min-width: 2.75rem;
-    height: 2.75rem;
-  }
-}
 @media (max-width: 40rem) {
   .flowdown .fd-diagram-viewer {
     width: 100vw;
@@ -143,8 +109,17 @@
     border-radius: 0;
   }
 }
+
+/* ─── Less motion ───
+   For a reader who asked for it, nothing here fades, unfolds, breathes or glides: a block that
+   arrives (`markdown.css`), a folded section (`forms.css`), the caret (`code.css`), a diagram. */
 @media (prefers-reduced-motion: reduce) {
-  .flowdown :is(.fd-diagram-actions, .fd-diagram-viewer-canvas) {
+  .flowdown[data-streaming] > :last-child,
+  .flowdown[data-caret] *::after,
+  .flowdown details[open] > :not(summary),
+  .flowdown .fd-diagram-actions,
+  .flowdown .fd-diagram-viewer-canvas {
+    animation: none !important;
     transition: none;
   }
 }

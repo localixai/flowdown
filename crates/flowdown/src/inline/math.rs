@@ -1,11 +1,12 @@
-//! A formula in a line, read the way a code span is: a run of dollars opens it, the next run of
+//! A formula in a line: in LaTeX's brackets (`formula.rs`), or in dollars, read the way a code span is: a run of dollars opens it, the next run of
 //! the same length closes it, and nothing between them is Markdown. A single dollar also follows
 //! pandoc's rule (`dollars.rs`). One that finds no closer is text.
 
 use super::Inline;
 use super::dollars::{closes, math_sign, opens, opens_priced};
 use super::runs::{closer, run_at};
-use crate::scan::{find, is_space};
+use crate::formula::{bracket_end, looks};
+use crate::scan::{Marks, find, is_space, trimmed};
 use crate::tree::{Kind, Span};
 
 impl Inline<'_, '_, '_> {
@@ -38,6 +39,24 @@ impl Inline<'_, '_, '_> {
         let span = self.formula(start, end);
         self.push(Kind::Math, span);
         self.moved(end + run);
+    }
+
+    /// `\(…\)`, where formulas are read and it looks like one: whether it was taken.
+    pub(super) fn bracketed(&mut self) -> bool {
+        let start = self.pos + 2;
+        let end = matches!(self.marks, Marks::Math | Marks::Widgets)
+            .then(|| bracket_end(self.bytes, start, b')'))
+            .flatten();
+        let tex = |end| self.text.get(start..end).unwrap_or_default();
+        let Some(end) = end.filter(|end| looks(tex(*end), false, false)) else {
+            return false;
+        };
+        let (start, stop) = trimmed(self.bytes, start, end);
+        self.flush(self.pos);
+        let span = self.formula(start, stop);
+        self.push(Kind::Math, span);
+        self.moved(end + 2);
+        true
     }
 
     /// The single `$` that closes a formula opened before `start`. The text is read to its end

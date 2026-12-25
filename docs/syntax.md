@@ -1,9 +1,8 @@
 ---
 title: Syntax
-description:
-  Every form of the flowdown dialect — callouts, steps, tabs, stats, pros and cons, folded sections,
-  sources, quotes, figures, section numbers, file trees, diagrams and math — with its source and
-  its rules.
+description: >-
+  Every form of the flowdown dialect, with its source and its rules: callouts, steps, tabs,
+  stats, sources, figures, file trees, diagrams, math and more.
 ---
 
 # Syntax
@@ -327,7 +326,7 @@ my-app/
 ## Diagrams
 
 A ` ```mermaid ` fence is drawn as a diagram, in the colours of the page around it, when the page
-passes a Mermaid loader. Without one it is shown as code. See [Diagrams](diagrams.md).
+turns diagrams on (`mermaid`). Otherwise it is shown as code. See [Diagrams](diagrams.md).
 
 ````markdown
 ```mermaid
@@ -343,7 +342,7 @@ flowchart LR
 
 ## Math
 
-`$…$` inline, and `$$…$$` on lines of their own or a ` ```math ` fence for a display formula,
+`$…$` or `\(…\)` inline, and `$$…$$` or `\[…\]` on lines of their own or a ` ```math ` fence for a display formula,
 drawn as MathML when the page turns math on. See
 [Math](math.md).
 
