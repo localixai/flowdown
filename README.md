@@ -138,6 +138,8 @@ and the crate's, are held to every example of the CommonMark and GitHub specific
 
 flowdown is free and made by a small lab without investors. If it saves you time, you can [buy us a coffee](https://buymeacoffee.com/localix).
 
+Questions, ideas and what you built are welcome on Reddit, in [r/LocalixLab](https://www.reddit.com/r/LocalixLab/).
+
 ## Contributing
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md): what a change keeps, and the checks.
