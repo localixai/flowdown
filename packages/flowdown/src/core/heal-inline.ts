@@ -23,6 +23,9 @@ interface Opener {
   literal: boolean
 }
 
+/** The characters the pass stops at: words between them are stepped over in one search. */
+const SIGNS = /[$\\<:[\]*_~]/g
+
 /** Runs open at once past this are not completed: each closer would be looked for among them all. */
 const MAX_OPEN = 100
 
@@ -248,7 +251,10 @@ export function completeInline(tail: string, math: boolean, settled = false): st
             literal: readsLiteral(tail, start, at),
           })
       }
-    } else at++
+    } else {
+      SIGNS.lastIndex = at + 1
+      at = SIGNS.test(plain) ? SIGNS.lastIndex - 1 : plain.length
+    }
   }
   return closeOpened(healed, opened)
 }

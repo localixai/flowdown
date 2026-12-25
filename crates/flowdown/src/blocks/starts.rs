@@ -198,13 +198,11 @@ impl Blocks<'_, '_> {
     fn rule(&mut self) -> Start {
         let rest = self.rest();
         let mark = rest[0];
-        // One pass with no early way out, so the bytes are compared many at a time.
-        let (marks, others) = rest.iter().fold((0, 0), |(marks, others), byte| {
-            let marked = *byte == mark;
-            let other = !marked & (*byte != b' ') & (*byte != b'\t');
-            (marks + usize::from(marked), others + usize::from(other))
-        });
-        if marks < 3 || others > 0 {
+        // Most lines that open so are an item's text or a word in bold: the first byte that is
+        // neither the mark nor a space says it.
+        if rest.iter().any(|byte| *byte != mark && !is_space(*byte))
+            || rest.iter().filter(|byte| **byte == mark).count() < 3
+        {
             return Start::None;
         }
         self.close_unmatched();

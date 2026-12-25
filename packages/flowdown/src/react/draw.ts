@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { parse } from '../engine'
 import type { Extension, Node, References } from '../engine/types'
 import type { UrlTransform } from '../engine/url'
-import type { KeptNode } from '../render/tree'
+import type { Kept } from '../render/tree'
 import { render, type Components, type RenderOptions } from './render'
 
 /** What a block needs besides its text; one object per document, so blocks can compare it. */
@@ -31,7 +31,7 @@ export function drawTree(
   headingIds: ReadonlyMap<number, string> | null,
   options: BlockOptions,
   /** What was drawn last, kept by the block for as long as it draws the same way. */
-  kept?: WeakMap<Node, KeptNode<ReactNode>>,
+  kept?: Kept<ReactNode>,
 ): ReactNode {
   return render(tree, {
     components: options.components,

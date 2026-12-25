@@ -99,6 +99,9 @@ test('what keeps a list from being cut', () => {
   expect(reader().read(items(LIST_ITEMS + 1), '', read, 0)).not.toBeNull()
   // Short enough to read whole.
   expect(reader().read(items(LIST_ITEMS), '', read, 0)).toBeNull()
+  // A fence under a line of raw HTML may be the HTML's text: only the whole list says.
+  const long = items(LIST_ITEMS + 1)
+  expect(reader().read(`- <div>\n  \`\`\`\n${long}`, '', read, 0)).toBeNull()
   // A blank line, a lazy line, another marker, a rule, a definition, a footnote.
   for (const breaking of ['', 'lazy', '+ other', '- - -', '[a]: /u', 'see[^1]'])
     expect(
@@ -124,4 +127,16 @@ test('a piece is read again only when its text, its place or its scope changed',
   asked.length = 0
   reader.read(text(LIST_ITEMS * 2 + 2), '', counted, 'b')
   expect(asked).toHaveLength(3)
+})
+
+test('a piece that was read before it was whole is read again once it is', () => {
+  const reader = createListReader()
+  const lines = Array.from({ length: LIST_ITEMS * 3 }, (_, at) => `- item ${at}`)
+  const last = lines.length - 1
+  const text = `${lines.join('\n')}`
+  reader.read(text, '', read, 0)
+  // An update that keeps the list whole, then ones that do not: the last piece had only its start.
+  expect(reader.read(`${text}\nlazy`, '', read, 0)).toBeNull()
+  const grown = `${text} goes on\n- item ${last + 1}\n- item ${last + 2}\n`
+  expect(JSON.stringify(reader.read(grown, '', read, 0))).toBe(JSON.stringify(read(grown)))
 })

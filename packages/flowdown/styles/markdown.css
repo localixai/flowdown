@@ -316,6 +316,13 @@
   margin: 0.65rem 0;
   overflow-x: auto;
 }
+/* What scrolls by itself is painted by itself. A scroller that is a stacking context Chromium takes
+   from its last frame as a whole; one that is not it goes through again, cell by cell, on every
+   frame of a reply that grows, and that was a quarter to a third of all it did there. Such a box
+   clips what it holds, so nothing in it could reach over what is around it before either. */
+.flowdown :is(pre, .fd-table) {
+  isolation: isolate;
+}
 .flowdown .fd-table table {
   width: max-content;
   min-width: 100%;

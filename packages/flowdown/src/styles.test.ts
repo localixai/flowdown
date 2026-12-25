@@ -58,3 +58,14 @@ test("a page's own list markers never show beside a form's rows", () => {
     expect(block(forms, row), row).toContain('list-style: none;')
   }
 })
+
+test('a box that scrolls by itself is painted by itself', () => {
+  // Chromium goes through a scroller again on every frame of a growing reply unless it is a
+  // stacking context: code and tables are the ones that hold much. A new one joins the rule.
+  const [markdown, code] = ['markdown.css', 'code.css'].map((name) =>
+    readFileSync(join(import.meta.dir, '..', 'styles', name), 'utf8'),
+  ) as [string, string]
+  expect(block(markdown, '.flowdown .fd-table')).toContain('overflow-x: auto;')
+  expect(block(code, '.flowdown pre')).toContain('overflow-x: auto;')
+  expect(block(markdown, '.flowdown :is(pre, .fd-table)')).toContain('isolation: isolate;')
+})

@@ -23,7 +23,7 @@ export interface RenderOptions<E, C> {
    * A ```mermaid, ```tree or ```svg fence, drawn by the page that asked for one; undefined draws
    * it as code.
    */
-  special: (language: string, source: string) => E | undefined
+  special: (language: string, source: string, node: Node) => E | undefined
   /** The names of a task list's boxes; the English ones when left out. */
   labels?: Pick<MarkdownLabels, 'taskDone' | 'taskOpen'> | undefined
   /**
@@ -32,17 +32,36 @@ export interface RenderOptions<E, C> {
    * pieces hands what its complete pieces hold back as the same nodes; whoever keeps this empties
    * it when anything above changes how the tree is drawn.
    */
-  kept?: WeakMap<Node, KeptNode<E>> | undefined
+  kept?: Kept<E> | undefined
 }
 
-/** A node drawn: what it drew, and whether it was an item of a loose list. */
-export interface KeptNode<E> {
-  loose: boolean
-  out: readonly E[]
+/** What nodes drew, kept from one drawing to the next. */
+export interface Kept<E> {
+  /** What `node` drew; `loose` says whether it stands in a loose list now, as an item. */
+  take(node: Node, loose: boolean): readonly E[] | undefined
+  /** Keeps what it drew now, and gives it as it is to be used: now, and each time it is taken. */
+  keep(node: Node, loose: boolean, out: readonly E[]): readonly E[]
+}
+
+export function createKept<E>(): Kept<E> {
+  const kept = new WeakMap<Node, { loose: boolean; out: readonly E[] }>()
+  return {
+    take(node, loose) {
+      const was = kept.get(node)
+      return was?.loose === loose ? was.out : undefined
+    },
+    keep(node, loose, out) {
+      kept.set(node, { loose, out })
+      return out
+    },
+  }
 }
 
 /** The prefix on every id content makes, so it cannot stand in for one of the page's own. */
 export const ID_PREFIX = 'user-content-'
+
+/** How many of a list's children are handed over in a run: its items, and the line breaks between. */
+const RUN = 32
 
 const URL_PROPS = ['href', 'src', 'cite', 'longdesc'] as const
 
@@ -122,7 +141,7 @@ const own = (node: Node, tag: string, props: Props | null): [string, Props | nul
  * the caller remembers them by the tree's text.
  */
 export const createRenderer =
-  <E, C>({ element: h, text, fragment }: Factory<E, C>) =>
+  <E, C>({ element: h, text, fragment, run }: Factory<E, C>) =>
   (root: Node, options: RenderOptions<E, C>): E => {
     const { components, urlTransform } = options
     const NEWLINE = text('\n')
@@ -180,14 +199,18 @@ export const createRenderer =
         // Text among blocks is what raw HTML left there, with its own line breaks.
         if (index > 0 && node.type !== 'text' && (nodes[index - 1] as Node).type !== 'text')
           out.push(NEWLINE)
-        const was = options.kept?.get(node)
-        if (was !== undefined && !was.loose) {
-          for (const drawn of was.out) out.push(drawn)
+        const { kept } = options
+        if (kept === undefined) {
+          one(node, out, false)
           continue
         }
-        const from = out.length
-        one(node, out, false)
-        options.kept?.set(node, { loose: false, out: out.slice(from) })
+        let drawn = kept.take(node, false)
+        if (drawn === undefined) {
+          const now: E[] = []
+          one(node, now, false)
+          drawn = kept.keep(node, false, now)
+        }
+        for (const part of drawn) out.push(part)
       }
       if (around && nodes.length > 0) out.push(NEWLINE)
       return out
@@ -371,7 +394,7 @@ export const createRenderer =
             language === TREE_FENCE_LANGUAGE ||
             language === PICTURE_FENCE_LANGUAGE
           ) {
-            const drawn = options.special(language, (node.value ?? '').replace(/\n$/, ''))
+            const drawn = options.special(language, (node.value ?? '').replace(/\n$/, ''), node)
             if (drawn !== undefined) {
               out.push(drawn)
               return
@@ -404,17 +427,20 @@ export const createRenderer =
           for (let index = 0; index < children.length; index++) {
             if (index > 0) rows.push(NEWLINE)
             const child = children[index] as Node
-            const was = kept?.get(child)
-            if (was !== undefined && was.loose === loose && was.out.length === 1)
-              rows.push(was.out[0]!)
-            else {
-              const drawn = item(child, loose)
-              kept?.set(child, { loose, out: [drawn] })
-              rows.push(drawn)
-            }
+            if (kept === undefined) rows.push(item(child, loose))
+            else
+              rows.push(
+                ...(kept.take(child, loose) ?? kept.keep(child, loose, [item(child, loose)])),
+              )
           }
           if (children.length > 0) rows.push(NEWLINE)
-          out.push(element(node, node.ordered ? 'ol' : 'ul', props, rows))
+          const tag = node.ordered ? 'ol' : 'ul'
+          // A list grows at its end: its items go in runs, so the ones above are gone past together.
+          // An element of the page's own is given them as they are, to read.
+          const runs: E[] = []
+          for (let from = 0; from < rows.length; from += RUN)
+            runs.push(run(rows.slice(from, from + RUN)))
+          out.push(element(node, tag, props, components[tag] === undefined ? runs : rows))
           return
         }
         case 'listItem':

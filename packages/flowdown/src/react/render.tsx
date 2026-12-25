@@ -1,4 +1,11 @@
-import { createElement, Fragment, isValidElement, type ComponentType, type ReactNode } from 'react'
+import {
+  createElement,
+  Fragment,
+  isValidElement,
+  memo,
+  type ComponentType,
+  type ReactNode,
+} from 'react'
 import type { Node } from '../engine/types'
 import type { Factory, Props, Read } from '../render/factory'
 import { createRenderer, type RenderOptions as TreeOptions } from '../render/tree'
@@ -38,11 +45,20 @@ const read = (children: ReactNode[], out: Array<Exclude<Read<ReactNode, Componen
             ? (props.children as ReactNode[])
             : [props.children]
       if (child.type === Fragment) read(inner, out)
+      else if (child.type === Run) read((props as unknown as { parts: ReactNode[] }).parts, out)
       else out.push({ tag: child.type as string | Component, props, children: inner })
     }
   }
   return out
 }
+
+/** Children in a row: gone past together while each is the very element it was. */
+const Run = memo(
+  ({ parts }: { parts: ReactNode[] }) => createElement(Fragment, null, ...parts),
+  (before, after) =>
+    before.parts.length === after.parts.length &&
+    before.parts.every((part, index) => part === after.parts[index]),
+)
 
 /** React's elements, as the factory every HTML renderer of the package is written against. */
 export const react: Factory<ReactNode, Component> = {
@@ -56,6 +72,7 @@ export const react: Factory<ReactNode, Component> = {
   },
   text: (value) => value,
   fragment: (children) => createElement(Fragment, null, ...children),
+  run: (parts) => createElement(Run, { parts }),
   read: (children) => read(children, []),
 }
 

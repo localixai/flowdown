@@ -46,18 +46,23 @@ const BEFORE: Record<string, number> = {
  * finished row's fitting and merging, which a smaller entry would have given up.
  * The entries that heal a reply as it is written up to 2.4 KB more (owner, 2026-12-24): what is not
  * closed yet no longer hides the text after it, a bold price or a table's rows among them.
+ * Every entry that parses 1.2 to 1.9 KB more (owner, 2026-12-25), 0.4 KB of it used: a reply parses
+ * and streams faster (`scripts/size.ts`), and the rest is room to spare.
  */
 const GROWTH: Record<string, number> = {
   './prompt': 1,
   './styles.css': 0.3,
   './quiz.css': 0,
-  '.': 4.5,
-  './static': 4.1,
-  './dom': 4,
-  './element': 4.2,
-  './tui': 5.2,
-  './document': 3.9,
-  './stream': 3.6,
+  '.': 6.1,
+  './static': 5.5,
+  './dom': 5.3,
+  './element': 5.7,
+  './tui': 6.7,
+  './document': 5.8,
+  './engine': 3,
+  './remark': 3.6,
+  './quiz': 3,
+  './stream': 4.8,
 }
 
 describe('size', () => {
@@ -73,7 +78,7 @@ describe('size', () => {
       expect(budgets()[path], path).toBeGreaterThan(0)
   })
 
-  test('size: the entries a page without widgets loads grow by at most 2.5 KB', () => {
+  test('size: the entries a page without widgets loads grow by no more than was agreed', () => {
     const now = budgets()
     const grown: string[] = []
     for (const [path, before] of Object.entries(BEFORE)) {

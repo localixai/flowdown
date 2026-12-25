@@ -29,6 +29,11 @@ export interface Factory<E, C = never> {
   /** Several children where one is expected. */
   fragment(children: E[]): E
   /**
+   * Some of an element's children in a row, which most often are the very ones they were: a target
+   * that compares what it is given goes past them together.
+   */
+  run(children: E[]): E
+  /**
    * A child taken apart again, for an element that lays its children out anew (tabs, a code
    * block): a text, an element, or null for what is neither. A fragment reads as its children.
    */

@@ -1,6 +1,6 @@
 //! Any text is a document: nothing panics, and every node's text is a cut that exists.
 
-use crate::testing::spec::{COMMONMARK, GITHUB, examples};
+use crate::testing::spec::{COMMONMARK, FORMS, GITHUB, examples};
 use crate::testing::{html, outline};
 use crate::{Dialect, parse_as};
 
@@ -131,9 +131,62 @@ fn pieces_put_together_at_random_are_read() {
     }
 }
 
+/// Lines a reply's forms are made of, to be put one under another at random: what a marker takes is
+/// decided by the lines after it, and by the forms it stands in.
+const LINES: &[&str] = &[
+    "> [!TABS]",
+    "> [!TABS] Title",
+    "> [!STEPS]",
+    "> [!STATS]",
+    "> [!PROS]",
+    "> [!CONS]",
+    "> [!DETAILS] Title",
+    "> [!SOURCES]",
+    "> [!NOTE]",
+    "> > [!TABS]",
+    "- > [!TABS]",
+    "  > [!TABS]",
+    "## A",
+    "### B",
+    "#### C",
+    "  #### D",
+    "> ## E",
+    "> #### F",
+    "> > ### G",
+    "- item",
+    "1. **step**",
+    "> - item",
+    "---",
+    "> ---",
+    "words",
+    "> words",
+    "```",
+    "[^1]: note",
+    "[^1]",
+    "",
+    "",
+    ">",
+];
+
+#[test]
+fn forms_put_together_at_random_are_read() {
+    let mut random = Random(0x2545_f491_4f6c_dd1d);
+    for _ in 0..20_000 {
+        let count = random.below(14) + 2;
+        let lines: Vec<&str> = (0..count)
+            .map(|_| LINES[random.below(LINES.len())])
+            .collect();
+        read_all(&lines.join("\n"));
+    }
+}
+
 #[test]
 fn every_example_cut_anywhere_is_read() {
-    let all = [examples(COMMONMARK, false), examples(GITHUB, true)];
+    let all = [
+        examples(COMMONMARK, false),
+        examples(GITHUB, true),
+        examples(FORMS, false),
+    ];
     for example in all.iter().flatten() {
         let text = &example.markdown;
         for end in (0..=text.len()).filter(|end| text.is_char_boundary(*end)) {

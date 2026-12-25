@@ -7,6 +7,7 @@ import { isolated, type InlineContext } from './inlines'
 
 /** No inline rule: only the blocks are read, so none is ever asked. */
 const NO_SPECIAL = new Uint8Array(128)
+const NO_STOPS = /$^/g
 
 /**
  * The last text read each way and what was found: the sniffers and the escaper ask of the same
@@ -37,6 +38,7 @@ export function codeRanges(markdown: string, mathFences = true): Found {
     math: mathFences,
     rules: [],
     special: NO_SPECIAL,
+    stops: NO_STOPS,
     blockTags: new Set(),
     inlineTags: new Set(),
     logic: false,

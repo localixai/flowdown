@@ -1,25 +1,18 @@
 'use client'
 import { DEFAULT_CATCH_UP_MS, useSmoothText } from './use-smooth-text'
-import { useContext, Fragment, memo, useMemo, useState, type ReactNode } from 'react'
+import { useContext, useMemo, useState, type ReactNode } from 'react'
 import { copySelection } from '../browser/clipboard'
-import { normalizeLineEndings, type MarkdownBlock } from '../core/blocks'
-import { createDocument, usesHtml, usesMath, usesRareEntity } from '../document'
-import { createListReader } from '../document/list'
-import { createQuoteReader } from '../document/quote'
-import { grownOf } from '../document/grown'
+import { createDocument } from '../document'
 import { readsComponents } from '../engine/component'
-import type { KeptNode } from '../render/tree'
-import { parse } from '../engine'
 import { flowdownDialect } from '../core/remark-answer-blocks'
 import { DIAGRAM_FENCE_LANGUAGE, PICTURE_FENCE_LANGUAGE } from '../dialect'
 import { addEntities, hasAllEntities } from '../engine/entities'
-import type { Extension, Node, References } from '../engine/types'
-import type { Grown } from '../core/continues'
+import type { Extension } from '../engine/types'
 import { Diagram } from '../mermaid/diagram'
 import { builtInDiagrams, setMermaidLoader, type MermaidLoader } from '../mermaid/loader'
+import { createDrawing } from './block-groups'
 import { Callout } from './callout'
 import { Code, CodeBlock } from './code-block'
-import { createFenceMemory, GrowingCode, growingFence } from './growing-code'
 import {
   GrowingFence,
   RenderContextValue,
@@ -30,13 +23,12 @@ import {
 import { FileTree } from './file-tree'
 import { LabelsContext, mergeLabels, type LabelOverrides } from './labels'
 import { defaultUrlTransform, type UrlTransform } from '../engine/url'
-import { draw, drawTree, type BlockOptions } from './draw'
+import type { BlockOptions } from './draw'
 import type { Pictures } from '../render/view'
 import { react, type Components, type RenderOptions } from './render'
-import { loadPictures, usesPictures } from './pictures'
-import { useStage, type StageOption } from './use-stage'
+import { loadPictures } from './pictures'
+import { useStages, type StageOption } from './use-stage'
 import { Table } from './table'
-import { TableRows, tableRows } from './table-rows'
 import { Tab, Tabs } from './tabs'
 
 export interface MarkdownProps {
@@ -112,34 +104,7 @@ export interface MarkdownProps {
   unstyled?: boolean
 }
 
-interface BlockProps {
-  source: string
-  /**
-   * The line that closes the fence the reply ends inside, on the last block only: kept beside
-   * the text, not joined to it, so a long fence is not copied on every token.
-   */
-  closer: string
-  offset: number
-  growing: boolean
-  /** The anchors of the headings inside this block, by their offset in the document. */
-  headingIds: ReadonlyMap<number, string> | null
-  /** The same anchors as text: the memo compares this, since the map is new on every render. */
-  headingKey: string
-  /** The document's link definitions as this block asks them: another object when they changed. */
-  refs: References | undefined
-  options: BlockOptions
-  /**
-   * What the document checked of the source against its last block's (`grownOf`), on the last
-   * block only. Not compared by the memo: it changes only with the source.
-   */
-  grown: Grown | null
-}
-
 export { draw, type BlockOptions } from './draw'
-
-/** Whether one of the page's extensions draws fences of this language its own way. */
-const claimed = (extensions: readonly Extension[] | undefined, language: string): boolean =>
-  extensions?.some((extension) => extension.fences?.[language] !== undefined) ?? false
 
 /** The package's own HTML stage, fetched as a chunk of its own the first time it is needed. */
 const loadHtml = () => import('../html/index')
@@ -205,187 +170,11 @@ export function buildComponents(
   }
 }
 
-const Block = memo(
-  function Block({
-    source: open,
-    closer,
-    offset,
-    growing,
-    headingIds,
-    headingKey,
-    refs,
-    options,
-    grown,
-  }: BlockProps) {
-    // What the block keeps between its renders, in one place: a growing fence's last reading, the
-    // readers of a long list or quote, and what they drew, for as long as it is drawn the same way.
-    const [kept] = useState(() => ({
-      memory: createFenceMemory(),
-      lists: createListReader(),
-      quotes: createQuoteReader(),
-      held: options.extensions?.find((extension) => extension.reader)?.reader?.(),
-      scope: { options, refs },
-      offset,
-      headingKey,
-      drawn: new WeakMap<Node, KeptNode<ReactNode>>(),
-    }))
-    if (kept.scope.options !== options || kept.scope.refs !== refs)
-      Object.assign(kept, { scope: { options, refs }, drawn: new WeakMap() })
-    if (kept.offset !== offset || kept.headingKey !== headingKey)
-      Object.assign(kept, { offset, headingKey, drawn: new WeakMap() })
-    const memory = kept.memory
-    const fence = growing && !options.ownCode ? growingFence(open, closer, memory, grown) : null
-    if (
-      fence &&
-      fence.language !== DIAGRAM_FENCE_LANGUAGE &&
-      fence.language !== 'tree' &&
-      // A `math` fence is a formula where the page typesets math, and code where it does not.
-      !(fence.language === 'math' && options.extensions?.some((stage) => stage.name === 'math')) &&
-      // A picture is read from its text as it grows: a box of its size until it is whole.
-      !(fence.language === PICTURE_FENCE_LANGUAGE && options.pictures) &&
-      // A fence an extension draws its own way is drawn so while it is written, told by
-      // `GrowingFence` that it is not finished: a quiz shows its questions, inert, not its source.
-      !(fence.language !== undefined && claimed(options.extensions, fence.language))
-    )
-      return <GrowingCode {...fence} grown={memory.checked ?? null} />
-    const source = closer ? open + closer : open
-    // A table that is the whole block is drawn row by row, unless the page reads tables itself
-    // (its own elements or extensions see the table whole).
-    const table = options.ownTable ? null : tableRows(source)
-    if (table) return <TableRows {...table} options={options} refs={refs} />
-    // A long list or quote is read a piece at a time: a token reads the last piece, not the block.
-    // Only a block that opens as one is asked.
-    const opens = PIECED.test(open) ? open.trimStart()[0] : undefined
-    const parsed = (text: string) => parse(text, { extensions: options.extensions, refs })
-    // A long component (`<card>` holding a reply) is read so too; only a page's extensions make one.
-    const list =
-      options.ownList && open.startsWith('<')
-        ? (kept.held?.read(open, closer, parsed, kept.scope, grown) ?? null)
-        : options.ownList || opens === undefined
-          ? null
-          : opens === '>'
-            ? kept.quotes.read(open, closer, parsed, kept.scope, grown)
-            : kept.lists.read(open, closer, parsed, kept.scope, grown)
-    if (list)
-      return (
-        <GrowingFence.Provider value={growing}>
-          {drawTree(list, offset, headingIds, options, kept.drawn)}
-        </GrowingFence.Provider>
-      )
-    return (
-      <GrowingFence.Provider value={growing}>
-        {draw(source, offset, headingIds, options, refs)}
-      </GrowingFence.Provider>
-    )
-  },
-  (before, after) =>
-    before.source === after.source &&
-    before.closer === after.closer &&
-    before.offset === after.offset &&
-    before.growing === after.growing &&
-    before.headingKey === after.headingKey &&
-    before.refs === after.refs &&
-    before.options === after.options,
-)
-
 const NO_EXTENSIONS: Extension[] = []
-
-/** How a block that may be a long list or quote starts: an item's marker, or a quote's `>`. */
-const PIECED = /^ {0,3}(?:[-*+>]|\d)/
 
 /** A copy of a selection in the reply takes the reply's elements, not the page's styles. */
 const copyFromReply = (event: { currentTarget: HTMLDivElement; nativeEvent: ClipboardEvent }) =>
   copySelection(event.currentTarget, event.nativeEvent)
-
-/**
- * How many blocks a group holds. Small enough that the group a reply is growing in is cheap to
- * go through on every token, large enough that a long reply is few groups.
- */
-const GROUP = 32
-
-const headingKeyOf = (own: ReadonlyMap<number, string> | null | undefined): string =>
-  own ? [...own].map(([at, id]) => `${at}:${id}`).join(';') : ''
-
-interface BlockGroupProps {
-  /** The document's blocks and anchors; the group draws the ones from `from` up to `to`. */
-  blocks: readonly MarkdownBlock[]
-  ids: ReadonlyArray<ReadonlyMap<number, string>> | null
-  from: number
-  to: number
-  /** The closing line and the growing fence of the document's last block, when it is in here. */
-  closer: string
-  growing: boolean
-  options: BlockOptions
-}
-
-/**
- * The blocks at one run of places in the document. A block never moves to another group, so it
- * keeps what it holds (an open tab, a drawn diagram) for as long as it is there. While a reply
- * streams only its last group changes: React passes over each group above as one element, where
- * a flat list had it compare every block of the reply on every token.
- */
-const BlockGroup = memo(
-  function BlockGroup({ blocks, ids, from, to, closer, growing, options }: BlockGroupProps) {
-    const drawn: ReactNode[] = []
-    for (let index = from; index < to; index++) {
-      const block = blocks[index]!
-      // A block gets only its own anchors, keyed by their text: a map is new on every render,
-      // and comparing it would redraw every block.
-      const own = ids?.[index] ?? null
-      const last = index === to - 1
-      drawn.push(
-        <Fragment key={index}>
-          {/* One parse puts a line break between top-level blocks; so does this, so the text of
-              the page (and a copy of it) is the same either way. */}
-          {index > 0 ? '\n' : null}
-          <Block
-            source={block.source}
-            closer={last ? closer : ''}
-            offset={block.offset}
-            growing={last && growing}
-            headingIds={own && own.size > 0 ? own : null}
-            headingKey={headingKeyOf(own)}
-            refs={block.refs}
-            options={options}
-            grown={last ? grownOf(block) : null}
-          />
-        </Fragment>,
-      )
-    }
-    return drawn
-  },
-  (before, after) => {
-    if (
-      before.from !== after.from ||
-      before.to !== after.to ||
-      before.closer !== after.closer ||
-      before.growing !== after.growing ||
-      before.options !== after.options ||
-      (before.ids === null) !== (after.ids === null)
-    )
-      return false
-    // From the end: in the group a reply is growing in, the block that changed is the last one.
-    for (let index = after.to - 1; index >= after.from; index--) {
-      const was = before.blocks[index]!
-      const is = after.blocks[index]!
-      // The splitter hands back a block that did not change as the same object.
-      if (
-        was !== is &&
-        (was.source !== is.source || was.offset !== is.offset || was.refs !== is.refs)
-      )
-        return false
-      if (after.ids) {
-        const had = before.ids![index]
-        const has = after.ids[index]
-        // Most blocks have no heading: two empty maps are not spelled out to be compared.
-        if (had !== has && ((had?.size ?? 0) > 0 || (has?.size ?? 0) > 0)) {
-          if (headingKeyOf(had) !== headingKeyOf(has)) return false
-        }
-      }
-    }
-    return true
-  },
-)
 
 /**
  * Markdown with the flowdown dialect: GitHub Markdown, callouts, steps, tabs, stats, pros and cons,
@@ -413,11 +202,9 @@ export function Markdown({
   className,
   unstyled = false,
 }: MarkdownProps): ReactNode {
-  // `\r\n` from a Windows file or a server that sends it reads as `\n` everywhere below.
-  const whole = normalizeLineEndings(children)
   // Paced, the reply is still "streaming" until all of it is shown, a moment after it ended.
   const [text, behind] = useSmoothText(
-    whole,
+    children,
     arriving && smooth !== false,
     typeof smooth === 'number' ? smooth : DEFAULT_CATCH_UP_MS,
   )
@@ -439,21 +226,24 @@ export function Markdown({
     headingIds,
   })
 
-  const math = useStage(mathOption, mathOption !== null && usesMath(blocks))
-  // Whether the document has HTML is decided for the whole of it, not per block: a tag still
-  // being typed (`<div`) is its own block, and only the whole document says it is HTML.
-  const htmlStage = useStage(
-    html === true ? loadHtml : html === false ? null : html,
-    html !== false && usesHtml(blocks),
-  )
-  // A name outside the common ones shows as written until the whole table is there.
-  const entities = useStage(loadEntities, !hasAllEntities() && usesRareEntity(blocks))
+  const [drawing] = useState(createDrawing)
+  drawing.take(blocks)
+  const [math, htmlStage, entities, pictureStage] = useStages<
+    [Extension, Extension, object, Pictures]
+  >([
+    [mathOption, mathOption !== null && drawing.hasMath()],
+    // Whether the document has HTML is decided for the whole of it, not per block: a tag still
+    // being typed (`<div`) is its own block, and only the whole document says it is HTML.
+    [html === true ? loadHtml : html === false ? null : html, html !== false && drawing.hasHtml()],
+    // A name outside the common ones shows as written until the whole table is there.
+    [loadEntities, !hasAllEntities() && drawing.hasRareEntity()],
+    // What draws pictures, fetched with the first ```svg fence; until then the fence draws nothing.
+    [
+      pictures === true ? loadPictures : pictures === false ? null : pictures,
+      pictures !== false && pictures !== null && drawing.hasPicture(),
+    ],
+  ])
   const labelValue = useMemo(() => mergeLabels(labels), [labels])
-  // What draws pictures, fetched with the first ```svg fence; until then the fence draws nothing.
-  const pictureStage = useStage(
-    pictures === true ? loadPictures : pictures === false ? null : pictures,
-    pictures !== false && pictures !== null && usesPictures(blocks),
-  )
   const drawsPictures = Boolean(pictures)
   const pictureState = drawsPictures ? (pictureStage ?? 'loading') : null
   const options = useMemo<BlockOptions>(
@@ -483,24 +273,6 @@ export function Markdown({
     if (mermaid) setMermaidLoader(mermaid === true ? builtInDiagrams : mermaid)
     return { highlight, mermaid: mermaid ? 'page' : null }
   }, [highlight, mermaid])
-  const groups: ReactNode[] = []
-  for (let from = 0; from < blocks.length; from += GROUP) {
-    const to = Math.min(from + GROUP, blocks.length)
-    const last = to === blocks.length
-    groups.push(
-      <BlockGroup
-        key={from}
-        blocks={blocks}
-        ids={ids}
-        from={from}
-        to={to}
-        closer={last ? closer : ''}
-        growing={last && endsInFence}
-        options={options}
-      />,
-    )
-  }
-
   return (
     <LabelsContext.Provider value={labelValue}>
       <RenderContextValue.Provider value={context}>
@@ -510,7 +282,7 @@ export function Markdown({
           data-caret={(streaming && caret) || undefined}
           onCopy={copyFromReply}
         >
-          {groups}
+          {drawing.groupsOf(ids, closer, endsInFence, options)}
         </div>
       </RenderContextValue.Provider>
     </LabelsContext.Provider>

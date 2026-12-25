@@ -87,7 +87,15 @@ const BUDGET: Record<string, number> = {
   // as prose and drew a stray backtick on every token. Every entry that heals a reply carries it.
   // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars
   // (`core/dollars.ts`), which put a backslash into where they lead.
-  '.': 42.9,
+  // 0.4 KB more since prose is searched by an expression rather than read a character at a time,
+  // a paragraph is one cut of the document, and the healer and the splitter step over what holds
+  // none of the signs they look for: a reply parses in two thirds of the time and streams in half
+  // (`engine/inlines.ts`, `engine/blocks.ts`, `core/`). Every entry that parses or heals carries it.
+  // And a kilobyte since what stands of a reply is handed on as the very same objects, blocks,
+  // groups and the items of a list or quote (`react/block-groups.tsx`, `render/view.ts`,
+  // `document/pieces.ts`): a token of a long reply is a third less script in React and half on a
+  // page. The room above that is the owner's word (2026-12-25).
+  '.': 44.5,
   // The renderer with no framework under it: as HTML text, on a page, as an element of the page's.
   // The code ranges of the sniffers, and on a page the copy of a selection, as for `.`.
   // And the pieces of a long list and a long quote, as for `.`.
@@ -100,20 +108,23 @@ const BUDGET: Record<string, number> = {
   // And a healer that closes what the parser would, as for `.`.
   // And an open fence followed through what holds it, as for `.`.
   // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars, as for `.`.
-  './static': 37.6,
+  // And prose searched by an expression, with the room to spare, as for `.`.
+  './static': 39,
   // 0.2 KB more for the HTML read once a piece and dollars, as for `.`, and the component reader
   // a widgets extension hands the view (`Extension.reader`).
   // 0.2 KB more for components that hold nothing, as for `.`.
   // And a healer that closes what the parser would, as for `.`.
   // And an open fence followed through what holds it, as for `.`.
   // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars, as for `.`.
-  './dom': 39.7,
+  // And prose searched by an expression, with the room to spare, as for `.`.
+  './dom': 41,
   // 0.1 KB more, as for `./dom`.
   // 0.2 KB more for components that hold nothing, as for `.`.
   // And a healer that closes what the parser would, as for `.`.
   // And an open fence followed through what holds it, as for `.`.
   // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars, as for `.`.
-  './element': 40,
+  // And prose searched by an expression, with the room to spare, as for `.`.
+  './element': 41.5,
   // The renderer for a terminal: the parser, the dialect, and rows wrapped by their columns.
   // 2.4 KB more since a block that grows costs its end: a fence still being written is read
   // without parsing its block and drawn in pieces (`document/fence.ts`, 0.7 KB of it); a table is
@@ -142,7 +153,8 @@ const BUDGET: Record<string, number> = {
   // And a healer that closes what the parser would, as for `.`.
   // And an open fence followed through what holds it, as for `.`.
   // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars, as for `.`.
-  './tui': 52.5,
+  // And prose searched by an expression, with the room to spare, as for `.`.
+  './tui': 54,
   // Mermaid flowcharts and sequence diagrams drawn in a terminal, parsed, laid out and routed with
   // no dependency (`tui/diagram/`). An entry of its own, as `./highlight` is: a terminal that does
   // not draw diagrams does not load them. 31 KB more since it draws every kind Mermaid has that
@@ -165,15 +177,18 @@ const BUDGET: Record<string, number> = {
   // And a healer that closes what the parser would, as for `.`.
   // And an open fence followed through what holds it, as for `.`.
   // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars, as for `.`.
-  './document': 27.1,
-  './engine': 14.8,
+  // And prose searched by an expression, with the room to spare, as for `.`.
+  './document': 29,
+  // And prose searched by an expression, with the room to spare, as for `.`.
+  './engine': 16,
   // The plugin and the helpers; `extractHeadings` reads Markdown, so the parser is here too.
   // 0.1 KB more for a fence's code read as code to the cut, as for `.`. 0.2 KB more for the
   // splitter and the healer that take what a caller checked, as for `.`. 1.7 KB more for
   // components, as for `.`.
   // 0.1 KB more for dollars, as for `.`.
   // 0.2 KB more for components that hold nothing, as for `.`.
-  './remark': 23.0,
+  // And prose searched by an expression, with the room to spare, as for `.`.
+  './remark': 24.5,
   // Past 4.5 KB by twenty bytes: the check that a text continues the last one (`continues.ts`);
   // then 0.4 KB for the cut of a document with link definitions.
   // 0.1 KB more since the repair of an unfinished end reads from the item being written, and holds
@@ -191,7 +206,8 @@ const BUDGET: Record<string, number> = {
   // 0.7 KB more for an open fence followed through what holds it, as for `.`; `openFenceBody` gives
   // its code without the marks of a quote or an item.
   // 0.1 KB more for the addresses in angle brackets kept from the escaping of dollars, as for `.`.
-  './stream': 9.3,
+  // And prose searched by an expression, with the room to spare, as for `.`.
+  './stream': 10.5,
   // 0.1 KB more for `composePrompt`, which joins this prompt with the widgets' and a host's own.
   // 0.3 KB more for `pictures: true`, the two lines that teach a ```svg picture: what to draw,
   // and how to draw it so it is recognised (a real outline, landmarks, the true side, a label
@@ -228,7 +244,8 @@ const BUDGET: Record<string, number> = {
   // Questions in the text: the forms read from a fence, checked, said for a model. It holds the
   // parser to read a fence's body, as `./engine` does, and so grew with it (components, see `.`).
   // 0.2 KB more for components that hold nothing, as for `.`.
-  './quiz': 15.7,
+  // And prose searched by an expression, with the room to spare, as for `.`.
+  './quiz': 17,
   // Drawing them in React: a form's state and steps, its choices, fields and cards.
   './quiz/react': 3.5,
   './quiz.css': 1.5,

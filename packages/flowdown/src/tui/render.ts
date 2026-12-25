@@ -307,27 +307,52 @@ export function tableCells(
  * again, and takes the rows of the others as they were.
  */
 export interface RowMemo {
-  /** Parts drawn in this render, and in the last: a part not drawn in either is forgotten. */
-  now: Map<string, Line[]>
-  before: Map<string, Line[]>
+  /**
+   * Parts drawn in this render, and in the last, by their place and then by what they are: a part
+   * not drawn in either is forgotten.
+   */
+  now: Map<string, Map<string, Line[]>>
+  before: Map<string, Map<string, Line[]>>
+  /** The items of a list drawn in this render, or in the last, by the list's place. */
+  items: Map<string, DrawnItems>
+  itemsBefore: Map<string, DrawnItems>
 }
 
-export const createRowMemo = (): RowMemo => ({ now: new Map(), before: new Map() })
+/** A list's items as drawn: their rows in a row, and where each of the first ones that stand ends. */
+interface DrawnItems {
+  items: Node[]
+  ends: number[]
+  rows: Line[]
+}
+
+export const createRowMemo = (): RowMemo => ({
+  now: new Map(),
+  before: new Map(),
+  items: new Map(),
+  itemsBefore: new Map(),
+})
 
 /** A render is over: what it did not draw goes at the next. */
 export function turnRowMemo(memo: RowMemo): void {
   memo.before = memo.now
   memo.now = new Map()
+  memo.itemsBefore = memo.items
+  memo.items = new Map()
 }
 
-/** A node as text, to key it by; null for one an extension made that cannot be written out. */
+/**
+ * A node as text, to key it by; null for one that is drawn each time: a footnote is numbered by
+ * the whole block, which the node does not see, a component is drawn from the state of the reply,
+ * which its text does not hold, and what an extension made may not be a thing to write out.
+ */
 function serialized(node: Node): string | null {
-  // A node of a list's complete piece is the same object on every token: written out once.
+  // A node of a list's complete piece is the same object on every token: written out and read once.
   const kept = WRITTEN.get(node)
   if (kept !== undefined) return kept
   let written: string | null
   try {
     written = JSON.stringify(node)
+    if (written.includes('"footnote') || live(written)) written = null
   } catch {
     written = null
   }
@@ -403,9 +428,12 @@ class Renderer {
     const key = this.keyOf(node)
     if (key === null) return this.block(node)
     const memo = this.keeping!.memo
-    const kept = memo.now.get(key) ?? memo.before.get(key)
+    const place = this.place()
+    let now = memo.now.get(place)
+    if (now === undefined) memo.now.set(place, (now = new Map()))
+    const kept = now.get(key) ?? memo.before.get(place)?.get(key)
     if (kept !== undefined) {
-      memo.now.set(key, kept)
+      now.set(key, kept)
       for (const row of kept) this.rows.push(row)
       this.gap = null
       this.first = null
@@ -420,11 +448,23 @@ class Renderer {
       const rows = this.rows.slice(from).map(merged)
       for (const row of rows) MERGED.add(row)
       this.rows.splice(from, rows.length, ...rows)
-      memo.now.set(key, rows)
+      now.set(key, rows)
     }
   }
 
-  /** What `node` draws as, where it stands now; null when it is drawn each time. */
+  /** Where the renderer stands: two parts that are the same draw the same rows in the same place. */
+  private place(): string {
+    return [
+      this.keeping!.scope,
+      this.depth,
+      this.rows.length > 0 ? 1 : 0,
+      signature(this.first),
+      signature(this.rest),
+      signature(this.gap),
+    ].join('\u0001')
+  }
+
+  /** What `node` is, for what it draws to be kept by; null when it is drawn each time. */
   private keyOf(node: Node): string | null {
     const keeping = this.keeping
     const end = node.position?.end.offset
@@ -437,20 +477,7 @@ class Renderer {
     if (open !== undefined && start !== undefined && open >= start && open < end) return null
     // The node as the dialect left it, not its text: a form takes lines from its neighbours (an
     // image its caption), so the text a node was parsed from is not all it draws.
-    const tree = serialized(node)
-    // A footnote is numbered by the whole block, which this node does not see.
-    if (tree === null || tree.includes('"footnote')) return null
-    // A component is drawn from the state of the reply, which its text does not hold.
-    if (live(tree)) return null
-    return [
-      keeping.scope,
-      this.depth,
-      this.rows.length > 0 ? 1 : 0,
-      signature(this.first),
-      signature(this.rest),
-      signature(this.gap),
-      tree,
-    ].join('\u0001')
+    return serialized(node)
   }
 
   /**
@@ -748,11 +775,32 @@ class Renderer {
     loose = false,
     body: (item: Node) => void = (item) => this.blocks(children(item), 'item'),
   ): void {
-    items.forEach((item, index) => {
+    // The items of a list's complete pieces are the same nodes on every token (`document/list.ts`),
+    // and draw the rows they drew: a long list costs a token its last items. A loose one asks for a
+    // blank row between two, which is not in the rows of either.
+    const memo = loose ? null : (this.keeping?.memo ?? null)
+    const place = memo ? this.place() : ''
+    const was = memo?.items.get(place) ?? memo?.itemsBefore.get(place)
+    const start = this.rows.length
+    const most = was ? Math.min(was.ends.length, items.length) : 0
+    let from = 0
+    while (from < most && was!.items[from] === items[from]) from++
+    const ends = was ? was.ends.slice(0, from) : []
+    if (was && from > 0) {
+      const end = ends[from - 1]!
+      for (let at = 0; at < end; at++) this.rows.push(was.rows[at]!)
+      this.first = null
+      this.gap = null
+    }
+    for (let index = from; index < items.length; index++) {
+      const item = items[index]!
       if (index > 0 && loose) this.blank()
       const [mark, style] = marker(index, item)
       this.within(span(mark, style), span(' '.repeat(columnsOf(mark)), PLAIN), () => body(item))
-    })
+      const stands = memo && ends.length === index && this.gap === null && this.keyOf(item) !== null
+      if (stands) ends.push(this.rows.length - start)
+    }
+    memo?.items.set(place, { items, ends, rows: this.rows.slice(start) })
   }
 
   /** `[!STEPS]`: each step's number, and a rail down to the next. */

@@ -8,6 +8,8 @@ import type { Node } from '../engine/types'
 
 /** A block's cut, kept between two readings of a text that grew. */
 export interface Cut {
+  /** A number of its own: a cut that goes on from another keeps the other's. */
+  id: number
   /** The text read up to `read`: the end of its last line read whole. */
   text: string
   read: number
@@ -21,6 +23,8 @@ export interface Cut {
   marker: string
   /** Whether the last line read was a blank line of the quote. */
   blank: boolean
+  /** Whether raw HTML opened a line of the item being read: a fence after it may be its text. */
+  html: boolean
   /** Whether the lines read hold what keeps the block from being cut. */
   whole: boolean
 }
@@ -43,6 +47,10 @@ interface Kind {
 interface Piece {
   text: string
   from: number
+  /** Where the next piece starts; undefined for the last. */
+  to: number | undefined
+  /** The cut it was read in. */
+  cut: number
   scope: unknown
   node: Node | null
 }
@@ -91,24 +99,35 @@ export function createPieceReader(kind: Kind): PieceReader {
       let first: Node | null = null
       let last: Node | null = null
       for (let at = 0; at < starts.length; at += kind.size) {
-        const from = starts[at]!
+        // The first piece starts where the block does: a quote may open with lines that hold nothing.
+        const from = at === 0 ? 0 : starts[at]!
         const to = starts[at + kind.size]
-        const text = to === undefined ? source.slice(from) + closer : source.slice(from, to)
         let piece: Piece | undefined = pieces[read.length]
-        if (!piece || piece.text !== text || piece.from !== from || piece.scope !== scope) {
-          const [node, more]: Array<Node | undefined> = parse(text).children ?? []
-          const count = Math.min(kind.size, starts.length - at)
-          const fits: boolean = node?.type === kind.type && !more && kind.fits(node, first, count)
-          if (fits) moved(node!, from, lines[at]!)
-          piece = { text, from, scope, node: fits ? node! : null }
+        // A complete piece of the same cut reads as it did: the cut went on only over text that is
+        // the same, so it is neither cut out of the source nor compared again on every token.
+        const stands =
+          to !== undefined &&
+          piece?.to === to &&
+          piece.from === from &&
+          piece.cut === cut.id &&
+          piece.scope === scope
+        if (!stands) {
+          const text = to === undefined ? source.slice(from) + closer : source.slice(from, to)
+          if (!piece || piece.text !== text || piece.from !== from || piece.scope !== scope) {
+            const [node, more]: Array<Node | undefined> = parse(text).children ?? []
+            const count = Math.min(kind.size, starts.length - at)
+            const fits: boolean = node?.type === kind.type && !more && kind.fits(node, first, count)
+            if (fits && at > 0) moved(node!, from, lines[at]!)
+            piece = { text, from, to, cut: cut.id, scope, node: fits ? node! : null }
+          } else piece = { ...piece, to, cut: cut.id }
         }
-        last = piece.node
+        last = piece!.node
         // A piece that does not read as a part of this block: the block is read whole.
         if (last === null) {
           pieces = []
           return null
         }
-        read.push(piece)
+        read.push(piece!)
         first ??= last
         for (const child of last.children ?? []) children.push(child)
       }
@@ -122,6 +141,9 @@ export function createPieceReader(kind: Kind): PieceReader {
   }
 }
 
+/** How many cuts were started: each one's id. */
+let cuts = 0
+
 /**
  * The cut of `source` over its lines read whole, going on from `before` where `source` continues
  * the text it read: a token costs the lines it added, not the block.
@@ -131,6 +153,7 @@ function cutOf(kind: Kind, source: string, before: Cut | null, grown?: Grown | n
     before && continues(source, before.text, before.read, checked(grown, before.text))
       ? { ...before, starts: [...before.starts], lines: [...before.lines], text: source }
       : {
+          id: (cuts += 1),
           text: source,
           read: 0,
           line: 0,
@@ -139,6 +162,7 @@ function cutOf(kind: Kind, source: string, before: Cut | null, grown?: Grown | n
           fence: null,
           marker: '',
           blank: false,
+          html: false,
           whole: false,
         }
   if (cut.whole) return cut

@@ -32,29 +32,31 @@ pub(crate) fn form(name: &str) -> Option<Kind> {
         .map(|(_, kind)| *kind)
 }
 
-/// What the form takes, right after `from`: a list, or the heading that opens the first tab.
-fn takes(doc: &Document<'_>, kind: Kind, from: u32) -> bool {
+/// The kind of the block right after `from`.
+fn after(doc: &Document<'_>, from: u32) -> Option<Kind> {
     let next = doc.raw(from).next;
-    if next == NONE {
-        return false;
-    }
-    let found = doc.raw(next).kind;
+    (next != NONE).then(|| doc.raw(next).kind)
+}
+
+/// Whether what the form takes is right after `from`: a list, or the heading of the first tab.
+fn takes(doc: &Document<'_>, kind: Kind, from: u32) -> bool {
     if matches!(kind, Kind::Tabs) {
-        matches!(found, Kind::Heading(_))
+        matches!(after(doc, from), Some(Kind::Heading(_)))
     } else {
-        matches!(found, Kind::List { .. })
+        matches!(after(doc, from), Some(Kind::List { .. }))
     }
 }
 
 /// The marker a quote's first paragraph starts with, read: the quote made the form it names, its
-/// title the rest of the marker's line. `text` is the paragraph's, addressed from `base`. Returns
-/// how much of the text the marker took.
+/// title the rest of the marker's line. `text` is the paragraph's, addressed from `base`; the tabs it
+/// makes are added to `made`. Returns how much of the text the marker took.
 pub(crate) fn marker(
     doc: &mut Document<'_>,
     quote: u32,
     paragraph: u32,
     text: &str,
     base: usize,
+    made: &mut Vec<u32>,
 ) -> usize {
     let bytes = text.as_bytes();
     // Most quotes open with no marker, and a marker's name is short: neither is searched far.
@@ -90,10 +92,12 @@ pub(crate) fn marker(
         if !quoted && !after {
             return 0;
         }
-        if after && !matches!(kind, Kind::Tabs) {
-            let list = doc.raw(quote).next;
-            doc.unlink(list);
-            doc.append(quote, list);
+        let next = doc.raw(if quoted { paragraph } else { quote }).next;
+        if matches!(kind, Kind::Tabs) {
+            tabs(doc, quote, next, quoted, made);
+        } else if after {
+            doc.unlink(next);
+            doc.append(quote, next);
         }
     }
     let raw = doc.raw_mut(quote);
@@ -123,53 +127,48 @@ fn plain(doc: &Document<'_>, node: u32, out: &mut String) {
     }
 }
 
-/// The sections of a `Tabs` node made its tabs: each heading of the first one's level opens a
-/// tab and names it. Quoted with the marker, they are the node's children; else they follow it,
-/// up to a shallower heading, a rule (which only ends them) or the end. A rule right before a
-/// heading of that level parts two tabs instead (models write one between variants) and is
-/// dropped. `sections` and `label` are the caller's to keep from one node to the next: what they
-/// hold is not read.
-pub(crate) fn tabs(doc: &mut Document<'_>, node: u32, sections: &mut Vec<u32>, label: &mut String) {
-    let quoted = doc.raw(node).first != NONE;
-    let mut next = if quoted {
-        doc.raw(node).first
-    } else {
-        doc.raw(node).next
+/// The blocks from `next` on made the tabs of `node`: each heading of the first one's level opens a
+/// tab, its first block until its label is read (`label`). `quoted` with the marker, they are the
+/// node's children; else they follow it, up to a shallower heading, a rule (which only ends them) or
+/// the end. A rule right before a heading of that level parts two tabs instead (models write one
+/// between variants) and is dropped. The tabs are made as the marker is read, before the markers
+/// after it are: one of those that stands in a tab then takes only what is in that tab.
+fn tabs(doc: &mut Document<'_>, node: u32, mut next: u32, quoted: bool, made: &mut Vec<u32>) {
+    let first = doc.raw(next).kind;
+    let ends = |kind| match (first, kind) {
+        (Kind::Heading(level), Kind::Heading(other)) => !quoted && other < level,
+        // The tabs made so far stand after the blocks quoted with the marker.
+        _ => matches!(kind, Kind::Tab),
     };
-    let Kind::Heading(level) = doc.raw(next).kind else {
-        return;
-    };
-    // The sections first, taken out of the tree: the tabs go where the quoted ones were.
-    sections.clear();
-    while next != NONE {
+    let mut tab = NONE;
+    while next != NONE && !ends(doc.raw(next).kind) {
         let block = next;
+        let (kind, parts) = (doc.raw(block).kind, after(doc, block) == Some(first));
         next = doc.raw(block).next;
-        let kind = doc.raw(block).kind;
-        if !quoted && matches!(kind, Kind::Heading(other) if other < level) {
-            break;
-        }
         doc.unlink(block);
         if !quoted && matches!(kind, Kind::Rule) {
-            if next != NONE && doc.raw(next).kind == Kind::Heading(level) {
+            if parts {
                 continue;
             }
             break;
         }
-        sections.push(block);
-    }
-    let mut tab = NONE;
-    for block in sections.iter().copied() {
-        if doc.raw(block).kind == Kind::Heading(level) {
-            label.clear();
-            plain(doc, block, label);
-            let start = doc.src.len() + doc.own.len();
-            doc.own.push_str(label);
+        if kind == first {
             tab = doc.push(node, Kind::Tab, Span::default());
-            doc.raw_mut(tab).extra = Span::new(pos(start), pos(start + label.len()));
-        } else {
-            doc.append(tab, block);
+            made.push(tab);
         }
+        doc.append(tab, block);
     }
+}
+
+/// The heading a tab opens with made its label.
+pub(crate) fn label(doc: &mut Document<'_>, tab: u32) {
+    let heading = doc.raw(tab).first;
+    let mut text = String::new();
+    plain(doc, heading, &mut text);
+    doc.unlink(heading);
+    let start = doc.src.len() + doc.own.len();
+    doc.own.push_str(&text);
+    doc.raw_mut(tab).extra = Span::new(pos(start), pos(start + text.len()));
 }
 
 #[cfg(test)]

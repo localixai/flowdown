@@ -40,7 +40,7 @@ const visit = walk as unknown as (
     node: Nodes,
     index: number | undefined,
     parent: Parents | undefined,
-  ) => number | undefined,
+  ) => number | false | undefined,
 ) => void
 
 /** Strip a `[!KIND]` marker off the quote's first paragraph; true when it was a callout. */
@@ -136,6 +136,8 @@ function emphasisCaption(next: Parents['children'][number] | undefined): Phrasin
  * consumed into the figure instead of trailing it as a stray italic paragraph.
  */
 function applyFigure(paragraph: Paragraph, index: number, parent: Parents): void {
+  // Asked of every paragraph: most hold no image, and nothing is gathered of them.
+  if (!paragraph.children.some((child) => child.type === 'image')) return
   const content = meaningful(paragraph.children)
   const image = content[0]
   if (image?.type !== 'image') return
@@ -198,7 +200,7 @@ function applySectionNumber(heading: Heading): void {
  */
 export function dialectPass(lower: Lowering | null) {
   const read = (tree: Tree): void =>
-    visit(tree as Root, (node, index, parent): number | undefined => {
+    visit(tree as Root, (node, index, parent): number | false | undefined => {
       if (node.type === 'blockquote') {
         // A container this pass already shaped (a tab, a pros/cons aside) is not a quote.
         if (isShapedContainer(node)) return undefined
@@ -207,8 +209,13 @@ export function dialectPass(lower: Lowering | null) {
         if (!applyCallout(node)) applyAttribution(node)
       } else if (node.type === 'paragraph' && parent && index !== undefined) {
         applyFigure(node, index, parent)
+        // What is in a paragraph, a heading or a table is words: no block, no form.
+        return false
       } else if (node.type === 'heading') {
         applySectionNumber(node)
+        return false
+      } else if (node.type === 'table') {
+        return false
       } else if (node.type === 'code' && node.meta) {
         // The file a fence names rides on its <code>: a node's `meta` does not survive a sanitizer.
         const title = fenceTitle(node.meta)

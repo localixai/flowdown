@@ -18,7 +18,7 @@ const PICTURE_FENCE = /(?:^|\n) {0,3}(?:`{3,}|~{3,})[ \t]*svg(?:[ \t]|\n|$)/
 const facts = new WeakMap<MarkdownBlock, boolean>()
 
 /** Whether a block holds a ```svg fence; of a fenced block only the opening line is read. */
-const hasPicture = (block: MarkdownBlock): boolean => {
+export const hasPicture = (block: MarkdownBlock): boolean => {
   let has = facts.get(block)
   if (has === undefined) {
     has = PICTURE_FENCE.test(isFenceBlock(block) ? block.source.slice(0, 40) : block.source)
@@ -26,6 +26,3 @@ const hasPicture = (block: MarkdownBlock): boolean => {
   }
   return has
 }
-
-/** Whether any block holds a ```svg fence: the entry is fetched only then. */
-export const usesPictures = (blocks: readonly MarkdownBlock[]): boolean => blocks.some(hasPicture)

@@ -6,7 +6,9 @@
 import { parseFileTree, type TreeRow } from '../core/file-tree-parse'
 import { flowdownDialect } from '../core/remark-answer-blocks'
 import { DIAGRAM_FENCE_LANGUAGE, PICTURE_FENCE_LANGUAGE } from '../dialect'
-import { createDocument, usesHtml, usesMath, type MarkdownBlock } from '../document'
+import { blockHasHtml, blockHasMath, createFinder, sameBlocks } from '../core/block-facts'
+import type { Grown } from '../core/continues'
+import { createDocument, grownOf, type MarkdownBlock } from '../document'
 import {
   createCutter,
   createFenceMemory,
@@ -22,7 +24,7 @@ import type { Extension, Node, References } from '../engine/types'
 import { defaultUrlTransform, type UrlTransform } from '../engine/url'
 import type { Factory, Props } from './factory'
 import { mergeLabels, type LabelOverrides, type MarkdownLabels } from './labels'
-import { type KeptNode, createRenderer, tableDirection } from './tree'
+import { createKept, createRenderer, tableDirection, type Kept } from './tree'
 import * as views from './views'
 import { expand, vnode, type Drawn, type DrawnElement, type VComponent, type VNode } from './vnode'
 
@@ -128,7 +130,8 @@ const CHILDREN: VComponent = (_props, children) => children
 const headingKeyOf = (own: ReadonlyMap<number, string> | null): string =>
   own ? [...own].map(([at, id]) => `${at}:${id}`).join(';') : ''
 
-interface Kept {
+/** What a block drew, and what it was drawn with. */
+interface DrawnBlock {
   stages: string
   closer: string
   growing: boolean
@@ -144,6 +147,8 @@ export function createView(options: ViewOptions = {}): View {
   // What the document is read with. Math and raw HTML are passes a document without either does
   // not pay for, exactly as `<Markdown>` leaves them out: set for each `render`.
   let extensions: Extension[] = [flowdownDialect]
+  /** The lists made so far, by their stages: the parser makes a list ready once, by the list. */
+  const extensionsOf = new Map<string, Extension[]>()
   let math: Extension | null = null
   /** Which of those passes this render has: what a kept drawing was made with is compared to it. */
   let stages = ''
@@ -165,8 +170,14 @@ export function createView(options: ViewOptions = {}): View {
   const host = options.host ?? null
   /** Blocks, by where they start, that a reader's action changed: drawn again at the next render. */
   const stale = new Set<number>()
-  /** How many live parts the block being drawn has made: with the block's offset, a part's name. */
+  /** How many live parts with no place of their own the block being drawn has made. */
   let serial = 0
+  /**
+   * A live part's name: its block's offset, and its own place in the block, which it keeps while
+   * the parts above it are not drawn again. One that raw HTML made has none, and is told by its turn.
+   */
+  const partOf = (place: number | undefined): string =>
+    place === undefined ? `${offset}.${serial++}` : `${offset}@${place}`
   const tabStates = new Map<string, { active: number; buttons: unknown[] }>()
   const treeStates = new Map<
     string,
@@ -184,10 +195,11 @@ export function createView(options: ViewOptions = {}): View {
     text: string,
     title: string | undefined,
     language: string | undefined,
+    place: number | undefined,
   ): VNode[] => {
     if (!host) return [views.downloadButton(vnode, labels), views.copyButton(vnode, labels, false)]
     const at = offset
-    const id = `${at}.${serial++}`
+    const id = partOf(place)
     const copy = () => {
       // When the clipboard refuses there is nothing to say: the code is still selectable.
       void host.copy(text).then((done) => {
@@ -245,9 +257,9 @@ export function createView(options: ViewOptions = {}): View {
   }
 
   /** A ```tree fence on a page: folders fold, and the arrow keys walk the rows (the tree pattern). */
-  const liveTree = (rows: TreeRow[]): VNode => {
+  const liveTree = (rows: TreeRow[], place: number | undefined): VNode => {
     const at = offset
-    const id = `${at}.${serial++}`
+    const id = partOf(place)
     let state = treeStates.get(id)
     if (!state)
       treeStates.set(id, (state = { collapsed: new Set(), focused: null, elements: new Map() }))
@@ -326,12 +338,13 @@ export function createView(options: ViewOptions = {}): View {
       const id = `${prefix}${offset + at}`
       return host ? liveTabs(list, id) : views.tabs(vnode, list, 0, id, labels)
     },
-    pre: ({ node: _node, ...props }, children) => {
+    pre: ({ node, ...props }, children) => {
       const { language, title, text } = views.readCodeBlock(vnode, children)
+      const place = (node as Node | undefined)?.position?.start.offset
       return views.codeFrame(
         vnode,
         language,
-        views.codeBar(vnode, language, title, buttons(text, title, language)),
+        views.codeBar(vnode, language, title, buttons(text, title, language, place)),
         host?.table ? { ...props, ref: host.table } : props,
         children,
       )
@@ -340,7 +353,7 @@ export function createView(options: ViewOptions = {}): View {
     ...own,
   }
 
-  const special = (language: string, source: string): VNode | undefined =>
+  const special = (language: string, source: string, node: Node): VNode | undefined =>
     language === PICTURE_FENCE_LANGUAGE
       ? options.pictures?.draw(vnode, source)
       : language === DIAGRAM_FENCE_LANGUAGE
@@ -349,12 +362,12 @@ export function createView(options: ViewOptions = {}): View {
           : views.diagramSource(vnode, source, null, false)
         : pageTree
           ? pageTree(source)
-          : treeOf(source)
+          : treeOf(source, node.position?.start.offset)
 
-  const treeOf = (source: string): VNode => {
+  const treeOf = (source: string, place: number | undefined): VNode => {
     const rows = parseFileTree(source)
     if (rows.length === 0) return []
-    if (host) return liveTree(rows)
+    if (host) return liveTree(rows, place)
     return views.fileTree(vnode, { rows, collapsed: new Set(), focused: null }, labels)
   }
 
@@ -363,7 +376,7 @@ export function createView(options: ViewOptions = {}): View {
     at: number,
     ids: ReadonlyMap<number, string> | null,
     using: Record<string, VComponent | undefined>,
-    kept?: WeakMap<Node, KeptNode<VNode>>,
+    kept?: Kept<VNode>,
   ): VNode =>
     draw(tree, {
       components: using,
@@ -393,8 +406,26 @@ export function createView(options: ViewOptions = {}): View {
     scope: typeof scope
     offset: number
     ids: ReadonlyMap<number, string> | null
-    kept: WeakMap<Node, KeptNode<VNode>>
-  } = { scope, offset: -1, ids: null, kept: new WeakMap() }
+    growing: boolean
+    kept: Kept<VNode>
+  } = { scope, offset: -1, ids: null, growing, kept: createKept() }
+  /**
+   * What a growing list or quote drew, each part kept as the elements it was expanded to: handed out
+   * again, they are the very same, and a page that compares by identity goes past them.
+   */
+  const keepExpanded = (): Kept<VNode> => {
+    const kept = createKept<VNode>()
+    return {
+      take: kept.take,
+      keep(node, loose, out) {
+        const before = serial
+        const drawn = expand([...out])
+        for (const element of drawn) if (typeof element !== 'string') element.expanded = true
+        // A part told by its turn is drawn each time: kept, it would leave its turn to another.
+        return serial === before ? kept.keep(node, loose, drawn) : drawn
+      },
+    }
+  }
 
   // A table's own shell taken off: a piece yields its rows alone.
   const headParts = { ...components, table: CHILDREN, tbody: NOTHING }
@@ -436,6 +467,7 @@ export function createView(options: ViewOptions = {}): View {
 
   /** A code fence still being written, in the pieces it is highlighted by. */
   const growingCode = (language: string | undefined, title: string, body: string): VNode => {
+    const grown = memory.checked ?? null
     // The class a finished block gets when its language is one the highlighter knows.
     const known = Boolean(language && highlight && highlight('', language) !== null)
     const className = [language ? `language-${language}` : null, known ? 'fd-highlighted' : null]
@@ -444,8 +476,8 @@ export function createView(options: ViewOptions = {}): View {
     const lang = known ? language : undefined
     // A highlighter that reads a line at a time colours each line once, from the state above it.
     const reader = lang && highlight?.lines ? highlight.lines(lang) : null
-    const coloured = reader && lang ? colour(body, reader, lang) : null
-    const { parts, run } = coloured ?? cut(body)
+    const coloured = reader && lang ? colour(body, reader, lang, grown) : null
+    const { parts, run } = coloured ?? cut(body, grown)
     const kept = codePieces
     /** A piece's HTML as a node, the one drawn last when its HTML is the same. */
     const node = (was: (typeof codePieces)[number] | undefined, text: string, html: string) =>
@@ -485,7 +517,7 @@ export function createView(options: ViewOptions = {}): View {
     return views.codeFrame(
       vnode,
       language,
-      views.codeBar(vnode, language, title, buttons(body, title, language)),
+      views.codeBar(vnode, language, title, buttons(body, title, language, 0)),
       host?.table ? { ref: host.table } : null,
       // The file a finished block names is on its `<code>` too, for a page's own styles.
       [
@@ -498,8 +530,14 @@ export function createView(options: ViewOptions = {}): View {
     )
   }
 
-  const block = (open: string, closer: string, ids: ReadonlyMap<number, string> | null): VNode => {
-    const fence = growing && !ownCode ? growingFence(open, closer, memory) : null
+  const block = (
+    open: string,
+    closer: string,
+    ids: ReadonlyMap<number, string> | null,
+    /** What the document checked of `open` against its last block's (`grownOf`). */
+    grown: Grown | null,
+  ): VNode => {
+    const fence = growing && !ownCode ? growingFence(open, closer, memory, grown) : null
     if (
       fence &&
       fence.language !== DIAGRAM_FENCE_LANGUAGE &&
@@ -531,15 +569,22 @@ export function createView(options: ViewOptions = {}): View {
     const parsed = (text: string) => parse(text, { extensions, refs })
     // A long component (`<card>` holding a reply) is read so too; only a page's extensions make one.
     const list = ownList
-      ? (held?.read(open, closer, parsed, scopeNow()) ?? null)
-      : (lists.read(open, closer, parsed, scopeNow()) ??
-        quotes.read(open, closer, parsed, scopeNow()))
+      ? (held?.read(open, closer, parsed, scopeNow(), grown) ?? null)
+      : (lists.read(open, closer, parsed, scopeNow(), grown) ??
+        quotes.read(open, closer, parsed, scopeNow(), grown))
     if (list) {
       // The items of its complete pieces are the same nodes, drawn as they were: the page keeps
       // their elements, and a token draws the last piece.
       const now = scopeNow()
-      if (listed.scope !== now || listed.offset !== offset || listed.ids !== ids)
-        listed = { scope: now, offset, ids, kept: new WeakMap() }
+      const stands =
+        listed.scope === now &&
+        listed.offset === offset &&
+        listed.ids === ids &&
+        // A page's diagram is told whether the reply still writes the fence it ends in.
+        listed.growing === growing &&
+        // What a reader's action changed in the block is drawn from what it changed.
+        !stale.has(offset)
+      if (!stands) listed = { scope: now, offset, ids, growing, kept: keepExpanded() }
       return drawTree(list, offset, ids, components, listed.kept)
     }
     return one(source, offset, ids, components)
@@ -547,7 +592,19 @@ export function createView(options: ViewOptions = {}): View {
 
   const doc = createDocument({ refs: true })
   /** What each block drew last: a block that did not change is not drawn again. */
-  const drawn = new WeakMap<MarkdownBlock, Kept>()
+  const drawn = new WeakMap<MarkdownBlock, DrawnBlock>()
+  /**
+   * What the last render drew: the document's blocks, their nodes in a row, and where each one's
+   * end. The blocks above the first that changed are not gone through again.
+   */
+  let shown: {
+    blocks: readonly MarkdownBlock[]
+    stages: string
+    children: Drawn[]
+    ends: number[]
+  } = { blocks: [], stages: '', children: [], ends: [] }
+  const hasMath = createFinder(blockHasMath)
+  const hasHtml = createFinder(blockHasHtml)
 
   return {
     render(text, streaming = false) {
@@ -557,21 +614,31 @@ export function createView(options: ViewOptions = {}): View {
         components: readsComponents(options.extensions ?? []),
         headingIds: options.headingIds ?? false,
       })
-      math = options.math && usesMath(state.blocks) ? options.math : null
+      const { blocks } = state
+      const same = sameBlocks(shown.blocks, blocks)
+      math = options.math && hasMath(blocks, shown.blocks, same) ? options.math : null
       // Whether the document has HTML is decided for the whole of it, not per block: a tag still
       // being typed (`<div`) is its own block, and only the whole document says it is HTML.
-      const html = options.html && usesHtml(state.blocks) ? options.html : null
-      extensions = [
+      const html = options.html && hasHtml(blocks, shown.blocks, same) ? options.html : null
+      stages = `${math ? 'm' : ''}${html ? 'h' : ''}`
+      extensions = extensionsOf.get(stages) ?? [
         flowdownDialect,
         ...(math ? [math] : []),
         ...(options.extensions ?? []),
         // Raw HTML is made into elements last, so every pass before it sees the text as written.
         ...(html ? [html] : []),
       ]
-      stages = `${math ? 'm' : ''}${html ? 'h' : ''}`
-      const children: Drawn[] = []
-      const last = state.blocks.length - 1
-      state.blocks.forEach((item, index) => {
+      extensionsOf.set(stages, extensions)
+      const last = blocks.length - 1
+      // The last block, of this render or of the one before, may be drawn with a closing line.
+      const from =
+        shown.stages === stages && stale.size === 0
+          ? Math.max(0, Math.min(same, last, shown.blocks.length - 1))
+          : 0
+      const ends = shown.ends.slice(0, from)
+      const children = shown.children.slice(0, ends.at(-1) ?? 0)
+      for (let index = from; index <= last; index++) {
+        const item = blocks[index]!
         const closer = index === last ? state.closer : ''
         const grows = index === last && state.growing
         const ids = state.headingIds?.[index] ?? null
@@ -590,15 +657,20 @@ export function createView(options: ViewOptions = {}): View {
           growing = grows
           refs = item.refs
           serial = 0
-          const nodes = expand(block(item.source, closer, ids && ids.size > 0 ? ids : null))
+          const anchors = ids && ids.size > 0 ? ids : null
+          const nodes = expand(
+            block(item.source, closer, anchors, index === last ? grownOf(item) : null),
+          )
           made = { stages, closer, growing: grows, offset: item.offset, headingKey, nodes }
           drawn.set(item, made)
         }
         // One parse puts a line break between top-level blocks; so does this.
         if (index > 0) children.push('\n')
         for (const node of made.nodes) children.push(node)
-      })
+        ends.push(children.length)
+      }
       stale.clear()
+      shown = { blocks, stages, children, ends }
       const caret = options.caret ?? streaming
       const { className, unstyled } = options
       const props: Props = {

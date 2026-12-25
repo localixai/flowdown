@@ -65,7 +65,7 @@ pub(crate) fn char_before(text: &[u8], at: usize) -> Option<char> {
     while start > 0 && text[start] & 0xc0 == 0x80 {
         start -= 1;
     }
-    str::from_utf8(text.get(start..at)?).ok()?.chars().next()
+    char_at(text, start)
 }
 
 /// The character that starts at `at`.
@@ -225,9 +225,18 @@ const GITHUB: [bool; 256] = stops(b"\n\\`*_[]!<&~:w");
 const MATH: [bool; 256] = stops(b"\n\\`*_[]!<&~:w$");
 const WIDGETS: [bool; 256] = stops(b"\n\\`*_[]!<&~:w${");
 
-/// How many bytes are looked at one by one before a run of plain text is taken to be long: where
-/// the text is full of marks the next one is this near.
-const NEAR: usize = 8;
+/// Whether what stands after a stop lets it mean anything there: a `w` starts `www.`, a colon ends a
+/// scheme before `//`, a `!` opens an image before its `[`. Every other stop is asked by its reader.
+#[inline(always)]
+fn means(text: &[u8], stop: usize) -> bool {
+    let wants = match text[stop] {
+        b'w' => b'w',
+        b':' => b'/',
+        b'!' => b'[',
+        _ => return true,
+    };
+    text.get(stop + 1) == Some(&wants)
+}
 
 /// Where the inline pass stops next, from `from` on: at a byte that can mean something.
 pub(crate) fn stop(text: &[u8], from: usize, marks: Marks) -> Option<usize> {
@@ -237,20 +246,12 @@ pub(crate) fn stop(text: &[u8], from: usize, marks: Marks) -> Option<usize> {
         Marks::Math => (&MATH, true),
         Marks::Widgets => (&WIDGETS, true),
     };
-    let rest = text.get(from..)?;
-    let stops = |byte: &u8| table[usize::from(*byte)];
-    if marks == Marks::Widgets {
-        // A value's `{` is no part of the sixteen compared at once: the text inside a component
-        // is read a byte at a time, and the rest at the speed it had.
-        return Some(from + rest.iter().position(stops)?);
-    }
-    let (near, far) = rest.split_at(rest.len().min(NEAR));
-    if let Some(at) = near.iter().position(stops) {
-        return Some(from + at);
-    }
-    // A long run of plain text: sixteen bytes compared with every stop at once, with no branch
-    // among them, which the compiler turns into a few comparisons of the whole sixteen. A `$`
-    // is taken for one with the `&` it differs from by a bit, at no cost, whatever is read.
+    let stops = |place: usize| table[usize::from(text[place])] && means(text, place);
+    let mut place = from;
+    // Sixteen bytes compared with every stop at once, with no branch among them, which the compiler
+    // turns into a few comparisons of the whole sixteen; a byte that may be a stop leaves a one in
+    // its place. A `$` is taken for one with the `&` it differs from by a bit, whatever is read. A
+    // value's `{` is not among the compared: the text inside a component is read a byte at a time.
     let may = |byte: u8| {
         let plain = (byte < 0x0e)
             | (byte.wrapping_sub(0x5b) < 6)
@@ -260,13 +261,20 @@ pub(crate) fn stop(text: &[u8], from: usize, marks: Marks) -> Option<usize> {
             | (byte == b'<');
         plain | (gfm & ((byte == b':') | (byte == b'w') | (byte == b'~')))
     };
-    let (chunks, _) = far.as_chunks::<16>();
-    let clear = chunks
-        .iter()
-        .take_while(|chunk| !chunk.iter().fold(false, |any, byte| any | may(*byte)))
-        .count();
-    let done = near.len() + clear * 16;
-    Some(from + done + rest[done..].iter().position(stops)?)
+    if marks != Marks::Widgets {
+        while let Some(chunk) = text.get(place..).and_then(<[u8]>::first_chunk::<16>) {
+            let mut found = u128::from_le_bytes(chunk.map(|byte| u8::from(may(byte))));
+            while found != 0 {
+                let here = place + at(found.trailing_zeros() / 8);
+                if stops(here) {
+                    return Some(here);
+                }
+                found &= found - 1;
+            }
+            place += 16;
+        }
+    }
+    (place..text.len()).find(|place| stops(*place))
 }
 
 #[cfg(test)]

@@ -35,6 +35,9 @@ interface Block {
   open: boolean
   /** The lines added so far, each with its line ending. */
   text: string
+  /** Where the text is in the document while it is one stretch of it (`addLine`); else -1. */
+  textStart: number
+  textEnd: number
   startLine: number
   endLine: number
   /** Where the block starts in the document. */
@@ -66,6 +69,12 @@ interface Block {
   rows: string[] | null
   label: string
 }
+
+/** What a list marker says of its item. */
+type ItemData = Pick<
+  Block,
+  'ordered' | 'bullet' | 'start' | 'delimiter' | 'padding' | 'markerOffset'
+>
 
 const C_TAB = 9
 const C_SPACE = 32
@@ -245,6 +254,8 @@ export const parseBlocks = (
     children: [],
     open: true,
     text: '',
+    textStart: -1,
+    textEnd: -1,
     startLine,
     endLine: startLine,
     startOffset: 0,
@@ -339,6 +350,17 @@ export const parseBlocks = (
       offset++
       tip.text += ' '.repeat(4 - (column % 4))
     }
+    // Lines that stand together in the document are one cut of it. Joined line by line they are a
+    // string of parts, which the first search in it has to write out whole.
+    const from = (starts[lineNumber - 1] as number) + offset
+    const to = (ends[lineNumber - 1] as number) + 1
+    if (noNul && input.charCodeAt(to - 1) === 10 && (tip.text === '' || tip.textEnd === from)) {
+      if (tip.text === '') tip.textStart = from
+      tip.textEnd = to
+      tip.text = input.slice(tip.textStart, to)
+      return
+    }
+    tip.textEnd = -1
     tip.text += `${line.slice(offset)}\n`
   }
 
@@ -437,11 +459,18 @@ export const parseBlocks = (
   }
 
   /** Reads a list marker at the next non-space character into a new item's data, or null. */
-  const parseListMarker = (container: Block): Block | null => {
+  const parseListMarker = (container: Block): ItemData | null => {
     if (indent >= 4) return null
     const rest = line.slice(nextNonspace)
     const first = rest.charCodeAt(0)
-    const item = block('item', lineNumber)
+    const item: ItemData = {
+      ordered: false,
+      bullet: 0,
+      start: 0,
+      delimiter: 0,
+      padding: 0,
+      markerOffset: 0,
+    }
     let markerLength = 1
     if (first === C_ASTERISK || first === C_PLUS || first === C_DASH) item.bullet = first
     else {
@@ -574,7 +603,7 @@ export const parseBlocks = (
           .slice(offset)
           .replace(/^[ \t]*#+[ \t]*$/, '')
           .replace(/[ \t]+#+[ \t]*$/, '')
-        advanceOffset(line.length - offset, false)
+        offset = line.length
         return 2
       }
       case C_DOLLAR:
@@ -680,7 +709,7 @@ export const parseBlocks = (
             table.startOffset = starts[lineNumber - 2] ?? 0
             table.align = align
             table.rows = [header]
-            advanceOffset(line.length - offset, false)
+            offset = line.length
             return 2
           }
         }
@@ -693,7 +722,7 @@ export const parseBlocks = (
           if (container.text.length > 0) {
             container.type = 'heading'
             container.level = first === C_EQUALS ? 1 : 2
-            advanceOffset(line.length - offset, false)
+            offset = line.length
             return 2
           }
         }
@@ -706,7 +735,7 @@ export const parseBlocks = (
     ) {
       closeUnmatchedBlocks()
       addChild('thematicBreak')
-      advanceOffset(line.length - offset, false)
+      offset = line.length
       return 2
     }
 
@@ -861,9 +890,17 @@ export const parseBlocks = (
     }
     const last = next - 1
     if (last === index) return index
-    const taken = input.slice(starts[index + 1] as number, ends[last] as number)
-    code.text += `${onlyLf ? taken : taken.replace(reLineEnding, '\n')}\n`
     lineNumber += last - index
+    const from = starts[index + 1] as number
+    const to = (ends[last] as number) + 1
+    if (onlyLf && code.textEnd === from && to <= input.length) {
+      code.textEnd = to
+      code.text = input.slice(code.textStart, to)
+      return last
+    }
+    const taken = input.slice(from, to - 1)
+    code.textEnd = -1
+    code.text += `${onlyLf ? taken : taken.replace(reLineEnding, '\n')}\n`
     return last
   }
 

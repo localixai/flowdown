@@ -7,7 +7,7 @@ use crate::blocks::table::cells;
 use crate::forms;
 use crate::notes::Notes;
 use crate::refs::Refs;
-use crate::scan::{Marks, is_blank, trimmed};
+use crate::scan::{Marks, find, is_blank, stop, trimmed};
 use crate::tree::{Document, INLINE, Kind, NONE, Raw, SHORT, Span, Task, at, pos};
 use crate::widgets::Scope;
 
@@ -80,9 +80,8 @@ pub(crate) fn read(doc: &mut Document<'_>, src: &str, refs: &Refs, notes: Notes,
     } else {
         doc.own.push_str(&written);
     }
-    let (mut sections, mut label) = (Vec::new(), String::new());
-    for node in tabs {
-        forms::tabs(doc, node, &mut sections, &mut label);
+    for tab in tabs {
+        forms::label(doc, tab);
     }
     notes.gather(doc);
 }
@@ -158,6 +157,23 @@ impl<'s> Walk<'s, '_, '_> {
     }
 
     fn text(&mut self, parent: u32, text: &str, base: usize) {
+        let marks = if self.reads.widgets.is_some_and(|scope| scope.within) {
+            Marks::Widgets
+        } else if self.reads.math {
+            Marks::Math
+        } else if self.reads.gfm {
+            Marks::Github
+        } else {
+            Marks::CommonMark
+        };
+        // Nothing in it can mean anything, as in most cells of a table: it is one text.
+        let Some(first) = stop(text.as_bytes(), 0, marks) else {
+            if !text.is_empty() {
+                let span = Span::new(pos(base), pos(base + text.len()));
+                self.doc.push(parent, Kind::Text, span);
+            }
+            return;
+        };
         self.stacks.brackets.clear();
         Inline {
             doc: &mut *self.doc,
@@ -168,7 +184,7 @@ impl<'s> Walk<'s, '_, '_> {
             base,
             edge: self.src.len() + self.old.len(),
             parent,
-            pos: 0,
+            pos: first,
             from: 0,
             runs: super::Runs::Unread,
             dollar_runs: super::Runs::Unread,
@@ -180,15 +196,7 @@ impl<'s> Walk<'s, '_, '_> {
             widgets: self.reads.widgets,
             depth: 0,
             spans: None,
-            marks: if self.reads.widgets.is_some_and(|scope| scope.within) {
-                Marks::Widgets
-            } else if self.reads.math {
-                Marks::Math
-            } else if self.reads.gfm {
-                Marks::Github
-            } else {
-                Marks::CommonMark
-            },
+            marks,
         }
         .run();
     }
@@ -201,11 +209,8 @@ impl<'s> Walk<'s, '_, '_> {
         }
         if self.reads.forms && matches!(above, Kind::Quote) {
             let text = self.cut(span);
-            let taken = forms::marker(self.doc, raw.parent, node, text, at(span.start));
-            span.start += pos(taken);
-            if matches!(self.doc.raw(raw.parent).kind, Kind::Tabs) {
-                tabs.push(raw.parent);
-            }
+            let base = at(span.start);
+            span.start += pos(forms::marker(self.doc, raw.parent, node, text, base, tabs));
             if self.doc.raw(node).parent == NONE {
                 return;
             }
@@ -245,13 +250,14 @@ impl<'s> Walk<'s, '_, '_> {
         // reckoned without them, and from where each cell is in the row.
         self.pace.blocks += found;
         let read = self.pace.read;
+        let piped = find(text.as_bytes(), 0, b'\\').is_some();
         let mut cell = self.doc.raw(node).first;
         while cell != NONE {
             let raw = std::mem::take(&mut self.doc.raw_mut(cell).span);
             let (start, end) = (at(raw.start), at(raw.end));
             self.pace.read = read + start;
             let text = text.get(start..end).unwrap_or_default();
-            if text.contains("\\|") {
+            if piped && text.contains("\\|") {
                 // A pipe written `\|` is the cell's text: read from a copy that has it so.
                 let text = text.replace("\\|", "|");
                 let base = self.src.len() + self.old.len() + self.doc.own.len();

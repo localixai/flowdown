@@ -28,6 +28,8 @@ export interface InlineContext {
   rules: (InlineRule['parse'][] | undefined)[]
   /** 1 for every ASCII character that can start something other than plain text. */
   special: Uint8Array
+  /** The same characters as an expression, for what is far to the next one (`plainEnd`). */
+  stops: RegExp
   /** The names a line opens a component block with (`<card>`), and inline ones (`<badge>`). */
   blockTags: ReadonlySet<string>
   inlineTags: ReadonlySet<string>
@@ -126,9 +128,9 @@ const reFootnoteReference = /\[\^([^\]\s]+)\]/y
 const reBareLink =
   /(?:(?:https?|ftp):\/\/|www\.)(?:[^\s<\x80-\uffff]*(?![^\s<\u2014-\u2026\u3001-\u3003\u3008-\u3011\u3014-\u301f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65])|[^\s<]*)|(mailto:|xmpp:)?[\w.+-]+@[\w-]+(?:\.[\w-]+)+(\/[A-Za-z0-9@.]+)?/g
 
-/** Whether the text may hold a bare address: three searches for a few characters, no regex. */
-const mayHoldBareLink = (text: string): boolean =>
-  text.indexOf('@') !== -1 || text.indexOf('://') !== -1 || text.indexOf('www.') !== -1
+/** What a text that may hold a bare address has in it. One search: three took twice as long. */
+const reMayHoldBareLink = /@|:\/\/|www\./
+const mayHoldBareLink = (text: string): boolean => reMayHoldBareLink.test(text)
 
 let subject = ''
 let pos = 0
@@ -303,9 +305,12 @@ const removeDelimiter = (delimiter: Delimiter): void => {
 
 /** Turns matching delimiter runs above `bottom` into emphasis, strong and strikethrough. */
 const processEmphasis = (bottom: Delimiter | null): void => {
+  // Most text has no run left to match.
+  if (delimiters === bottom) return
   // The lowest opener worth looking at, by what kind of closer is asking: `_` and `*` by whether
   // the closer can open and its length modulo three, `~` by its length.
-  const bottoms = Array<Delimiter | null>(14).fill(bottom)
+  // Made at the first closer that finds none: most text has each run closed by the next.
+  let bottoms: (Delimiter | null)[] | null = null
   let closer = delimiters
   while (closer !== null && closer.prev !== bottom) closer = closer.prev
   while (closer !== null) {
@@ -320,7 +325,7 @@ const processEmphasis = (bottom: Delimiter | null): void => {
         : (cc === C_UNDERSCORE ? 0 : 6) + (closer.canOpen ? 3 : 0) + (closer.orig % 3)
     let opener = closer.prev
     let found = false
-    while (opener !== null && opener !== bottom && opener !== bottoms[key]) {
+    while (opener !== null && opener !== bottom && opener !== bottoms?.[key]) {
       if (opener.cc === cc && opener.canOpen) {
         if (cc === C_TILDE) found = opener.orig === closer.orig
         else
@@ -366,6 +371,7 @@ const processEmphasis = (bottom: Delimiter | null): void => {
       }
     } else {
       closer = old.next
+      bottoms ??= Array<Delimiter | null>(14).fill(bottom)
       bottoms[key] = old.prev
       if (!old.canOpen) removeDelimiter(old)
     }
@@ -906,6 +912,24 @@ const state: InlineState = {
   },
 }
 
+/**
+ * Where a run of plain text from `at` ends: at the next character that can start something. The
+ * first characters are read one by one; a longer run is searched by an expression, which an engine
+ * runs over many characters at a time (four times as fast on prose), but which costs more to start
+ * than a short run does to read.
+ */
+const plainEnd = (source: string, at: number, special: Uint8Array, stops: RegExp): number => {
+  const length = source.length
+  const near = Math.min(at + 16, length)
+  for (; at < near; at++) {
+    const code = source.charCodeAt(at)
+    if (code < 128 && special[code] === 1) return at
+  }
+  if (at === length) return at
+  stops.lastIndex = at
+  return stops.test(source) ? stops.lastIndex - 1 : length
+}
+
 /** Reads the inline text of one block into nodes. */
 export const parseInlines = (source: string, context: InlineContext, inner = false): Node[] => {
   // The text of a block ends where its last line does: trailing whitespace is not content. Inside
@@ -917,17 +941,27 @@ export const parseInlines = (source: string, context: InlineContext, inner = fal
       if (code !== 32 && code !== 10 && code !== 9) break
       length--
     }
-  subject = length === source.length ? source : source.slice(0, length)
-  pos = 0
+  const words = length === source.length ? source : source.slice(0, length)
+  const { special, stops, rules } = context
+  const links = context.gfm && mayHoldBareLink(words)
+  // Up to the first character that can start something the text is one run. With none in it, as in
+  // most cells, it is that run alone, and nothing is set up to read it.
+  const plain = plainEnd(words, 0, special, stops)
+  if (plain === length) {
+    if (length === 0) return []
+    const only: Node[] = [{ type: 'text', value: words }]
+    return links ? linkify(only) : only
+  }
+  subject = words
+  pos = plain
   end = length
   ctx = context
   root = inl('root')
   delimiters = null
   brackets = null
   noCloser = null
-  bareLinks = context.gfm && mayHoldBareLink(subject)
-  const special = context.special
-  const rules = context.rules
+  bareLinks = links
+  if (plain > 0) text(words.slice(0, plain))
 
   while (pos < end) {
     const code = subject.charCodeAt(pos)
@@ -986,12 +1020,7 @@ export const parseInlines = (source: string, context: InlineContext, inner = fal
       default: {
         // A run of plain text, up to the next character that can start something.
         const start = pos
-        pos++
-        while (pos < end) {
-          const next = subject.charCodeAt(pos)
-          if (next < 128 && special[next] === 1) break
-          pos++
-        }
+        pos = plainEnd(subject, pos + 1, special, stops)
         text(subject.slice(start, pos))
       }
     }
@@ -1037,9 +1066,18 @@ export const parseReference = (source: string, refs: Definitions): number => {
   return pos
 }
 
-/** The characters that start an inline construct, as a table by ASCII code. */
-export const specialCharacters = (extra: string): Uint8Array => {
-  const table = new Uint8Array(128)
-  for (const char of `\n\\\`*_~[]!<&${extra}`) table[char.charCodeAt(0)] = 1
-  return table
+/** The sets of characters asked for so far: a page has a few, by the extensions it reads with. */
+const sets = new Map<string, Pick<InlineContext, 'special' | 'stops'>>()
+
+/** The characters that start an inline construct: a table by ASCII code, and an expression. */
+export const specialCharacters = (extra: string): Pick<InlineContext, 'special' | 'stops'> => {
+  let made = sets.get(extra)
+  if (made === undefined) {
+    const chars = `\n\\\`*_~[]!<&${extra}`
+    const special = new Uint8Array(128)
+    for (const char of chars) special[char.charCodeAt(0)] = 1
+    made = { special, stops: new RegExp(`[${chars.replace(/[\\\]^-]/g, '\\$&')}]`, 'g') }
+    sets.set(extra, made)
+  }
+  return made
 }

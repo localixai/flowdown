@@ -108,3 +108,23 @@ test('what keeps a quote from being cut', () => {
   // A form that takes what follows its marker is the whole quote's.
   expect(reader().read(`> [!STEPS] Do\n>\n${blocks(QUOTE_BLOCKS + 1)}`, '', read, 0)).toBeNull()
 })
+
+test('an image and the line under it that is its caption are one figure, wherever a piece ends', () => {
+  for (let before = 0; before <= QUOTE_BLOCKS * 2 + 1; before++) {
+    const blocks = [
+      ...Array.from({ length: before }, (_, at) => `> paragraph ${at}`),
+      '> ![Queue](https://example.com/q.png)',
+      '> *The caption line*',
+      ...Array.from({ length: QUOTE_BLOCKS + 1 }, (_, at) => `> after ${at}`),
+    ]
+    const source = `${blocks.join('\n>\n')}\n`
+    const pieced = createQuoteReader().read(source, '', read, 0)
+    expect(JSON.stringify(pieced), `after ${before}`).toBe(JSON.stringify(read(source)))
+  }
+})
+
+test('a quote that opens with a line that holds nothing starts at that line', () => {
+  const source = `>\n${Array.from({ length: QUOTE_BLOCKS + 1 }, (_, at) => `> paragraph ${at}`).join('\n>\n')}\n`
+  const pieced = createQuoteReader().read(source, '', read, 0)
+  expect(JSON.stringify(pieced)).toBe(JSON.stringify(read(source)))
+})

@@ -228,6 +228,55 @@ tabs
     pros 2
 ````````````````````````````````
 
+Tabs in a tab have deeper headings than the ones around them. A marker in a tab takes what is in
+that tab: the heading that opens the next one is not its to take, and with nothing else it stays the
+quote it was written as.
+
+```````````````````````````````` example
+> [!TABS]
+### macOS
+> [!TABS]
+#### Homebrew
+`brew install jq`
+#### MacPorts
+`port install jq`
+### Linux
+`apt install jq`
+.
+tabs
+  tab "macOS"
+    tabs
+      tab "Homebrew"
+      tab "MacPorts"
+  tab "Linux"
+````````````````````````````````
+
+```````````````````````````````` example
+> [!TABS] Install
+#### npm
+`npm i jq`
+
+> [!TABS] Use
+#### bun
+`bun add jq`
+.
+tabs "Install"
+  tab "npm"
+  tab "bun"
+````````````````````````````````
+
+```````````````````````````````` example
+> [!TABS]
+> #### npm
+> > [!TABS]
+> #### bun
+> `bun add jq`
+.
+tabs
+  tab "npm"
+  tab "bun"
+````````````````````````````````
+
 ## Stats
 
 Headline figures: the list after the marker, each item a figure and what it counts.

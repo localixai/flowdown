@@ -9,6 +9,8 @@ export interface VElement {
   tag: string | VComponent
   props: Props | null
   children: VNode[]
+  /** What is in it is expanded already: `expand` takes it as it is, the very same element. */
+  expanded?: true
 }
 
 /** A text, an element, or several of either where one is expected. */
@@ -30,6 +32,7 @@ export const vnode: Factory<VNode, VComponent> = {
   element: (tag, props, children) => ({ tag, props, children }),
   text: (value) => value,
   fragment: (children) => children,
+  run: (children) => children,
   read: (children) => read(children, []),
 }
 
@@ -59,6 +62,8 @@ function expandInto(node: VNode, out: Drawn[]): void {
     for (const child of node) expandInto(child, out)
   } else if (typeof node.tag === 'function') {
     expandInto(node.tag(node.props ?? {}, node.children), out)
+  } else if (node.expanded) {
+    out.push(node as DrawnElement)
   } else {
     const children: Drawn[] = []
     for (const child of node.children) expandInto(child, children)

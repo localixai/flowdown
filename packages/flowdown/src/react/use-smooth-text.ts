@@ -147,7 +147,8 @@ function createPacer(initial: string) {
               : commonPrefix(text, next)
         text = next
         pace = { shown, speed: pace.speed }
-        grew = now()
+        // Asked only while a reply is paced: every reply comes through here on every token.
+        if (live || shown < next.length) grew = now()
       }
       streaming = live
       if (pace.shown < text.length && reducedMotion()) pace = { shown: text.length, speed: 0 }

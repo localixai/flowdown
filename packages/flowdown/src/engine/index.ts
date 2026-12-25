@@ -38,6 +38,7 @@ interface Prepared {
   display: DisplayRule | undefined
   rules: (InlineRule['parse'][] | undefined)[]
   special: Uint8Array
+  stops: RegExp
   extensions: Extension[]
   blockTags: ReadonlySet<string>
   inlineTags: ReadonlySet<string>
@@ -62,7 +63,7 @@ const prepare = (gfm: boolean, extensions: Extension[]): Prepared => {
     math: extensions.some((extension) => extension.mathFences === true),
     display: extensions.find((extension) => extension.display)?.display,
     rules,
-    special: specialCharacters(chars),
+    ...specialCharacters(chars),
     extensions,
     blockTags: new Set(extensions.flatMap((extension) => extension.tags?.block ?? [])),
     inlineTags: new Set(extensions.flatMap((extension) => extension.tags?.inline ?? [])),
@@ -138,6 +139,7 @@ const contextOf = (use: Prepared, refs: Definitions, math: boolean): InlineConte
   display: use.display,
   rules: use.rules,
   special: use.special,
+  stops: use.stops,
   blockTags: use.blockTags,
   inlineTags: use.inlineTags,
   emptyTags: use.emptyTags,

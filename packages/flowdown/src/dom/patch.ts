@@ -117,8 +117,10 @@ function patchChildren(
   svg: boolean,
 ): void {
   const shared = Math.min(old.length, next.length)
-  let child = parent.firstChild
+  // What stands is passed over here, not on the page: a long reply is mostly that.
   let index = 0
+  while (index < shared && old[index] === next[index]) index += 1
+  let child = index === 0 ? parent.firstChild : (parent.childNodes[index] ?? null)
   for (; index < shared && child !== null; index += 1) {
     const following = child.nextSibling
     patch(child, old[index]!, next[index]!, document, svg)

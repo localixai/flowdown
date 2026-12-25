@@ -219,6 +219,70 @@ describe('a code block', () => {
   })
 })
 
+describe('a long list that is still being written', () => {
+  // Items that stand are handed to the page as the very elements they were: what a reader does in
+  // one is drawn all the same, in that one alone.
+  const ITEMS = [
+    '- one:\n  ```ts\n  const a = 1\n  ```',
+    '- two:\n  ```tree\n  src/\n  └── app.ts\n  ```',
+    '- three:\n  ```ts\n  const c = 3\n  ```',
+    '- four:\n  ```tree\n  lib/\n  └── util.ts\n  ```',
+    '- five',
+  ]
+  const stream = (count: number, tail = '') =>
+    mounted!.update(`${ITEMS.slice(0, count).join('\n')}\n${tail}`, { streaming: true })
+  const arrive = () => {
+    show('', {}, true)
+    for (let count = 1; count <= ITEMS.length; count++) stream(count)
+  }
+
+  test('the items above the end keep their elements', () => {
+    show('', {}, true)
+    stream(3)
+    const items = all('li')
+    stream(5, '- six is')
+    stream(5, '- six is here')
+    expect(all('li').slice(0, 2)).toEqual(items.slice(0, 2))
+    expect(all('li')[0]).toBe(items[0]!)
+    expect(all('li')[1]).toBe(items[1]!)
+    expect(all('li').at(-1)!.textContent!.trim()).toBe('six is here')
+  })
+
+  test('a copy is said by the button that was pressed, and still is after a token', async () => {
+    const written: string[] = []
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => void written.push(text) },
+    })
+    const labels = () => all('.fd-code-copy').map((button) => button.getAttribute('aria-label'))
+    try {
+      arrive()
+      all('.fd-code-copy')[1]!.click()
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(written).toEqual(['const c = 3'])
+      expect(labels()).toEqual(['Copy code', 'Copied'])
+      stream(5, '- six')
+      expect(labels()).toEqual(['Copy code', 'Copied'])
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
+  })
+
+  test('a folder folds in its own tree, and stays folded after a token', () => {
+    const names = () => all('[role=treeitem]').map((row) => row.textContent)
+    arrive()
+    expect(names()).toEqual(['src', 'app.ts', 'lib', 'util.ts'])
+    all('[role=treeitem]')[2]!.click()
+    expect(names()).toEqual(['src', 'app.ts', 'lib'])
+    stream(5, '- six')
+    expect(names()).toEqual(['src', 'app.ts', 'lib'])
+    all('[role=treeitem]')[0]!.click()
+    expect(names()).toEqual(['src', 'lib'])
+  })
+})
+
 describe('the page itself', () => {
   test('icons are SVG elements, not HTML ones named svg', () => {
     show('> [!NOTE]\n> Text.\n')

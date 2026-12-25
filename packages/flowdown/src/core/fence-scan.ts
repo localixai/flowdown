@@ -209,9 +209,7 @@ export function createFenceScanner(): FenceScanner {
       scan = START
     }
     let offset = prefix.length
-    const lastNewline = text.lastIndexOf('\n')
-    while (offset <= lastNewline) {
-      const nl = text.indexOf('\n', offset)
+    for (let nl = text.indexOf('\n', offset); nl !== -1; nl = text.indexOf('\n', offset)) {
       scan = step(scan, text.slice(offset, nl), nl + 1)
       fenceScanStats.lines += 1
       offset = nl + 1
@@ -223,6 +221,8 @@ export function createFenceScanner(): FenceScanner {
     // is so far the start of what holds the fence (`>` in `> > `) goes on with it.
     const last = text.slice(offset)
     if (last === '' || scan.open?.lead.startsWith(last)) return scan.open
+    // Outside a fence, only a line with a run of its marks opens one.
+    if (scan.open === null && !last.includes('```') && !last.includes('~~~')) return null
     return step(scan, last, text.length).open
   }
 }

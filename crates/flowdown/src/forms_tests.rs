@@ -183,6 +183,24 @@ fn tabs_end_at_a_shallower_heading_and_may_be_quoted() {
 }
 
 #[test]
+fn a_marker_in_a_tab_takes_what_is_in_that_tab() {
+    // Two sets of variants with no rule between them, as a model writes them: the heading after the
+    // second marker opens the next tab of the first.
+    assert_eq!(
+        read("> [!TABS]\n#### A\none\n\n> [!TABS] Use\n#### B\ntwo\n"),
+        r#"tabs(tab<A>(p("one") quote(p("[!TABS] Use"))) tab<B>(p("two")))"#
+    );
+    assert_eq!(
+        read("> [!TABS]\n#### A\n> [!TABS]\n### B\ntwo\n"),
+        r#"tabs(tab<A>(quote(p("[!TABS]")))) h3("B") p("two")"#
+    );
+    assert_eq!(
+        read("> [!TABS]\n## A\n> [!TABS]\n### B\ntwo\n## C\n"),
+        r#"tabs(tab<A>(tabs(tab<B>(p("two")))) tab<C>)"#
+    );
+}
+
+#[test]
 fn forms_nest_and_other_dialects_leave_them_quotes() {
     assert_eq!(
         read("> [!TABS]\n#### A\n> [!PROS]\n- good\n"),

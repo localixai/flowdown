@@ -13,6 +13,7 @@
  * - no form of the dialect but a callout on the first line (`[!STEPS]` takes the list after it,
  *   and an attribution, `— Name`, is read off the quote's last paragraph);
  * - no raw HTML at the start of a line, whose blocks blank lines do not all end;
+ * - not between an image and the line under it that may be its caption;
  * - no definition of a link nor a footnote, which every block reads.
  *
  * Anything else, and a quote short enough to read whole, is read whole, as ever.
@@ -22,8 +23,8 @@ import { formOf } from '../core/forms'
 import { parseContainerMarker } from '../dialect'
 import { createPieceReader, type Cut, type PieceReader } from './pieces'
 
-/** How many of a quote's blocks a piece holds. */
-export const QUOTE_BLOCKS = 8
+/** How many of a quote's blocks a piece holds, as few as a list's items (`LIST_ITEMS`). */
+export const QUOTE_BLOCKS = 2
 
 const MARK = /^ {0,3}> ?/
 const FENCE = /^[ \t]{0,3}(`{3,}|~{3,})(.*)$/
@@ -53,9 +54,10 @@ function step(cut: Cut, line: string): boolean | null {
   if (inside.includes(']:') || inside.includes('[^') || ATTRIBUTION.test(inside)) return null
   if (/^[ \t]*</.test(inside)) return null
   // After a blank line, a line at the left edge starts a block of its own; an item does not, since a
-  // list goes on over blank lines to an item of its kind.
+  // list goes on over blank lines to an item of its kind, nor a line that may be the caption of an
+  // image above it (`*…*`, `_…_`), which is read with the image.
   const starts =
-    cut.starts.length === 0 || (cut.blank && /^[^ \t]/.test(inside) && !ITEM.test(inside))
+    cut.starts.length === 0 || (cut.blank && /^[^ \t*_]/.test(inside) && !ITEM.test(inside))
   cut.blank = false
   cut.fence = FORMULA.test(inside) ? '$$' : fenceRun(inside, FENCE)
   return starts

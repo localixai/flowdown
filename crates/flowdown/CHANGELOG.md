@@ -5,6 +5,24 @@ The Rust crate `flowdown`. Its versions are its own, apart from the npm package'
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the crate follows
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- Two `[!TABS]` in one reply with no rule between them no longer panic (R1). The second stood in a
+  tab of the first and asked for the heading that opens the next one, which was gone: any text that
+  held the two, and every piece of it as it streamed, ended the program. A marker in a tab now takes
+  what is in that tab, as the npm package reads it, and stays a quote where that is nothing
+  (`spec/forms/spec.txt`, "Tabs"). In every release up to 0.4.0.
+
+### Changed
+
+- Read in less time, the tree the same: a table in about half of it, a list in seven tenths, an
+  answer in four fifths. Text is searched for its next mark sixteen bytes at a time, and a `w`, a colon
+  or a `!` that starts nothing no longer stops the search; a cell, a heading or a paragraph with no
+  mark in it is one text at once; a line that opens with a dash or a star is read as a rule only
+  while it holds nothing else.
+
 ## 0.4.0
 
 ### Added

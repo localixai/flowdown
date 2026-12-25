@@ -18,8 +18,14 @@ import { closesFence, FENCE_LINE, fenceRun, RULE } from '../core/blocks'
 import { formOf } from '../core/forms'
 import { createPieceReader, type Cut, type PieceReader } from './pieces'
 
-/** How many items a piece holds: a complete piece is read once, a token reads the last again. */
-export const LIST_ITEMS = 16
+/**
+ * How many items a piece holds: a complete piece is read once, a token reads the last again. Two, so
+ * that a list of three is read so already: a reply is half lists, and most of them are short.
+ */
+export const LIST_ITEMS = 2
+
+/** A line that raw HTML opens, the marker of its item aside. */
+const HTML = /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*</
 
 /** An item's line: its marker, the space after it, and something written after that. */
 const ITEM = /^(?:([-*+])|\d{1,9}([.)]))[ \t]+\S/
@@ -36,6 +42,10 @@ function step(cut: Cut, text: string): boolean | null {
   if (under) {
     if (cut.starts.length === 0) return null
     cut.fence = fenceRun(text, FENCE_LINE)
+    // A block of raw HTML goes over the lines under it, and a fence among them is its text: which
+    // of the two this one is, the whole list says.
+    if (cut.fence !== null && cut.html) return null
+    cut.html ||= HTML.test(text)
     return false
   }
   // At the left edge: an item of this list, which ends the one before it and any fence it held.
@@ -47,6 +57,7 @@ function step(cut: Cut, text: string): boolean | null {
   if (/^(?:[-*+]|\d{1,9}[.)])[ \t]+(?:`{3,}|~{3,})/.test(text)) return null
   cut.marker = marker
   cut.fence = null
+  cut.html = HTML.test(text)
   return true
 }
 

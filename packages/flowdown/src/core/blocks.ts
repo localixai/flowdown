@@ -26,7 +26,7 @@
  * the same markup, at every prefix.
  */
 import { parseContainerMarker, type ContainerKind } from '../dialect'
-import { isOpen, openHtml, readHtml } from './html-open'
+import { isOpen, openHtml, readHtml, type OpenHtml } from './html-open'
 import type { References } from '../engine/types'
 import { checked, continues, type Grown } from './continues'
 
@@ -405,6 +405,12 @@ function group(
       if (closesFence(lines[at]!, run)) return lines.slice(at + 1).join('\n')
     return ''
   }
+  /** Whether a piece may open or close a tag or a comment: most hold no `<`, and are not read. */
+  const mayTouch = (html: OpenHtml, piece: number): boolean => {
+    if (html.tags.size > 0) return true
+    const body = text.slice(starts[piece]!, endOf(piece))
+    return body.includes('<') || body.includes('-->')
+  }
   const kindOf = (line: string): ContainerKind | null => {
     const quoted = QUOTE.exec(line)
     return quoted ? (parseContainerMarker(quoted[1]!.trimStart())?.kind ?? null) : null
@@ -484,6 +490,7 @@ function group(
    */
   const imageAlone = (piece: number): boolean => {
     const body = text.slice(starts[piece]!, endOf(piece)).trimEnd()
+    if (!body.endsWith(')') && !body.endsWith(']')) return false
     return IMAGE_ONLY.test(body.slice(body.lastIndexOf('\n') + 1).trim())
   }
 
@@ -519,7 +526,7 @@ function group(
     const html = openHtml()
     let read = from
     const htmlOpenTo = (to: number): boolean => {
-      for (; read < to; read += 1) readHtml(html, markupOf(read))
+      for (; read < to; read += 1) if (mayTouch(html, read)) readHtml(html, markupOf(read))
       return isOpen(html)
     }
     // Whether the block has anything one parse leaves: definitions alone would be a block of
@@ -550,14 +557,15 @@ let normalized = ''
 
 /**
  * Line endings as the scan reads them: `\r\n` and `\r` become `\n`. Offsets of the blocks are into
- * the normalized text, which is what the renderer draws from.
+ * the normalized text, which is what the renderer draws from. `clean`: how much of the text the
+ * caller knows to be as a normalized one, which is not searched again.
  */
-export const normalizeLineEndings = (markdown: string): string => {
+export const normalizeLineEndings = (markdown: string, clean = 0): string => {
   // A reply is normalized by `<Markdown>`, again by its document and again by the splitter, and
   // each scan is the whole reply on every token. A text equal to the last result has no `\r`:
   // the same string object answers `===` without reading it.
   if (markdown === normalized) return markdown
-  normalized = markdown.includes('\r') ? markdown.replace(/\r\n?/g, '\n') : markdown
+  normalized = markdown.includes('\r', clean) ? markdown.replace(/\r\n?/g, '\n') : markdown
   return normalized
 }
 
@@ -617,14 +625,16 @@ function pieces(
   const starts = progress && mark ? progress.starts.slice(0, mark.count) : [from]
   const marks = progress && mark ? progress.marks.filter((kept) => kept.at <= mark.at) : []
   let at = mark ? mark.at : from
+  const ends: number[] = []
+  for (let end = text.indexOf('\n', at); end !== -1; end = text.indexOf('\n', end + 1))
+    ends.push(end)
   // Marks are left after the last complete lines only.
-  let marked = text.length
-  for (let back = 0; back < MARKS && marked > at; back += 1)
-    marked = text.lastIndexOf('\n', marked - 1)
-  for (let end = text.indexOf('\n', at); end !== -1; end = text.indexOf('\n', at)) {
+  let left = ends.length
+  for (const end of ends) {
     if (step(scan, text.slice(at, end), refs) && at > from) starts.push(at)
     at = end + 1
-    if (end >= marked) marks.push({ at, scan: { ...scan }, count: starts.length })
+    left -= 1
+    if (left < MARKS) marks.push({ at, scan: { ...scan }, count: starts.length })
   }
   const next: Progress = { from, starts: [...starts], marks: marks.slice(-MARKS) }
   // The last line is still being written: read, but not remembered.
@@ -757,12 +767,12 @@ export function createBlockSplitter({ refs = false }: SplitOptions = {}): BlockS
       return lexed
     },
     split(input, grown) {
-      const markdown = normalizeLineEndings(input)
+      const known = checked(grown, text)
+      const markdown = normalizeLineEndings(input, known)
       let kept = blocks.slice(0, Math.max(0, blocks.length - REOPENED))
       let last = kept.at(-1)
       let from = last ? last.offset + last.source.length : 0
       // Compared once, up to the last block kept: past what the caller checked of the same text.
-      const known = checked(grown, text)
       if (from > 0 && !continues(markdown, text, from, known)) {
         kept = []
         last = undefined

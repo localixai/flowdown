@@ -1,7 +1,7 @@
 //! GitHub's tables: a row's cells, the delimiter row that makes the line above it a header.
 
 use super::{Blocks, Start};
-use crate::scan::{is_space, trimmed};
+use crate::scan::{find, is_space, trimmed};
 use crate::tree::{Align, Kind, Span, pos};
 
 /// Each cell of a row, as where it starts and ends in it: the row cut at its pipes (but one after
@@ -14,14 +14,18 @@ pub(crate) fn cells(row: &[u8], mut each: impl FnMut(usize, usize)) {
     if end > start && row[end - 1] == b'|' && (end < 2 || row[end - 2] != b'\\') {
         end -= 1;
     }
-    let mut from = start;
-    for at in start..=end {
-        if at == end || (row[at] == b'|' && (at == 0 || row[at - 1] != b'\\')) {
-            let (first, last) = trimmed(row, from, at);
+    let row = &row[..end];
+    let (mut from, mut look) = (start, start);
+    while let Some(pipe) = find(row, look, b'|') {
+        look = pipe + 1;
+        if pipe == 0 || row[pipe - 1] != b'\\' {
+            let (first, last) = trimmed(row, from, pipe);
             each(first, last);
-            from = at + 1;
+            from = look;
         }
     }
+    let (first, last) = trimmed(row, from, end);
+    each(first, last);
 }
 
 /// A delimiter cell (`---`, `:--`, `--:`, `:-:`): how its column is aligned.
