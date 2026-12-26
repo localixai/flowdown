@@ -8,7 +8,7 @@ const DOCS = '/docs';
 const landing: LandingContent = {
   show: {
     title: 'Markdown that draws as the model writes',
-    lede: 'A React component for AI answers. Text, code and tables look finished from the first word, and a long answer stays as fast as a short one. 42 KB, no dependencies.',
+    lede: 'A React component for AI answers. Text, code and tables look finished from the first word, and a long answer stays as fast as a short one. 44 KB, no dependencies.',
     under: 'React 18 and 19. Terminals, plain HTML and Rust too. Free, MIT.',
     reply: {
       text: reply,
@@ -38,7 +38,7 @@ const landing: LandingContent = {
     title: 'Long answers stay fast',
     lede: 'Only the part still being written is read again. This is the time each library spends on one answer of 100,000 characters as it streams.',
     items: [
-      { name: 'flowdown', seconds: 0.15 },
+      { name: 'flowdown', seconds: 0.11 },
       { name: 'markdown-to-jsx', seconds: 2.4 },
       { name: 'markstream', seconds: 5.7 },
       { name: 'Streamdown', seconds: 6.5 },

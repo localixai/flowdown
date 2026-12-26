@@ -1,5 +1,20 @@
 # @localix-ai/flowdown
 
+## 0.13.1
+
+### Patch Changes
+
+- 16451a1: A reply that holds tables or code costs Chromium about a quarter less on every frame while it grows, and about a third less when the code is highlighted. Such a block is painted by itself now (`isolation: isolate`): the browser takes its picture from the last frame instead of going through its cells and words again. It looks the same, and Safari and Firefox do the work they did. `isolation: auto` on `pre` and `.fd-table` gives the old way back.
+- 16451a1: Replies stream in less script, drawn the same.
+
+  - In React a stream takes about two thirds of the time it took, and about half where a table or a list grows: what stands of a reply is handed on as the very same elements, so React passes over it.
+  - On a page with no framework it takes about half the time, and in a terminal a long list a fifth.
+  - A text read whole parses in about two thirds of the time.
+  - A list and a quote are read two items or blocks at a time from the third on, not sixteen and eight.
+
+  The entries that draw a reply are up to 1.4 KB larger: `<Markdown>` is a download of 44 KB.
+- 16451a1: In a quote or a callout of nine blocks or more, an image that stood eighth lost its caption: the `*line*` under it was drawn as a paragraph.
+
 ## 0.13.0
 
 ### Minor Changes

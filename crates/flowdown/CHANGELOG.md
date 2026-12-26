@@ -5,7 +5,7 @@ The Rust crate `flowdown`. Its versions are its own, apart from the npm package'
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the crate follows
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.1
 
 ### Fixed
 

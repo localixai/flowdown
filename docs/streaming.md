@@ -107,20 +107,21 @@ table whole, as its code expects.
 
 ## Lists and quotes while streaming
 
-A list is one block too, and a reply that lists files, steps or findings grows it item by item. A
-long list (more than 16 items) is read in pieces of 16 items: a complete piece is parsed once, its
-items are drawn once and kept, and a token reads and draws only the last piece. Each piece is read
-as the items one parse of the whole list makes, places and task boxes included, so the list is the
-one one parse draws.
+A list is one block too, and a reply that lists files, steps or findings grows it item by item.
+From its third item on it is read two items at a time: a complete pair is parsed once, its items
+are drawn once and kept, and a token reads and draws only the last pair. Each pair is read as the
+items one parse of the whole list makes, places and task boxes included, so the list is the one one
+parse draws.
 
 A list is cut so only where nothing in it reaches across its items: every line at the left edge
 starts an item with the list's own marker, and no blank line, link definition or footnote is in it.
 A loose list, or one with a lazy line, is read whole.
 
-A long quote, a callout among them, is read the same way, in pieces of 8 of its blocks, cut where a
-blank line of the quote is followed by a block at its left edge. A quote with a lazy line, raw
-HTML, a form that takes what follows its marker (`[!STEPS]`, `[!TABS]`) or an attribution
-(`— Name`) is read whole. So is every list and quote on a page that passes its own extensions.
+A quote, a callout among them, is read the same way from its third block on, two of its blocks at a
+time, cut where a blank line of the quote is followed by a block at its left edge, but never
+between an image and its caption. A quote with a lazy line, raw HTML, a form that takes what
+follows its marker (`[!STEPS]`, `[!TABS]`) or an attribution (`— Name`) is read whole. So is every
+list and quote on a page that passes its own extensions.
 
 A long component (a `<card>` with a whole reply in it, [Generative Markdown](widgets.md)) is one
 block as well, up to its closing tag, and is read the same way, in pieces of 8 of the blocks it
@@ -133,6 +134,22 @@ what they show, so a card that grows on every token draws its last part.
 
 In a terminal, a paragraph that grows is wrapped again from its last rows: the rows above the word
 being written are the rows it had.
+
+## What the browser paints
+
+Script is only part of a frame. The browser also lays the page out and paints it, and on a long
+reply that takes about as long. In Chromium much of it went into wide tables and blocks of code: a
+box that scrolls is gone through again, cell by cell, on every frame in which something beside it
+changes, unless the box is a stacking context. Then Chromium reuses the picture from its last
+frame.
+
+So the stylesheet makes each of them one, with `isolation: isolate` on `pre` and `.fd-table`.
+Nothing looks different, since such a box already clips what it holds. If your page has a
+stylesheet of its own, put the same line on whatever scrolls your tables and code.
+
+`content-visibility: auto` on finished blocks is no substitute. It saves Chromium no more, costs
+Safari extra on every frame, and makes each block the containing block of any `position: fixed`
+element inside it.
 
 ## The caret
 

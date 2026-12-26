@@ -1,22 +1,22 @@
 | Text | Size | `flowdown` | at four times | grows | `pulldown-cmark` | at four times | grows |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `[` again and again | 4.9 KB | 76 µs | 303 µs | 4.0x | 83 µs | 324 µs | 3.9x |
-| `*a ` again and again | 15 KB | 124 µs | 502 µs | 4.0x | 149 µs | 587 µs | 3.9x |
-| `**a` again and again | 15 KB | 118 µs | 471 µs | 4.0x | 159 µs | 1.09 ms | 6.9x |
-| `_a_ *b* ` again and again | 39 KB | 449 µs | 2.30 ms | 5.1x | 557 µs | 3.05 ms | 5.5x |
-| stars, a word, stars | 9.8 KB | 29 µs | 114 µs | 3.9x | 86 µs | 364 µs | 4.2x |
-| brackets, a word, brackets | 9.8 KB | 65 µs | 260 µs | 4.0x | 143 µs | 583 µs | 4.1x |
-| `[a](` again and again | 20 KB | 365 µs | 1.46 ms | 4.0x | 627 µs | 3.17 ms | 5.1x |
-| `![[]()` again and again | 29 KB | 132 µs | 542 µs | 4.1x | 267 µs | 1.53 ms | 5.7x |
-| `` `a `` again and again | 9.8 KB | 22 µs | 89 µs | 4.0x | 93 µs | 395 µs | 4.3x |
-| backtick runs, each one longer | 4.9 KB | 3.87 µs | 14 µs | 3.5x | 8.94 µs | 20 µs | 2.3x |
-| `<` again and again | 4.9 KB | 46 µs | 180 µs | 4.0x | 67 µs | 258 µs | 3.9x |
-| `<!--` again and again | 20 KB | 0.79 µs | 3.10 µs | 3.9x | 0.78 µs | 2.91 µs | 3.7x |
-| `&` again and again | 4.9 KB | 8.99 µs | 36 µs | 4.1x | 9.44 µs | 38 µs | 4.0x |
-| backslashes | 4.9 KB | 8.60 µs | 35 µs | 4.1x | 22 µs | 83 µs | 3.7x |
-| quotes inside quotes | 1.0 KB | 5.96 µs | 24 µs | 4.0x | 9.48 µs | 39 µs | 4.1x |
-| lists inside lists | 1.0 KB | 0.39 µs | 1.36 µs | 3.5x | 1.00 µs | 3.74 µs | 3.8x |
-| a table with cells missing | 1.7 KB | 18 µs | 71 µs | 3.9x | 912 µs | 5.40 ms | 5.9x |
-| a definition, then its links | 1.2 KB | 13 µs | 51 µs | 4.0x | 23 µs | 67 µs | 3.0x |
-| bare links | 54 KB | 3.24 µs | 13 µs | 3.9x | 13 µs | 52 µs | 4.0x |
-| an address, then `)` again and again | 4.9 KB | 7.09 µs | 28 µs | 4.0x | 1.29 µs | 4.82 µs | 3.7x |
+| `[` again and again | 4.9 KB | 97 µs | 273 µs | 2.8x | 67 µs | 271 µs | 4.0x |
+| `*a ` again and again | 15 KB | 114 µs | 452 µs | 4.0x | 143 µs | 588 µs | 4.1x |
+| `**a` again and again | 15 KB | 111 µs | 438 µs | 4.0x | 160 µs | 1.17 ms | 7.3x |
+| `_a_ *b* ` again and again | 39 KB | 435 µs | 2.35 ms | 5.4x | 569 µs | 3.14 ms | 5.5x |
+| stars, a word, stars | 9.8 KB | 28 µs | 109 µs | 3.9x | 87 µs | 367 µs | 4.2x |
+| brackets, a word, brackets | 9.8 KB | 80 µs | 303 µs | 3.8x | 152 µs | 617 µs | 4.1x |
+| `[a](` again and again | 20 KB | 404 µs | 1.60 ms | 4.0x | 622 µs | 3.02 ms | 4.9x |
+| `![[]()` again and again | 29 KB | 193 µs | 777 µs | 4.0x | 261 µs | 1.60 ms | 6.1x |
+| `` `a `` again and again | 9.8 KB | 26 µs | 101 µs | 3.9x | 92 µs | 388 µs | 4.2x |
+| backtick runs, each one longer | 4.9 KB | 4.27 µs | 14 µs | 3.4x | 9.15 µs | 21 µs | 2.3x |
+| `<` again and again | 4.9 KB | 40 µs | 155 µs | 3.9x | 66 µs | 255 µs | 3.9x |
+| `<!--` again and again | 20 KB | 0.81 µs | 3.15 µs | 3.9x | 0.80 µs | 2.97 µs | 3.7x |
+| `&` again and again | 4.9 KB | 20 µs | 68 µs | 3.4x | 12 µs | 47 µs | 4.0x |
+| backslashes | 4.9 KB | 16 µs | 54 µs | 3.5x | 21 µs | 81 µs | 3.8x |
+| quotes inside quotes | 1.0 KB | 6.26 µs | 25 µs | 4.1x | 9.29 µs | 37 µs | 4.0x |
+| lists inside lists | 1.0 KB | 0.57 µs | 2.08 µs | 3.6x | 1.08 µs | 4.08 µs | 3.8x |
+| a table with cells missing | 1.7 KB | 16 µs | 60 µs | 3.7x | 871 µs | 5.49 ms | 6.3x |
+| a definition, then its links | 1.2 KB | 15 µs | 58 µs | 3.9x | 23 µs | 68 µs | 3.0x |
+| bare links | 54 KB | 16 µs | 65 µs | 4.0x | 13 µs | 53 µs | 4.0x |
+| an address, then `)` again and again | 4.9 KB | 9.52 µs | 38 µs | 4.0x | 1.31 µs | 4.86 µs | 3.7x |

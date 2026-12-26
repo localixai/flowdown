@@ -18,9 +18,9 @@ The crate is taken from this repository by its tag; it is not on crates.io yet.
 
 ```toml
 [dependencies]
-flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.4.0" }
+flowdown = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.4.1" }
 # Generative Markdown's state, expressions and actions, when a reply's components are worked:
-flowdown-widgets = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.4.0" }
+flowdown-widgets = { git = "https://github.com/localixai/flowdown", tag = "rust-v0.4.1" }
 ```
 
 It builds on Rust 1.89 and later, and for `wasm32-unknown-unknown`. Its versions are its own,
@@ -111,11 +111,11 @@ CommonMark specification:
 
 | Parser | Gives | Throughput | Allocations |
 | --- | --- | ---: | ---: |
-| `flowdown` | a tree | 414 MB/s | 89 |
-| `pulldown-cmark` | events | 349 MB/s | 262 |
-| `comrak` | a tree | 87 MB/s | 217,548 |
+| `flowdown` | a tree | 441 MB/s | 88 |
+| `pulldown-cmark` | events | 360 MB/s | 262 |
+| `comrak` | a tree | 89 MB/s | 217,548 |
 
-A 128 KB reply read again from its start as each of its 4,098 pieces arrives takes 446 ms in all,
-against 682 ms and 2.85 s. Every figure, how it is taken and where the lead is small are in
+A 128 KB reply read again from its start as each of its 4,098 pieces arrives takes 453 ms in all,
+against 692 ms and 2.86 s. Every figure, how it is taken and where the lead is small are in
 [the crate's README](https://github.com/localixai/flowdown/tree/main/crates/flowdown#measured),
 from `crates/flowdown/bench/results/`.

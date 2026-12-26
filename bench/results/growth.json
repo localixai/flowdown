@@ -1,6 +1,6 @@
 {
-  "version": "0.6.2",
-  "machine": "Apple M5, darwin, bun 1.4.4",
+  "version": "0.13.1",
+  "machine": "Apple M5, darwin, bun 1.4.5",
   "rows": [
     {
       "shape": "code",
@@ -10,10 +10,10 @@
         46603
       ],
       "ms": [
-        4.1,
-        29.9
+        3.1,
+        17.8
       ],
-      "exponent": 1.43
+      "exponent": 1.26
     },
     {
       "shape": "code",
@@ -23,10 +23,10 @@
         46603
       ],
       "ms": [
-        189.5,
-        756.2
+        6.7,
+        30.7
       ],
-      "exponent": 1
+      "exponent": 1.1
     },
     {
       "shape": "code",
@@ -36,10 +36,10 @@
         46603
       ],
       "ms": [
-        3.4,
-        20.6
+        2.7,
+        9.2
       ],
-      "exponent": 1.29
+      "exponent": 0.88
     },
     {
       "shape": "code",
@@ -49,10 +49,10 @@
         46603
       ],
       "ms": [
-        261.4,
-        1111.6
+        16.5,
+        66.2
       ],
-      "exponent": 1.04
+      "exponent": 1
     },
     {
       "shape": "table",
@@ -62,10 +62,10 @@
         16912
       ],
       "ms": [
-        6.9,
-        28.8
+        4.8,
+        18.6
       ],
-      "exponent": 1.03
+      "exponent": 0.98
     },
     {
       "shape": "table",
@@ -75,38 +75,38 @@
         16912
       ],
       "ms": [
-        3.4,
-        18.4
+        2.4,
+        13
+      ],
+      "exponent": 1.23
+    },
+    {
+      "shape": "list",
+      "target": "tui",
+      "chars": [
+        5629,
+        22689
+      ],
+      "ms": [
+        5.1,
+        25.3
+      ],
+      "exponent": 1.16
+    },
+    {
+      "shape": "list",
+      "target": "dom",
+      "chars": [
+        5629,
+        22689
+      ],
+      "ms": [
+        3.8,
+        20.7
       ],
       "exponent": 1.22
     },
     {
-      "shape": "list",
-      "target": "tui",
-      "chars": [
-        5629,
-        22689
-      ],
-      "ms": [
-        13.2,
-        113.3
-      ],
-      "exponent": 1.55
-    },
-    {
-      "shape": "list",
-      "target": "dom",
-      "chars": [
-        5629,
-        22689
-      ],
-      "ms": [
-        9.4,
-        73.7
-      ],
-      "exponent": 1.49
-    },
-    {
       "shape": "quote",
       "target": "tui",
       "chars": [
@@ -114,10 +114,10 @@
         13271
       ],
       "ms": [
-        5.9,
-        50.2
+        3.7,
+        24.8
       ],
-      "exponent": 1.54
+      "exponent": 1.38
     },
     {
       "shape": "quote",
@@ -127,10 +127,10 @@
         13271
       ],
       "ms": [
-        3.8,
-        33.5
+        2.1,
+        11.6
       ],
-      "exponent": 1.57
+      "exponent": 1.23
     },
     {
       "shape": "paragraph",
@@ -140,10 +140,10 @@
         18959
       ],
       "ms": [
-        15.2,
-        193.3
+        4.4,
+        38
       ],
-      "exponent": 1.83
+      "exponent": 1.56
     },
     {
       "shape": "paragraph",
@@ -153,10 +153,10 @@
         18959
       ],
       "ms": [
-        3.6,
-        43.9
+        1.5,
+        10.7
       ],
-      "exponent": 1.81
+      "exponent": 1.43
     }
   ]
 }

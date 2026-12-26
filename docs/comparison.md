@@ -49,7 +49,7 @@ in [bench/results/features.json](../bench/results/features.json).
 
 | Library | Download, gzip | Packages installed | Styles | Licence |
 | :--- | ---: | ---: | :--- | :--- |
-| **flowdown** | 42.4 KB | 1 | Own CSS, light and dark | MIT |
+| **flowdown** | 43.8 KB | 1 | Own CSS, light and dark | MIT |
 | Streamdown | 155.5 KB | 118 | Tailwind classes; the page needs Tailwind | Apache-2.0 |
 | react-markdown | 50.0 KB | 82 | None | MIT |
 | markdown-to-jsx | 31.0 KB | 1 | None | MIT |
@@ -63,7 +63,7 @@ in [bench/results/features.json](../bench/results/features.json).
   references (14 KB together) only for a reply that needs them. Streamdown loads its HTML parser up
   front. Packages a renderer loads only when a reply needs them (KaTeX, Mermaid, D2, and flowdown's own math and diagrams) are not counted
   for any library.
-- **Highlighting.** flowdown with code highlighting for 26 languages is 54 KB.
+- **Highlighting.** flowdown with code highlighting for 26 languages is 55 KB.
 - **Packages installed** counts dependencies all the way down, read from the lockfile, without
   React ([bench/src/install.ts](../bench/src/install.ts)).
 
@@ -87,7 +87,7 @@ better.
 
 | Library | Chat, 5k | Answer, 20k | Code, 50k | Tables, 20k | Answer, 100k | Thread of 30 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **flowdown** | **9** | **26** | **42** | **26** | **152** | **43** |
+| **flowdown** | **9** | **24** | **33** | **16** | **113** | **36** |
 | Streamdown | 51 | 291 | 5,926 | 4,248 | 6,529 | 137 |
 | react-markdown | 213 | 3,002 | 3,808 | 3,473 | stopped at 65% | 16,506 |
 | markdown-to-jsx | 15 | 127 | 63 | 173 | 2,393 | 591 |
@@ -98,14 +98,16 @@ better.
   still being written, and reads only the new lines of a growing code block, so a 100k reply and a
   30-reply thread cost about as much per update as the first lines.
 - **Where the others come close: short replies and one long code block.** markdown-to-jsx is within
-  6 ms on a 5k chat answer, and both it and marked-react are within 2× on 50k of code.
-  markdown-to-jsx holds unfinished syntax back instead of repairing it.
+  6 ms on a 5k chat answer and within 2× on 50k of code. It holds unfinished syntax back instead of
+  repairing it.
 - **Why react-markdown is slowest.** It parses the whole text again on every update.
 
-How speed is measured: on an Apple M5 in Bun 1.4.4, three runs of each stream and the median
-kept. flowdown's row is the whole table three times over; each other row is the mean of five to
-seven such runs made over four days, because one run differs from the next by a tenth with how busy
-the machine is, and those renderers did not change in between. Pages are drawn with
+How speed is measured: on an Apple M5, three runs of each stream and the median kept. flowdown's
+row is 0.13.1 on 2026-12-26 in Bun 1.4.5, the whole table five times over; each other row is the
+mean of five to seven such runs made over four days in November in Bun 1.4.4, because one run differs
+from the next by a tenth with how busy the machine is, and those renderers have not been changed
+here since. The two still compare: the flowdown of November, streamed again beside the new one, took
+1.006 of the time it had taken then ([how](../bench/README.md#a-new-bun)). Pages are drawn with
 happy-dom, not a real browser, so the figures compare renderers rather than predict a real page.
 Every scenario, chunk pattern and percentile is in
 [bench/results/latest.md](../bench/results/latest.md).
@@ -113,8 +115,8 @@ Every scenario, chunk pattern and percentile is in
 ### In a real browser
 
 The same replies streamed token by token in Chromium, six updates per animation frame, read from the
-browser's own counters. Main-thread time in milliseconds: script, style, layout and paint together,
-with script alone in brackets. Lower is better.
+browser's own counters on 2026-11-16, with flowdown 0.6.2. Main-thread time in milliseconds: script,
+style, layout and paint together, with script alone in brackets. Lower is better.
 
 | Library | Chat, 5k | Answer, 20k | Tables, 20k | Code, 50k | Answer, 100k |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -132,6 +134,11 @@ with script alone in brackets. Lower is better.
   217 ms against flowdown's 266, though more script, 147 ms against 139: on a reply that short,
   laying out and painting flowdown's styled page costs more than the script it saves. flowdown is
   first in every other cell, in script and over the whole main thread.
+- **Not measured again since, and flowdown has changed most here.** Much of what it had left was
+  painting: Chromium went through every wide table and block of code again on each frame. Since
+  0.13.1 it takes them from the frame before
+  ([what the browser paints](streaming.md#what-the-browser-paints)), and the script is shorter too.
+  Rows of two days do not compare in a browser, so the table waits for a run of all six.
 
 How this is measured: Chromium 156 on the same Apple M5, the median of three runs, every renderer
 in turn so a slow minute falls on all of them, all of them measured again in one run. The run takes
@@ -148,31 +155,37 @@ the benchmark parsed whole. Higher is better.
 
 | Parser | Writes | Bun (JavaScriptCore) | Node (V8) |
 | :--- | :--- | ---: | ---: |
-| **flowdown** | a tree | **138** | **182** |
+| **flowdown 0.13.1**¹ | a tree | **219** | **253** |
+| flowdown 0.6.2 | a tree | 138 | 182 |
 | markdown-it | HTML | 38 | 39 |
 | marked | HTML | 28 | 46 |
 | micromark | HTML | 3 | 4 |
 | mdast-util-from-markdown | a tree | 3 | 3 |
+
+¹ On 2026-12-26, in Bun 1.4.5 and the same Node; every other row is of 2026-11-16, in Bun 1.4.4. That
+day's parser, run again in the new Bun, reads a fifth more than it did, so set that column against
+the others with this in mind; in Node it reads about what it read.
 
 - **What is compared.** flowdown's parser is the one `<Markdown>` runs.
   mdast-util-from-markdown is remark's, the one react-markdown and Streamdown run; micromark is the
   tokenizer under it. All read GitHub's extensions: tables, task lists, strikethrough, autolinks
   and, except marked, footnotes.
 - **A tree against HTML.** marked and markdown-it write HTML and build no tree. flowdown
-  writing HTML from its tree reads 103 and 129 MB in a second.
+  writing HTML from its tree reads 141 and 167 MB in a second.
 - **Where the trees differ.** mdast gives every node its position in the source; flowdown's
   tree gives positions to blocks only, which is part of the gap.
-- **In a reply's terms.** A 100k-character reply is parsed whole in under 0.9 ms, so the parser is
-  a small share of what streaming one costs: the rest is React and the DOM.
+- **In a reply's terms.** A 100k-character reply is parsed whole in half a millisecond, so the
+  parser is a small share of what streaming one costs: the rest is React and the DOM.
 
 How it is measured: the median of three runs on an Apple M5, each parser in a process of its own,
-in Bun 1.4.4 and Node 25.6.1. Every text, and what each parser read in it, is in
-[bench/results/parse.md](../bench/results/parse.md).
+in Bun and Node 25.6.1. Every text, and what each parser read in it, is in
+[bench/results/parse.md](../bench/results/parse.md), and flowdown 0.13.1's in
+[bench/results/parse-0.13.1.md](../bench/results/parse-0.13.1.md).
 
 ## Which one to pick
 
 - **flowdown.** For an AI chat or assistant whose replies run long, threads that grow, and
-  documentation. It repairs unfinished syntax, comes styled, and is one package of 42 KB with its
+  documentation. It repairs unfinished syntax, comes styled, and is one package of 44 KB with its
   own parser. It does not take remark or rehype plugins.
 - **markdown-to-jsx.** When a small, unstyled renderer for short replies is enough. It is one
   package and 31 KB. It slows down on very long replies and threads, and ships no styles.

@@ -1,0 +1,1188 @@
+{
+  "meta": {
+    "date": "2026-12-26T00:36:42.326Z",
+    "commit": "16451a1",
+    "dirty": true,
+    "cpu": "Apple M5",
+    "cores": 10,
+    "os": "darwin 25.6.0",
+    "runtimes": [
+      "bun 1.4.5 (JavaScriptCore)",
+      "node 25.6.1 (V8)"
+    ],
+    "runs": 3,
+    "quick": false,
+    "parsers": {
+      "flowdown": "0.13.1",
+      "flowdown → HTML": "0.13.1"
+    },
+    "corpus": {
+      "chat-5k": "059d0804",
+      "answer-20k": "a3bd4a1e",
+      "forms-20k": "ed658195",
+      "math-20k": "744a9464",
+      "code-50k": "92dc53ef",
+      "table-20k": "fbc52529",
+      "long-100k": "64ec1420",
+      "crlf-20k": "5fe655d2",
+      "footnotes-20k": "33685216",
+      "answer-10k": "fb21dac3",
+      "answer-40k": "7fda91d3",
+      "commonmark-spec": "b16c7bc0"
+    }
+  },
+  "rows": [
+    {
+      "runtime": "bun",
+      "parser": "flowdown",
+      "text": "chat-5k",
+      "bytes": 5158,
+      "ms": 0.021418269230769504,
+      "spread": [
+        0.021382387096774823,
+        0.0214759615384617
+      ],
+      "mbPerS": 229.66618222151783,
+      "counts": {
+        "headings": 5,
+        "codeBlocks": 0,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 25,
+        "strong": 6,
+        "emphasis": 8,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown",
+      "text": "answer-20k",
+      "bytes": 20008,
+      "ms": 0.07361808333333404,
+      "spread": [
+        0.07324759615384507,
+        0.07401123076923655
+      ],
+      "mbPerS": 259.19060723517066,
+      "counts": {
+        "headings": 21,
+        "codeBlocks": 8,
+        "tables": 4,
+        "rows": 28,
+        "listItems": 40,
+        "strong": 14,
+        "emphasis": 13,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown",
+      "text": "forms-20k",
+      "bytes": 20588,
+      "ms": 0.13101386666667167,
+      "spread": [
+        0.1305472000000009,
+        0.13195279999999912
+      ],
+      "mbPerS": 149.8638833103503,
+      "counts": {
+        "headings": 41,
+        "codeBlocks": 39,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 75,
+        "strong": 43,
+        "emphasis": 51,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown",
+      "text": "math-20k",
+      "bytes": 20136,
+      "ms": 0.09340773809522251,
+      "spread": [
+        0.09286807142855953,
+        0.09407538095235525
+      ],
+      "mbPerS": 205.58453107578705,
+      "counts": {
+        "headings": 8,
+        "codeBlocks": 6,
+        "tables": 10,
+        "rows": 56,
+        "listItems": 60,
+        "strong": 13,
+        "emphasis": 13,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown",
+      "text": "code-50k",
+      "bytes": 48837,
+      "ms": 0.016399390243901225,
+      "spread": [
+        0.016392276422765265,
+        0.016890669421484723
+      ],
+      "mbPerS": 2840.0197749823456,
+      "counts": {
+        "headings": 0,
+        "codeBlocks": 1,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 0,
+        "strong": 0,
+        "emphasis": 0,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown",
+      "text": "table-20k",
+      "bytes": 17839,
+      "ms": 0.08875452173910874,
+      "spread": [
+        0.086644958333333,
+        0.09183513043478303
+      ],
+      "mbPerS": 191.68145799240642,
+      "counts": {
+        "headings": 0,
+        "codeBlocks": 0,
+        "tables": 1,
+        "rows": 161,
+        "listItems": 0,
+        "strong": 22,
+        "emphasis": 24,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown",
+      "text": "long-100k",
+      "bytes": 100643,
+      "ms": 0.41820000000006985,
+      "spread": [
+        0.41565000000009605,
+        0.5039084000000003
+      ],
+      "mbPerS": 229.50895319478286,
+      "counts": {
+        "headings": 52,
+        "codeBlocks": 28,
+        "tables": 27,
+        "rows": 166,
+        "listItems": 276,
+        "strong": 84,
+        "emphasis": 99,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown",
+      "text": "crlf-20k",
+      "bytes": 20409,
+      "ms": 0.0835095416666718,
+      "spread": [
+        0.08317187499998606,
+        0.09291979999998148
+      ],
+      "mbPerS": 233.06964372075998,
+      "counts": {
+        "headings": 7,
+        "codeBlocks": 6,
+        "tables": 5,
+        "rows": 30,
+        "listItems": 42,
+        "strong": 4,
+        "emphasis": 10,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown",
+      "text": "footnotes-20k",
+      "bytes": 21038,
+      "ms": 0.08560508695652812,
+      "spread": [
+        0.08556702173914149,
+        0.09322254545457492
+      ],
+      "mbPerS": 234.3715891409965,
+      "counts": {
+        "headings": 8,
+        "codeBlocks": 6,
+        "tables": 5,
+        "rows": 35,
+        "listItems": 75,
+        "strong": 12,
+        "emphasis": 19,
+        "strikethrough": 0,
+        "footnoteRefs": 1,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown",
+      "text": "answer-10k",
+      "bytes": 10166,
+      "ms": 0.03978921568626652,
+      "spread": [
+        0.039759999999987486,
+        0.04067049999998651
+      ],
+      "mbPerS": 243.66032185782043,
+      "counts": {
+        "headings": 11,
+        "codeBlocks": 2,
+        "tables": 4,
+        "rows": 28,
+        "listItems": 12,
+        "strong": 6,
+        "emphasis": 10,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown",
+      "text": "answer-40k",
+      "bytes": 40126,
+      "ms": 0.13367773333326718,
+      "spread": [
+        0.13248333333334206,
+        0.13824583333328821
+      ],
+      "mbPerS": 286.26409698849966,
+      "counts": {
+        "headings": 32,
+        "codeBlocks": 18,
+        "tables": 7,
+        "rows": 49,
+        "listItems": 71,
+        "strong": 28,
+        "emphasis": 22,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown",
+      "text": "commonmark-spec",
+      "bytes": 205025,
+      "ms": 1.1240937500001564,
+      "spread": [
+        1.1128749999998035,
+        1.2229479999996329
+      ],
+      "mbPerS": 173.9419658913362,
+      "counts": {
+        "headings": 45,
+        "codeBlocks": 708,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 113,
+        "strong": 29,
+        "emphasis": 74,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown → HTML",
+      "text": "chat-5k",
+      "bytes": 5158,
+      "ms": 0.02795422535211215,
+      "spread": [
+        0.02779046376811467,
+        0.03178389830508561
+      ],
+      "mbPerS": 175.96810722039078,
+      "counts": {
+        "headings": 5,
+        "codeBlocks": 0,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 25,
+        "strong": 6,
+        "emphasis": 8,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown → HTML",
+      "text": "answer-20k",
+      "bytes": 20008,
+      "ms": 0.10633613333335082,
+      "spread": [
+        0.10219299999997881,
+        0.11479326923076244
+      ],
+      "mbPerS": 179.4415042612023,
+      "counts": {
+        "headings": 21,
+        "codeBlocks": 8,
+        "tables": 4,
+        "rows": 28,
+        "listItems": 40,
+        "strong": 14,
+        "emphasis": 13,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown → HTML",
+      "text": "forms-20k",
+      "bytes": 20588,
+      "ms": 0.16776216666666718,
+      "spread": [
+        0.1669791666666735,
+        0.19002777777778748
+      ],
+      "mbPerS": 117.0362020012765,
+      "counts": {
+        "headings": 41,
+        "codeBlocks": 39,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 75,
+        "strong": 43,
+        "emphasis": 51,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown → HTML",
+      "text": "math-20k",
+      "bytes": 20136,
+      "ms": 0.13721806666665848,
+      "spread": [
+        0.13383053333333617,
+        0.14889285714285247
+      ],
+      "mbPerS": 139.94648446553487,
+      "counts": {
+        "headings": 8,
+        "codeBlocks": 6,
+        "tables": 10,
+        "rows": 56,
+        "listItems": 60,
+        "strong": 13,
+        "emphasis": 13,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown → HTML",
+      "text": "code-50k",
+      "bytes": 48837,
+      "ms": 0.03414766666665265,
+      "spread": [
+        0.033948629310339914,
+        0.0356333272727418
+      ],
+      "mbPerS": 1363.9172785944716,
+      "counts": {
+        "headings": 0,
+        "codeBlocks": 1,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 0,
+        "strong": 0,
+        "emphasis": 0,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown → HTML",
+      "text": "table-20k",
+      "bytes": 17839,
+      "ms": 0.15894496428570293,
+      "spread": [
+        0.1537083571428671,
+        0.16834615384616952
+      ],
+      "mbPerS": 107.03450849685946,
+      "counts": {
+        "headings": 0,
+        "codeBlocks": 0,
+        "tables": 1,
+        "rows": 161,
+        "listItems": 0,
+        "strong": 22,
+        "emphasis": 24,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown → HTML",
+      "text": "long-100k",
+      "bytes": 100643,
+      "ms": 0.6509062500003893,
+      "spread": [
+        0.6418542500000513,
+        0.7237708333332193
+      ],
+      "mbPerS": 147.4569405748014,
+      "counts": {
+        "headings": 52,
+        "codeBlocks": 28,
+        "tables": 27,
+        "rows": 166,
+        "listItems": 276,
+        "strong": 84,
+        "emphasis": 99,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown → HTML",
+      "text": "crlf-20k",
+      "bytes": 20409,
+      "ms": 0.11425233333334796,
+      "spread": [
+        0.11203472222223354,
+        0.12552820588237357
+      ],
+      "mbPerS": 170.3557253990378,
+      "counts": {
+        "headings": 7,
+        "codeBlocks": 6,
+        "tables": 5,
+        "rows": 30,
+        "listItems": 42,
+        "strong": 4,
+        "emphasis": 10,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown → HTML",
+      "text": "footnotes-20k",
+      "bytes": 21038,
+      "ms": 0.12283593749998545,
+      "spread": [
+        0.12102600000002894,
+        0.126622374999954
+      ],
+      "mbPerS": 163.33493826720755,
+      "counts": {
+        "headings": 8,
+        "codeBlocks": 6,
+        "tables": 5,
+        "rows": 35,
+        "listItems": 76,
+        "strong": 12,
+        "emphasis": 19,
+        "strikethrough": 0,
+        "footnoteRefs": 1,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown → HTML",
+      "text": "answer-10k",
+      "bytes": 10166,
+      "ms": 0.05876545714288243,
+      "spread": [
+        0.058333328571435625,
+        0.060151031249972675
+      ],
+      "mbPerS": 164.9787744697258,
+      "counts": {
+        "headings": 11,
+        "codeBlocks": 2,
+        "tables": 4,
+        "rows": 28,
+        "listItems": 12,
+        "strong": 6,
+        "emphasis": 10,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown → HTML",
+      "text": "answer-40k",
+      "bytes": 40126,
+      "ms": 0.19696218181822836,
+      "spread": [
+        0.19611554545454882,
+        0.21845420000008745
+      ],
+      "mbPerS": 194.28671670297095,
+      "counts": {
+        "headings": 32,
+        "codeBlocks": 18,
+        "tables": 7,
+        "rows": 49,
+        "listItems": 71,
+        "strong": 28,
+        "emphasis": 22,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "bun",
+      "parser": "flowdown → HTML",
+      "text": "commonmark-spec",
+      "bytes": 205025,
+      "ms": 1.809624999999869,
+      "spread": [
+        1.7677084999986619,
+        1.8373122499997407
+      ],
+      "mbPerS": 108.04839495542201,
+      "counts": {
+        "headings": 45,
+        "codeBlocks": 708,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 113,
+        "strong": 29,
+        "emphasis": 74,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown",
+      "text": "chat-5k",
+      "bytes": 5158,
+      "ms": 0.017098130841121724,
+      "spread": [
+        0.017087028037383014,
+        0.017627441489362065
+      ],
+      "mbPerS": 287.6953141680791,
+      "counts": {
+        "headings": 5,
+        "codeBlocks": 0,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 25,
+        "strong": 6,
+        "emphasis": 8,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown",
+      "text": "answer-20k",
+      "bytes": 20008,
+      "ms": 0.06027993749999894,
+      "spread": [
+        0.05906249999999602,
+        0.06069204347826322
+      ],
+      "mbPerS": 316.5417303668669,
+      "counts": {
+        "headings": 21,
+        "codeBlocks": 8,
+        "tables": 4,
+        "rows": 28,
+        "listItems": 40,
+        "strong": 14,
+        "emphasis": 13,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown",
+      "text": "forms-20k",
+      "bytes": 20588,
+      "ms": 0.11097800000000765,
+      "spread": [
+        0.10960747368419202,
+        0.11123380555557105
+      ],
+      "mbPerS": 176.92017180135272,
+      "counts": {
+        "headings": 41,
+        "codeBlocks": 39,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 75,
+        "strong": 43,
+        "emphasis": 51,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown",
+      "text": "math-20k",
+      "bytes": 20136,
+      "ms": 0.07881890384615312,
+      "spread": [
+        0.07744747826089461,
+        0.07896311538462004
+      ],
+      "mbPerS": 243.63680663003146,
+      "counts": {
+        "headings": 8,
+        "codeBlocks": 6,
+        "tables": 10,
+        "rows": 56,
+        "listItems": 60,
+        "strong": 13,
+        "emphasis": 13,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown",
+      "text": "code-50k",
+      "bytes": 48837,
+      "ms": 0.016505900000000413,
+      "spread": [
+        0.016426061475411816,
+        0.017366452991457965
+      ],
+      "mbPerS": 2821.6936120012156,
+      "counts": {
+        "headings": 0,
+        "codeBlocks": 1,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 0,
+        "strong": 0,
+        "emphasis": 0,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown",
+      "text": "table-20k",
+      "bytes": 17839,
+      "ms": 0.07578703703704916,
+      "spread": [
+        0.07439582692306711,
+        0.07611619230769626
+      ],
+      "mbPerS": 224.47897154304025,
+      "counts": {
+        "headings": 0,
+        "codeBlocks": 0,
+        "tables": 1,
+        "rows": 161,
+        "listItems": 0,
+        "strong": 22,
+        "emphasis": 24,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown",
+      "text": "long-100k",
+      "bytes": 100643,
+      "ms": 0.3204107142857018,
+      "spread": [
+        0.3198334285713957,
+        0.32702083333333576
+      ],
+      "mbPerS": 299.55503966228423,
+      "counts": {
+        "headings": 52,
+        "codeBlocks": 28,
+        "tables": 27,
+        "rows": 166,
+        "listItems": 276,
+        "strong": 84,
+        "emphasis": 99,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown",
+      "text": "crlf-20k",
+      "bytes": 20409,
+      "ms": 0.06317743548386774,
+      "spread": [
+        0.06317317187497906,
+        0.06328124999998863
+      ],
+      "mbPerS": 308.077385137058,
+      "counts": {
+        "headings": 7,
+        "codeBlocks": 6,
+        "tables": 5,
+        "rows": 30,
+        "listItems": 42,
+        "strong": 4,
+        "emphasis": 10,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown",
+      "text": "footnotes-20k",
+      "bytes": 21038,
+      "ms": 0.06845679629629928,
+      "spread": [
+        0.06835262962967034,
+        0.07020460714287376
+      ],
+      "mbPerS": 293.08120382547463,
+      "counts": {
+        "headings": 8,
+        "codeBlocks": 6,
+        "tables": 5,
+        "rows": 35,
+        "listItems": 75,
+        "strong": 12,
+        "emphasis": 19,
+        "strikethrough": 0,
+        "footnoteRefs": 1,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown",
+      "text": "answer-10k",
+      "bytes": 10166,
+      "ms": 0.032659612903224174,
+      "spread": [
+        0.0320437049180566,
+        0.033430899999999986
+      ],
+      "mbPerS": 296.85143940052143,
+      "counts": {
+        "headings": 11,
+        "codeBlocks": 2,
+        "tables": 4,
+        "rows": 28,
+        "listItems": 12,
+        "strong": 6,
+        "emphasis": 10,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown",
+      "text": "answer-40k",
+      "bytes": 40126,
+      "ms": 0.10921294444445569,
+      "spread": [
+        0.10822368421050717,
+        0.11005833333329065
+      ],
+      "mbPerS": 350.3901100256423,
+      "counts": {
+        "headings": 32,
+        "codeBlocks": 18,
+        "tables": 7,
+        "rows": 49,
+        "listItems": 71,
+        "strong": 28,
+        "emphasis": 22,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown",
+      "text": "commonmark-spec",
+      "bytes": 205025,
+      "ms": 1.0475210000004154,
+      "spread": [
+        1.046708249999483,
+        1.0793855000001713
+      ],
+      "mbPerS": 186.6569517184991,
+      "counts": {
+        "headings": 45,
+        "codeBlocks": 708,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 113,
+        "strong": 29,
+        "emphasis": 74,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown → HTML",
+      "text": "chat-5k",
+      "bytes": 5158,
+      "ms": 0.02193090243902522,
+      "spread": [
+        0.02156249999999928,
+        0.022514560240963814
+      ],
+      "mbPerS": 224.29775234739853,
+      "counts": {
+        "headings": 5,
+        "codeBlocks": 0,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 25,
+        "strong": 6,
+        "emphasis": 8,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown → HTML",
+      "text": "answer-20k",
+      "bytes": 20008,
+      "ms": 0.0782158199999958,
+      "spread": [
+        0.07779341666667013,
+        0.08031337499999344
+      ],
+      "mbPerS": 243.95468490463023,
+      "counts": {
+        "headings": 21,
+        "codeBlocks": 8,
+        "tables": 4,
+        "rows": 28,
+        "listItems": 40,
+        "strong": 14,
+        "emphasis": 13,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown → HTML",
+      "text": "forms-20k",
+      "bytes": 20588,
+      "ms": 0.13563333333334715,
+      "spread": [
+        0.1339722666666603,
+        0.13742640000001907
+      ],
+      "mbPerS": 144.75974558493397,
+      "counts": {
+        "headings": 41,
+        "codeBlocks": 39,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 75,
+        "strong": 43,
+        "emphasis": 51,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown → HTML",
+      "text": "math-20k",
+      "bytes": 20136,
+      "ms": 0.10231665000001158,
+      "spread": [
+        0.10191669999999249,
+        0.10997260526315394
+      ],
+      "mbPerS": 187.68388170599874,
+      "counts": {
+        "headings": 8,
+        "codeBlocks": 6,
+        "tables": 10,
+        "rows": 56,
+        "listItems": 60,
+        "strong": 13,
+        "emphasis": 13,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown → HTML",
+      "text": "code-50k",
+      "bytes": 48837,
+      "ms": 0.019383495145632975,
+      "spread": [
+        0.019281145631069998,
+        0.02250020792079079
+      ],
+      "mbPerS": 2402.796412123079,
+      "counts": {
+        "headings": 0,
+        "codeBlocks": 1,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 0,
+        "strong": 0,
+        "emphasis": 0,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown → HTML",
+      "text": "table-20k",
+      "bytes": 17839,
+      "ms": 0.11789464705880699,
+      "spread": [
+        0.11731376470588122,
+        0.12560560000001714
+      ],
+      "mbPerS": 144.3033806436101,
+      "counts": {
+        "headings": 0,
+        "codeBlocks": 0,
+        "tables": 1,
+        "rows": 161,
+        "listItems": 0,
+        "strong": 22,
+        "emphasis": 24,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown → HTML",
+      "text": "long-100k",
+      "bytes": 100643,
+      "ms": 0.4281833000000915,
+      "spread": [
+        0.4232833000000028,
+        0.44982079999990676
+      ],
+      "mbPerS": 224.15784134050466,
+      "counts": {
+        "headings": 52,
+        "codeBlocks": 28,
+        "tables": 27,
+        "rows": 166,
+        "listItems": 276,
+        "strong": 84,
+        "emphasis": 99,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown → HTML",
+      "text": "crlf-20k",
+      "bytes": 20409,
+      "ms": 0.081095000000023,
+      "spread": [
+        0.07961999999999535,
+        0.0830590000000484
+      ],
+      "mbPerS": 240.00911429224536,
+      "counts": {
+        "headings": 7,
+        "codeBlocks": 6,
+        "tables": 5,
+        "rows": 30,
+        "listItems": 42,
+        "strong": 4,
+        "emphasis": 10,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown → HTML",
+      "text": "footnotes-20k",
+      "bytes": 21038,
+      "ms": 0.09211770000001707,
+      "spread": [
+        0.09095140476191382,
+        0.09518899999998862
+      ],
+      "mbPerS": 217.80179345067202,
+      "counts": {
+        "headings": 8,
+        "codeBlocks": 6,
+        "tables": 5,
+        "rows": 35,
+        "listItems": 76,
+        "strong": 12,
+        "emphasis": 19,
+        "strikethrough": 0,
+        "footnoteRefs": 1,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown → HTML",
+      "text": "answer-10k",
+      "bytes": 10166,
+      "ms": 0.04479120000000371,
+      "spread": [
+        0.04460277777777972,
+        0.04545494594593628
+      ],
+      "mbPerS": 216.44995223582166,
+      "counts": {
+        "headings": 11,
+        "codeBlocks": 2,
+        "tables": 4,
+        "rows": 28,
+        "listItems": 12,
+        "strong": 6,
+        "emphasis": 10,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown → HTML",
+      "text": "answer-40k",
+      "bytes": 40126,
+      "ms": 0.14290771428568405,
+      "spread": [
+        0.1391250000000582,
+        0.16018059999999726
+      ],
+      "mbPerS": 267.7751569353219,
+      "counts": {
+        "headings": 32,
+        "codeBlocks": 18,
+        "tables": 7,
+        "rows": 49,
+        "listItems": 71,
+        "strong": 28,
+        "emphasis": 22,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    },
+    {
+      "runtime": "node",
+      "parser": "flowdown → HTML",
+      "text": "commonmark-spec",
+      "bytes": 205025,
+      "ms": 1.7536874999996144,
+      "spread": [
+        1.7343125000002146,
+        1.7920000000012806
+      ],
+      "mbPerS": 111.49482260735417,
+      "counts": {
+        "headings": 45,
+        "codeBlocks": 708,
+        "tables": 0,
+        "rows": 0,
+        "listItems": 113,
+        "strong": 29,
+        "emphasis": 74,
+        "strikethrough": 0,
+        "footnoteRefs": 0,
+        "checkboxes": 0
+      }
+    }
+  ]
+}
