@@ -35,6 +35,12 @@ export function assignment(text: string): { end: number; name: string; expr: str
 /** Where an assignment's tag ends, 0 for a tag of another form (`Extension.tags.assignment`). */
 export const assignmentEnd = (text: string): number => assignment(text)?.end ?? 0
 
+/**
+ * An attribute with the space before it: its name, and its value where that is quoted or bare. What
+ * else stands after the `=`, an expression in braces or nothing that reads, is left after the name.
+ */
+const ATTRIBUTE = /\s*([A-Za-z_][\w-]*)(?:="([^"]*)"|='([^']*)'|=([^\s"'{/>][^\s/>]*))?/y
+
 /** An attribute as written: quoted text, a bare word (`size=lg`, `age=29`), an `{expression}`, or a name alone. */
 export type RawAttribute = { text: string; bare?: true } | { expr: string } | { flag: true }
 
@@ -57,31 +63,20 @@ export function tagAttributes(tag: string): Record<string, RawAttribute> {
     if (!Object.hasOwn(attributes, key)) attributes[key] = value
   }
   for (;;) {
-    while (at < tag.length && /\s/.test(tag[at]!)) at++
-    const key = /^[A-Za-z_][\w-]*/.exec(tag.slice(at))
-    if (key === null) return attributes
-    at += key[0].length
-    if (tag[at] !== '=') {
-      put(key[0], { flag: true })
-      continue
-    }
-    at++
-    const quote = tag[at]
-    if (quote === '"' || quote === "'") {
-      const close = tag.indexOf(quote, at + 1)
+    ATTRIBUTE.lastIndex = at
+    const found = ATTRIBUTE.exec(tag)
+    if (found === null) return attributes
+    at = ATTRIBUTE.lastIndex
+    const [, key, double, single, bare] = found as unknown as [string, string, ...string[]]
+    const quoted = double ?? single
+    if (quoted !== undefined) put(key, { text: quoted })
+    else if (bare !== undefined) put(key, { text: bare, bare: true })
+    else if (tag[at] !== '=') put(key, { flag: true })
+    else {
+      const close = tag[at + 1] === '{' ? closingBrace(tag, at + 1) : -1
       if (close === -1) return attributes
-      put(key[0], { text: tag.slice(at + 1, close) })
+      put(key, { expr: tag.slice(at + 2, close) })
       at = close + 1
-    } else if (quote === '{') {
-      const close = closingBrace(tag, at)
-      if (close === -1) return attributes
-      put(key[0], { expr: tag.slice(at + 1, close) })
-      at = close + 1
-    } else {
-      const bare = /^[^\s/>]+/.exec(tag.slice(at))
-      if (bare === null) return attributes
-      put(key[0], { text: bare[0], bare: true })
-      at += bare[0].length
     }
   }
 }

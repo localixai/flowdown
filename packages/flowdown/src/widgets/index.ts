@@ -72,21 +72,20 @@ export interface WidgetsExtension extends Extension {
  */
 function lower(node: Node): void {
   const component = node.data?.component as
-    | { name: string; tag?: string; attributes?: Record<string, RawAttribute> }
+    | { name: string; tag?: string; closed?: boolean; attributes?: Record<string, RawAttribute> }
     | undefined
-  if (node.type === 'component' && component?.tag !== undefined) {
-    component.attributes = tagAttributes(component.tag)
-    delete component.tag
-  }
-  if (node.type === 'component' && component)
+  if (node.type === 'component' && component) {
+    const { name, tag, closed } = component
     node.data = {
       ...node.data,
-      hName: widgetTag(component.name),
-      hProperties: { className: ['fd-ui'], dataUi: component.name },
+      // Made anew, not its tag deleted from it: an engine reads an object that lost a key slowly.
+      component: tag === undefined ? component : { name, closed, attributes: tagAttributes(tag) },
+      hName: widgetTag(name),
+      hProperties: { className: ['fd-ui'], dataUi: name },
     }
-  else if (node.type === 'logic') node.data = { ...node.data, hName: 'fd-ui-logic' }
+  } else if (node.type === 'logic') node.data = { ...node.data, hName: 'fd-ui-logic' }
   else if (node.type === 'branch') node.data = { hName: 'fd-ui-branch' }
-  for (const child of node.children ?? []) lower(child)
+  if (node.children) for (const child of node.children) lower(child)
 }
 
 /**

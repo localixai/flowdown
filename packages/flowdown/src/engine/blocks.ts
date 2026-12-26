@@ -845,14 +845,15 @@ export const parseBlocks = (
       )
         finalize(container, lineNumber)
       // A component ends at its own closing tag, a block of logic at its `{/each}` or `{/if}`.
-      else if (
-        type === 'html' &&
-        container.htmlType === 8 &&
-        !inFence(container.scan!, line.slice(offset)) &&
-        scanComponent(container.scan!, line.slice(offset)) !== -1
-      )
-        finalize(container, lineNumber)
-      else if (type === 'html' && container.htmlType === 9) {
+      else if (type === 'html' && container.htmlType === 8) {
+        const scan = container.scan!
+        const rest = line.slice(offset)
+        const close = inFence(scan, rest) ? -1 : scanComponent(scan, rest)
+        if (close !== -1) {
+          scan.after = rest.length - close
+          finalize(container, lineNumber)
+        }
+      } else if (type === 'html' && container.htmlType === 9) {
         container.logicDepth += logicLine(line.slice(offset)).delta
         if (container.logicDepth <= 0) finalize(container, lineNumber)
       }
@@ -986,6 +987,7 @@ export const parseBlocks = (
 
   /** What a component or a branch of logic holds: blocks, or the text of one line. */
   const nested = (text: string, within: string | undefined): Node[] => {
+    if (text === '') return []
     const inner = { ...context, within }
     if (!text.includes('\n')) {
       // One line: text, or components side by side (`<button>7</button><button>8</button>`),
@@ -1014,19 +1016,11 @@ export const parseBlocks = (
    */
   const components = (from: Block): Node[] => {
     const text = from.text.replace(/\n$/, '')
-    const scan = startScan(from.scan!.name)
-    scan.empty = from.scan!.empty
-    // A tag read as an assignment ends at its `/>`.
-    let end = from.scan!.assigned ? context.assignment!(text) : -1
-    let at = 0
-    for (const row of end === -1 ? text.split('\n') : []) {
-      const close = inFence(scan, row) ? -1 : scanComponent(scan, row)
-      if (close !== -1) {
-        end = at + close
-        break
-      }
-      at += row.length + 1
-    }
+    const { assigned, after } = from.scan!
+    // A tag read as an assignment ends at its `/>`; any other component where its lines, as they were
+    // added, were found to close it.
+    let end = assigned ? context.assignment!(text) : -1
+    if (end === -1 && after !== undefined) end = text.length - after
     if (end === -1 || text.slice(end).trim() === '') return [component(from)]
     return [component(from, text.slice(0, end)), ...nested(text.slice(end), context.within)]
   }

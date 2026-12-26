@@ -9,7 +9,7 @@
 
   - In React a stream takes about two thirds of the time it took, and about half where a table or a list grows: what stands of a reply is handed on as the very same elements, so React passes over it.
   - On a page with no framework it takes about half the time, and in a terminal a long list a fifth.
-  - A text read whole parses in about two thirds of the time.
+  - A text read whole parses in about two thirds of the time, a reply of Generative Markdown too.
   - A list and a quote are read two items or blocks at a time from the third on, not sixteen and eight.
 
   The entries that draw a reply are up to 1.4 KB larger: `<Markdown>` is a download of 44 KB.

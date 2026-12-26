@@ -32,6 +32,8 @@ export interface TagScan {
    * with its line.
    */
   assigned?: boolean | number | undefined
+  /** How much of its last line stands after the tag that closed it, once one did. */
+  after?: number
 }
 
 /** The deepest a component holds components of its own name: past it, the tags are text. */
@@ -53,6 +55,10 @@ export const startScan = (name: string): TagScan => ({
  */
 export function inFence(scan: TagScan, line: string): boolean {
   if (scan.inTag !== 0) return false
+  // Most lines open with neither of a fence's marks: code goes on, or there is none.
+  let at = 0
+  while (line.charCodeAt(at) === 32 || line.charCodeAt(at) === 9) at++
+  if (line.charCodeAt(at) !== 96 && line.charCodeAt(at) !== 126) return scan.fence !== ''
   const found = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(line)
   if (scan.fence !== '') {
     if (found && found[1]![0] === scan.fence[0] && found[1]!.length >= scan.fence.length)
@@ -70,9 +76,10 @@ const nameEnds = (char: string) => /[ \t/>]|^$/.test(char)
 export function scanLine(scan: TagScan, line: string): number {
   const { name } = scan
   for (let at = 0; at < line.length; at++) {
-    const code = line.charCodeAt(at)
     if (scan.inTag === 0) {
-      if (code !== 60) continue
+      // Text up to the next tag, which most of a component is.
+      at = line.indexOf('<', at)
+      if (at === -1) return -1
       const closing = line.charCodeAt(at + 1) === 47
       const from = at + (closing ? 2 : 1)
       if (line.startsWith(name, from) && nameEnds(line.charAt(from + name.length))) {
@@ -83,9 +90,12 @@ export function scanLine(scan: TagScan, line: string): number {
       continue
     }
     if (scan.quote !== 0) {
-      if (code === scan.quote) scan.quote = 0
+      at = line.indexOf(scan.quote === 34 ? '"' : "'", at)
+      if (at === -1) return -1
+      scan.quote = 0
       continue
     }
+    const code = line.charCodeAt(at)
     if (code === 34 || code === 39) {
       if (scan.braces === 0) scan.quote = code
     } else if (code === 123) scan.braces++
@@ -114,6 +124,7 @@ export function scanComponent(scan: TagScan, line: string): number {
 
 /** The name a line opens a component with, when it starts with a tag of `names`. */
 export function componentOpener(rest: string, names: ReadonlySet<string>): string | null {
+  if (rest.charCodeAt(0) !== 60) return null
   const found = /^<([a-z][a-z0-9-]*)(?=[\s/>]|$)/.exec(rest)
   return found !== null && names.has(found[1]!) ? found[1]! : null
 }
@@ -124,14 +135,16 @@ export function componentOpener(rest: string, names: ReadonlySet<string>): strin
  * not end it. What its attributes say is the extension's to read (`widgets/tag.ts`).
  */
 export function openingTag(text: string): { end: number; selfClosing: boolean } | null {
-  let last = ''
   for (let at = text.indexOf('<') + 1; at > 0 && at < text.length; at++) {
-    const c = text[at]!
-    if (c === '"' || c === "'") at = text.indexOf(c, at + 1)
-    else if (c === '{') at = closingBrace(text, at)
-    else if (c === '>') return { end: at + 1, selfClosing: last === '/' }
+    const code = text.charCodeAt(at)
+    if (code === 34 || code === 39) at = text.indexOf(code === 34 ? '"' : "'", at + 1)
+    else if (code === 123) at = closingBrace(text, at)
+    else if (code === 62) {
+      let last = at - 1
+      while (last > 0 && text[last]!.trim() === '') last--
+      return { end: at + 1, selfClosing: text.charCodeAt(last) === 47 }
+    }
     if (at === -1) return null
-    if (c.trim() !== '') last = c
   }
   return null
 }
@@ -140,28 +153,36 @@ export function openingTag(text: string): { end: number; selfClosing: boolean } 
 export function closingBrace(text: string, open: number): number {
   let depth = 0
   for (let at = open; at < text.length; at++) {
-    const c = text[at]
-    if (c === '"' || c === "'" || c === '`') {
-      const close = text.indexOf(c, at + 1)
-      if (close === -1) return -1
-      at = close
-    } else if (c === '{') depth++
-    else if (c === '}' && --depth === 0) return at
+    const code = text.charCodeAt(at)
+    if (code === 34 || code === 39 || code === 96) {
+      at = text.indexOf(text[at]!, at + 1)
+      if (at === -1) return -1
+    } else if (code === 123) depth++
+    else if (code === 125 && --depth === 0) return at
   }
   return -1
 }
 
 /** Lines with their common indentation taken off: models indent what a tag holds. */
 export function dedent(text: string): string {
-  const lines = text.split('\n')
   let common = Infinity
-  for (const line of lines) {
-    if (line.trim() === '') continue
-    common = Math.min(common, /^[ \t]*/.exec(line)![0].length)
+  for (let from = 0; from < text.length;) {
+    const newline = text.indexOf('\n', from)
+    const end = newline === -1 ? text.length : newline
+    let at = from
+    while (at < end && (text.charCodeAt(at) === 32 || text.charCodeAt(at) === 9)) at++
+    // A line of blanks alone is indented by nothing in particular.
+    if (at - from < common && text.slice(at, end).trim() !== '') {
+      common = at - from
+      if (common === 0) return text
+    }
+    from = end + 1
   }
-  return common === Infinity || common === 0
-    ? text
-    : lines.map((line) => line.slice(common)).join('\n')
+  if (common === Infinity) return text
+  return text
+    .split('\n')
+    .map((line) => line.slice(common))
+    .join('\n')
 }
 
 /**
