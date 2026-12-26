@@ -13,9 +13,10 @@
  * two runs, and they are 96% of a full run's time (react-markdown alone is half of it): their rows
  * are kept from `results/reference.json`, the mean of every full run recorded (reference.ts), for
  * as long as it is of the same version of the renderer, the same reply, the same machine, runtime
- * and time budget. A row that cannot be kept is measured, but a reply the
- * reference has from no renderer is streamed through flowdown alone. `meta.reused` names the renderers whose
- * rows were kept, and `meta.reference` what they are the mean of.
+ * (or a later one it was found to hold in: README.md, "A new Bun") and time budget. A row that
+ * cannot be kept is measured, but a reply the reference has from no renderer is streamed through
+ * flowdown alone. `meta.reused` names the renderers whose rows were kept, and `meta.reference` what
+ * they are the mean of.
  *
  * With `--machine=name` all of it is written to `results/machines/<name>/` instead, with a
  * `reference.json` and a `latest` of its own: the figures of another machine, never mixed with the
@@ -66,6 +67,8 @@ interface Earlier {
     renderers: Record<string, string>
     corpus: Record<string, number | string>
     about: string
+    /** Later runtimes the rows hold in, each with the run that showed it (README.md, "A new Bun"). */
+    holdsIn?: Record<string, string>
   }
   rows: Row[]
 }
@@ -76,7 +79,7 @@ const before: Earlier | null =
 const sameSetup =
   before !== null &&
   before.meta.cpu === cpu &&
-  before.meta.runtime === runtime &&
+  (before.meta.runtime === runtime || before.meta.holdsIn?.[runtime] !== undefined) &&
   before.meta.budgetMs === budgetMs
 /** The row measured before for this cell, if it would come out the same measured again. */
 const kept = (scenario: Scenario, pattern: Pattern, renderer: { name: string; version: string }) =>
@@ -182,7 +185,16 @@ const meta = {
   renderers: Object.fromEntries(renderers.map((r) => [r.name, r.version])),
   corpus: Object.fromEntries(all.map((s) => [s.name, fingerprint(s)])),
   ...(machine ? { machine } : null),
-  ...(reused.size > 0 ? { reused: [...reused], reference: before!.meta.about } : null),
+  ...(reused.size > 0
+    ? {
+        reused: [...reused],
+        reference:
+          before!.meta.about +
+          (before!.meta.runtime === runtime
+            ? ''
+            : `, in ${before!.meta.runtime}, which holds in ${runtime} by results/${before!.meta.holdsIn![runtime]}`),
+      }
+    : null),
 }
 
 if (!process.argv.includes('--no-write')) {

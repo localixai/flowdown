@@ -134,7 +134,27 @@ If any of those differs the row is measured, so nothing has to be remembered. A 
 holds from no renderer (`react-10k`, `react-40k`) is streamed through flowdown alone. `latest.md` names
 the renderers kept.
 
-`bun run browser` does the same from its own last record, `results/browser.json`.
+`bun run browser` does the same from its own last record, `results/browser.json`, and `bun run parse`
+from `results/parse.json`, in the very same runtime alone.
+
+#### A new Bun
+
+A new Bun would have every renderer measured again for rows that did not change. flowdown is asked
+first: the version an earlier record measured is streamed again in the new Bun, its published build
+in place of the workspace's (`--renderers=flowdown,flowdown+highlight --passes=3
+--label=<version>-again`), and `bun src/reference.ts --holds=<that run's file>` sets it against the
+record. Where the two agree within 5% over the table, the runtime costs what it did: `reference.json`
+says so in `holdsIn`, the rows are kept, and `latest.md` names both. Where they do not, everything is
+measured again.
+
+flowdown 0.6.2 in Bun 1.4.5 takes 1.006 of its time in 1.4.4, the geometric mean of 32 cells
+([results/2026-12-26-0.6.2-again.json](results/2026-12-26-0.6.2-again.json)), so the reference holds
+in it.
+
+In Chromium there is no such rule: on 2026-12-26 the same 0.6.2 took 1.2 to 1.7 times what
+`browser.json` gives it, in the same Chromium on the same machine. Frames are paced by the clock, and
+how fast the machine runs between them is its own. So the rows of that table are read against each
+other, and a new one is only made whole (`bun run browser --all`).
 
 Run everything again (`bench:all`, then `bun run reference`; `browser --all`) only when a
 renderer's version, a reply in `packages/flowdown/test/replies.ts`, the machine or the runtime

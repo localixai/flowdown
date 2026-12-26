@@ -1,6 +1,6 @@
 /**
- * `bun src/parse.ts [--quick] [--runs=3] [--runtimes=bun,node] [--parsers=marked,micromark]
- * [--no-write]`
+ * `bun src/parse.ts [--all] [--quick] [--runs=3] [--runtimes=bun,node]
+ * [--parsers=marked,micromark] [--label=name] [--no-write]`
  *
  * The parser alone, with no React and no DOM: how long each Markdown parser takes to read a whole
  * text once, into its tree or its HTML. The streaming benchmark (`run.ts`) measures what a page
@@ -12,14 +12,35 @@
  * the `production` export condition (micromark's development build carries assertions), and run
  * under Bun (JavaScriptCore, Safari's engine) and Node (V8, Chrome's), one process per parser and
  * run. Writes results/parse.md and results/parse.json.
+ *
+ * Only flowdown is measured, unless `--all` is given: the other parsers' rows are kept from the last
+ * record while the version, the texts, the machine and the runtime are the very same. A new Bun has
+ * them all measured again, whatever the reference of run.ts holds in: 0.6.2's parser read a fifth
+ * faster in 1.4.5 than in 1.4.4, where its whole stream took the same.
+ *
+ * A run of some parsers, or in one runtime, is no record: with `--label` it is kept under its own
+ * name, results/parse-<label>.md and .json.
  */
 import { execSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { cpus, platform, release, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { scaling, scenarios } from '../../packages/flowdown/test/replies'
 import { hash } from '../../packages/flowdown/test/random'
 import { PARSERS } from './parsers'
+
+interface Row {
+  runtime: string
+  parser: string
+  text: string
+  bytes: number
+  /** The median parse, the median over the runs of each run's median. */
+  ms: number
+  /** The runs' medians, fastest and slowest: how far apart the runs landed. */
+  spread: [number, number]
+  mbPerS: number
+  counts: Record<string, number>
+}
 
 const flag = (name: string) =>
   process.argv.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1]
@@ -74,6 +95,39 @@ const runtimes = wantedRuntimes
   })
   .filter((r) => r !== null)
 
+// The other parsers' rows as last recorded, kept while they would come out the same.
+interface Earlier {
+  meta: {
+    date: string
+    cpu: string
+    runs: number
+    runtimes: string[]
+    parsers: Record<string, string>
+    corpus: Record<string, string>
+    kept?: Record<string, string>
+  }
+  rows: Row[]
+}
+const recorded = join(import.meta.dir, '../results/parse.json')
+const before =
+  quick || process.argv.includes('--all') || !existsSync(recorded)
+    ? null
+    : (JSON.parse(readFileSync(recorded, 'utf8')) as Earlier)
+const sameTexts =
+  before !== null &&
+  before.meta.cpu === (cpus()[0]?.model ?? 'unknown') &&
+  before.meta.runs === runs &&
+  corpus.every((text) => before.meta.corpus[text.name] === hash(text.text))
+const kept = (runtime: (typeof runtimes)[number], parser: (typeof PARSERS)[number]): Row[] | null => {
+  if (!sameTexts || parser.pkg === 'flowdown') return null
+  if (before!.meta.parsers[parser.name] !== versionOf(parser.pkg)) return null
+  const now = `${runtime.name} ${runtime.version} (${runtime.engine})`
+  if (!before!.meta.runtimes.includes(now)) return null
+  return before!.rows.filter((row) => row.runtime === runtime.name && row.parser === parser.name)
+}
+/** The parsers whose rows were kept, and when and in what they were measured. */
+const reused: Record<string, string> = {}
+
 const work = mkdtempSync(join(tmpdir(), 'fd-parse-'))
 try {
   const corpusPath = join(work, 'corpus.json')
@@ -107,27 +161,22 @@ try {
     return sorted.length % 2 ? sorted[Math.floor(mid)]! : (sorted[mid - 1]! + sorted[mid]!) / 2
   }
 
-  interface Row {
-    runtime: string
-    parser: string
-    text: string
-    bytes: number
-    /** The median parse, the median over the runs of each run's median. */
-    ms: number
-    /** The runs' medians, fastest and slowest: how far apart the runs landed. */
-    spread: [number, number]
-    mbPerS: number
-    counts: Record<string, number>
-  }
   const rows: Row[] = []
   for (const runtime of runtimes) {
     // Runs outermost, so a slow minute of the machine falls on every parser, not on one.
     const byRun: CellResult[][] = []
+    const measured = parsers.filter((parser) => kept(runtime, parser) === null)
     for (let run = 0; run < runs; run++) {
-      byRun.push(parsers.map((parser) => cell(runtime.path, parser.name)))
+      byRun.push(measured.map((parser) => cell(runtime.path, parser.name)))
       console.log(`${runtime.name} run ${run + 1}/${runs} done`)
     }
-    for (const [index, parser] of parsers.entries()) {
+    for (const parser of parsers) {
+      const index = measured.indexOf(parser)
+      if (index === -1) {
+        rows.push(...kept(runtime, parser)!)
+        reused[parser.name] = before!.meta.kept?.[parser.name] ?? before!.meta.date.slice(0, 10)
+        continue
+      }
       for (const text of corpus) {
         const perRun = byRun.map((cells) => {
           const result = cells[index]!.results.find((r) => r.name === text.name)!
@@ -235,7 +284,9 @@ ${lines.join('\n')}`
     quick,
     parsers: Object.fromEntries(parsers.map((p) => [p.name, versionOf(p.pkg)])),
     corpus: Object.fromEntries(corpus.map((t) => [t.name, hash(t.text)])),
+    ...(Object.keys(reused).length > 0 ? { kept: reused } : null),
   }
+  const [when] = Object.values(reused)
 
   const markdown = `# Parser speed
 
@@ -248,7 +299,11 @@ benchmark, React and the DOM included, is [latest.md](latest.md).
 - **commit:** ${meta.commit}${meta.dirty ? ' (with uncommitted changes)' : ''}
 - **cpu:** ${meta.cpu}, ${meta.cores} cores, ${meta.os}
 - **runtimes:** ${meta.runtimes.join(', ')}
-- **runs:** ${runs}, one process per parser and run; the median of the runs' median parse
+- **runs:** ${runs}, one process per parser and run; the median of the runs' median parse${
+    when === undefined
+      ? ''
+      : `\n- **kept from an earlier run (${when}):** ${Object.keys(reused).join(', ')}: the same version, texts, machine and runtime`
+  }
 
 ## Throughput
 
@@ -294,13 +349,15 @@ ${
   if (differences.length > 0) console.log(`\nDifferences:\n${differences.join('\n')}`)
 
   if (!process.argv.includes('--no-write')) {
-    if (partial) {
+    const label = flag('label')
+    if (partial && (quick || !label)) {
       console.log('\nA quick or partial run: results/parse.md is left as it was.')
     } else {
       const dir = join(import.meta.dir, '../results')
-      writeFileSync(join(dir, 'parse.md'), markdown)
-      writeFileSync(join(dir, 'parse.json'), `${JSON.stringify({ meta, rows }, null, 2)}\n`)
-      console.log('\nwrote results/parse.md and results/parse.json')
+      const name = label ? `parse-${label}` : 'parse'
+      writeFileSync(join(dir, `${name}.md`), markdown)
+      writeFileSync(join(dir, `${name}.json`), `${JSON.stringify({ meta, rows }, null, 2)}\n`)
+      console.log(`\nwrote results/${name}.md and results/${name}.json`)
     }
   }
 } finally {

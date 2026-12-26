@@ -9,6 +9,10 @@
  * that does not move when flowdown is measured again.
  *
  * Run it again after a full run (`bun run bench:all`), which adds one more record to the mean.
+ *
+ * `--holds=<file>` asks whether the reference holds in a new Bun instead (README.md, "A new Bun"): the
+ * file is a run, in that Bun, of a flowdown an earlier record measured in the reference's own.
+ *
  * `--machine=name` does the same in `results/machines/<name>/`, from that machine's own runs.
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -48,6 +52,49 @@ const files = readdirSync(dir)
   .filter((name) => /^\d{4}-\d\d-\d\d-.+\.json$/.test(name))
   .sort()
 /** Every row that counts, by cell. */
+const holds = process.argv.find((a) => a.startsWith('--holds='))?.split('=')[1]
+if (holds) {
+  type Reference = Recorded & { meta: { holdsIn?: Record<string, string> } }
+  const read = <T>(name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8')) as T
+  const reference = read<Reference>('reference.json')
+  const again = read<Recorded>(holds)
+  const version = again.meta.renderers.flowdown
+  const then = files
+    .filter((name) => name !== holds)
+    .map((name) => read<Recorded>(name))
+    .findLast(
+      ({ meta }) =>
+        !meta.quick &&
+        meta.renderers.flowdown === version &&
+        meta.runtime === reference.meta.runtime &&
+        meta.cpu === again.meta.cpu,
+    )
+  if (!then) throw new Error(`no record of flowdown ${version} in ${reference.meta.runtime}`)
+  // Each cell's time over the one recorded; the geometric mean, so a short stream counts as a long one.
+  const ratios = again.rows.flatMap((row) => {
+    const was = then.rows.find(
+      (r) => r.scenario === row.scenario && r.pattern === row.pattern && r.renderer === row.renderer,
+    )
+    return was && again.meta.corpus[row.scenario] === then.meta.corpus[row.scenario]
+      ? [Math.log(row.totalMs / was.totalMs)]
+      : []
+  })
+  const ratio = Math.exp(ratios.reduce((sum, value) => sum + value, 0) / ratios.length)
+  console.log(
+    `flowdown ${version} in ${again.meta.runtime} takes ${ratio.toFixed(3)} of its time in ` +
+      `${reference.meta.runtime}, the geometric mean of ${ratios.length} cells`,
+  )
+  // Closer than two runs of one build come to each other: past it the runtime itself changed.
+  if (Math.abs(ratio - 1) > 0.05) {
+    console.error('The reference does not hold: measure every renderer again (`bun run bench:all`).')
+    process.exit(1)
+  }
+  reference.meta.holdsIn = { ...reference.meta.holdsIn, [again.meta.runtime]: holds }
+  writeFileSync(join(dir, 'reference.json'), `${JSON.stringify(reference, null, 2)}\n`)
+  console.log(`wrote ${where}/reference.json: it holds in ${again.meta.runtime}`)
+  process.exit(0)
+}
+
 const cells = new Map<string, Row[]>()
 const used = new Set<string>()
 for (const file of files) {

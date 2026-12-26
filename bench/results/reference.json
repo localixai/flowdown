@@ -34,7 +34,10 @@
       "2026-11-11-0.4.2.json",
       "2026-11-12-after-continues.json"
     ],
-    "about": "the mean of 5 to 7 full runs, 2026-11-09 to 2026-11-12"
+    "about": "the mean of 5 to 7 full runs, 2026-11-09 to 2026-11-12",
+    "holdsIn": {
+      "bun 1.4.5": "2026-12-26-0.6.2-again.json"
+    }
   },
   "rows": [
     {

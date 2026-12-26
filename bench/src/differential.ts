@@ -104,6 +104,15 @@ const KNOWN: Known[] = [
       'outside `<pre>`.',
   },
   {
+    family: 'one tilde inside a word',
+    match: 'one tilde inside a word',
+    follows: 'micromark',
+    why:
+      'GFM strikes text between two single tildes wherever they stand, so `10~20 to 30~40` loses its ' +
+      'middle. flowdown departs on purpose (docs/conformance.md): one `~` between two letters or ' +
+      'digits is a character of the word, as `_` is. `~word~` and `~~text~~` strike in both.',
+  },
+  {
     family: 'tab after a task marker',
     match: 'tab after a task marker',
     follows: 'flowdown',
@@ -230,13 +239,14 @@ const KNOWN: Known[] = [
   },
   {
     family: 'HTML',
-    match: /^(HTML|.+: <\/?[a-z-]+> \| .+)$/,
+    match: /^(HTML|.+: <\/?[a-z][a-z0-9-]*> \| .+)$/,
     follows: 'flowdown',
     why:
       'micromark bugs: a lazy line after a raw-HTML line ends the paragraph (`- a\\n<x>\\n`b` ' +
       'ends the item after `<x>`); a type-7 tag line after a paragraph line with `|` ends the ' +
       "paragraph (micromark-extension-gfm-table's interrupt state); `<script` at the end of the " +
-      'input escapes the tag filter. markdown-it agrees with flowdown on the CommonMark ones.',
+      'input escapes the tag filter. markdown-it agrees with flowdown on the CommonMark ones. ' +
+      'So does a setext heading whose text ends in such a line (`1. a\\n </b>\\n   ---`).',
   },
   {
     family: 'emphasis and the rule of three',
@@ -622,6 +632,11 @@ const ABLATIONS: [string, (markdown: string) => string][] = [
     'bare link',
     (markdown) => markdown.replace(/www\./gi, 'wxw.').replace(/:\/\//g, ':/x/').replace(/@/g, '%'),
   ],
+  // One `~` between two letters or digits, made a character neither side reads.
+  [
+    'one tilde inside a word',
+    (markdown) => markdown.replace(/(?<=[\p{L}\p{N}])~(?=[\p{L}\p{N}])/gu, '÷'),
+  ],
   ['tab before a line ending', (markdown) => markdown.replace(/\t+(?=\n|$)/g, '')],
   ['tab after a task marker', (markdown) => markdown.replace(/(\[[ xX]\])\t/g, '$1 ')],
   [
@@ -692,7 +707,12 @@ const REWRITES: [string, (ours: string, theirs: string) => boolean][] = [
  * The classes met most often, judged already, taken out of a text that differs in more than
  * one way, so that its signature is that of what is left.
  */
-const NOISE = ['bare link', 'tab before a line ending', 'tab after a task marker']
+const NOISE = [
+  'bare link',
+  'one tilde inside a word',
+  'tab before a line ending',
+  'tab after a task marker',
+]
 const quiet = (markdown: string) =>
   ABLATIONS.filter(([name]) => NOISE.includes(name)).reduce(
     (text, [, ablate]) => ablate(text),
