@@ -45,6 +45,12 @@ fn main() {
         let mut cells = Vec::new();
         let mut worst = Vec::new();
         for reader in &readers {
+            // A core at rest takes longer to come up to speed than the shortest streams last: each
+            // parser reads for a while before its reads are timed.
+            let warm = Instant::now();
+            while warm.elapsed().as_millis() < 50 {
+                std::hint::black_box((reader.read)(text));
+            }
             let mut streams = Vec::new();
             let mut longest = u128::MAX;
             for _ in 0..9 {

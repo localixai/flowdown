@@ -160,15 +160,18 @@ fn tabs(doc: &mut Document<'_>, node: u32, mut next: u32, quoted: bool, made: &m
     }
 }
 
-/// The heading a tab opens with made its label.
-pub(crate) fn label(doc: &mut Document<'_>, tab: u32) {
-    let heading = doc.raw(tab).first;
+/// The heading each tab opens with made its label.
+pub(crate) fn labels(doc: &mut Document<'_>, tabs: &[u32]) {
     let mut text = String::new();
-    plain(doc, heading, &mut text);
-    doc.unlink(heading);
-    let start = doc.src.len() + doc.own.len();
-    doc.own.push_str(&text);
-    doc.raw_mut(tab).extra = Span::new(pos(start), pos(start + text.len()));
+    for tab in tabs {
+        let heading = doc.raw(*tab).first;
+        text.clear();
+        plain(doc, heading, &mut text);
+        doc.unlink(heading);
+        let start = doc.src.len() + doc.own.len();
+        doc.own.push_str(&text);
+        doc.raw_mut(*tab).extra = Span::new(pos(start), pos(start + text.len()));
+    }
 }
 
 #[cfg(test)]

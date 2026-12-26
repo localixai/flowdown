@@ -6,7 +6,7 @@ use crate::tree::{Align, Kind, Span, pos};
 
 /// Each cell of a row, as where it starts and ends in it: the row cut at its pipes (but one after
 /// a backslash), an outer pipe at either end left out.
-pub(crate) fn cells(row: &[u8], mut each: impl FnMut(usize, usize)) {
+pub(crate) fn cells(row: &[u8], mut each: impl FnMut((usize, usize))) {
     let (mut start, mut end) = trimmed(row, 0, row.len());
     if row.get(start) == Some(&b'|') {
         start += 1;
@@ -19,13 +19,11 @@ pub(crate) fn cells(row: &[u8], mut each: impl FnMut(usize, usize)) {
     while let Some(pipe) = find(row, look, b'|') {
         look = pipe + 1;
         if pipe == 0 || row[pipe - 1] != b'\\' {
-            let (first, last) = trimmed(row, from, pipe);
-            each(first, last);
+            each(trimmed(row, from, pipe));
             from = look;
         }
     }
-    let (first, last) = trimmed(row, from, end);
-    each(first, last);
+    each(trimmed(row, from, end));
 }
 
 /// A delimiter cell (`---`, `:--`, `--:`, `:-:`): how its column is aligned.
@@ -65,7 +63,7 @@ impl Blocks<'_, '_> {
         }
         let first = self.doc.aligns.len();
         let mut valid = true;
-        cells(rest, |start, end| match align(&rest[start..end]) {
+        cells(rest, |(start, end)| match align(&rest[start..end]) {
             Some(align) => self.doc.aligns.push(align),
             None => valid = false,
         });
@@ -78,7 +76,7 @@ impl Blocks<'_, '_> {
             .rposition(|byte| *byte == b'\n')
             .map_or(0, |at| at + 1);
         let mut headers = 0;
-        cells(&body[line..], |_, _| headers += 1);
+        cells(&body[line..], |_| headers += 1);
         // A header that is a pipe alone has no cell to head a column with.
         let (start, end) = trimmed(&body[line..], 0, body.len() - line);
         let lone = &body[line..][start..end] == b"|";

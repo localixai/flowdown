@@ -80,9 +80,7 @@ pub(crate) fn read(doc: &mut Document<'_>, src: &str, refs: &Refs, notes: Notes,
     } else {
         doc.own.push_str(&written);
     }
-    for tab in tabs {
-        forms::label(doc, tab);
-    }
+    forms::labels(doc, &tabs);
     notes.gather(doc);
 }
 
@@ -238,7 +236,7 @@ impl<'s> Walk<'s, '_, '_> {
         let text = self.cut(span);
         // Each cell first, holding where its text is in the row's; then each one's inlines.
         let mut found = 0;
-        cells(text.as_bytes(), |start, end| {
+        cells(text.as_bytes(), |(start, end)| {
             if found < columns {
                 let align = self.doc.aligns[first + found];
                 let cut = Span::new(pos(start), pos(end));
